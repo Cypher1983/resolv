@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use App\Models\Tag;
+use App\Models\Ticket;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TicketController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+
+        $query = Ticket::with([
+            'user:id,name,email',
+            'category:id,name,color',
+            'assignedAgent:id,name',
+            'tags:id,name,color',
+        ])->forUser($user);
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('priority')) {
+            $query->where('priority', $request->priority);
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        if ($request->filled('assigned_to') && $user->isStaff()) {
+            $query->where('assigned_to', $request->assigned_to);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('subject', 'like', "%{$search}%")
+                    ->orWhere('reference_id', 'like', "%{$search}%");
+            });
+        }
+
+        $tickets = $query->latest()->paginate(20)->withQueryString();
+
+        // Status counts for tabs
+        $countBase = Ticket::forUser($user);
+        $counts = [
+            'all'      => (clone $countBase)->count(),
+            'open'     => (clone $countBase)->where('status', 'open')->count(),
+            'pending'  => (clone $countBase)->where('status', 'pending')->count(),
+            'resolved' => (clone $countBase)->where('status', 'resolved')->count(),
+            'closed'   => (clone $countBase)->where('status', 'closed')->count(),
+        ];
+
+        return Inertia::render('Tickets/Index', [
+            'tickets'    => $tickets,
+            'counts'     => $counts,
+            'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
+            'agents'     => $user->isStaff()
+                ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['agent', 'admin'])->where('guard_name', 'web'))->get(['id', 'name'])
+                : [],
+            'filters'    => $request->only(['status', 'priority', 'category_id', 'assigned_to', 'search']),
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        return Inertia::render('Tickets/Create', [
+            'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
+            'tags'       => Tag::orderBy('name')->get(['id', 'name', 'color']),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'subject'     => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'category_id' => ['nullable', 'exists:categories,id'],
+            'priority'    => ['nullable', 'in:low,medium,high,urgent'],
+            'tag_ids'     => ['nullable', 'array'],
+            'tag_ids.*'   => ['exists:tags,id'],
+        ]);
+
+        $ticket = Ticket::create([
+            'subject'     => $validated['subject'],
+            'description' => $validated['description'],
+            'category_id' => $validated['category_id'] ?? null,
+            'priority'    => $request->user()->isCustomer() ? 'medium' : ($validated['priority'] ?? 'medium'),
+            'user_id'     => $request->user()->id,
+            'status'      => 'open',
+        ]);
+
+        if (! empty($validated['tag_ids'])) {
+            $ticket->tags()->attach($validated['tag_ids']);
+        }
+
+        return redirect()->route('tickets.show', $ticket)
+            ->with('success', 'Ticket created successfully.');
+    }
+
+    public function show(Request $request, Ticket $ticket): Response
+    {
+        $user = $request->user();
+
+        // Customers can only view their own tickets
+        if ($user->isCustomer() && $ticket->user_id !== $user->id) {
+            abort(403);
+        }
+
+        $ticket->load([
+            'user:id,name,email',
+            'category:id,name,color',
+            'assignedAgent:id,name,email',
+            'tags:id,name,color',
+            'replies.user:id,name,email',
+            'replies.user.roles:id,name',
+        ]);
+
+        return Inertia::render('Tickets/Show', [
+            'ticket'     => $ticket,
+            'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
+            'agents'     => $user->isStaff()
+                ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'agent'])->where('guard_name', 'web'))->get(['id', 'name'])
+                : [],
+            'tags'       => Tag::orderBy('name')->get(['id', 'name', 'color']),
+        ]);
+    }
+
+    public function updateStatus(Request $request, Ticket $ticket): RedirectResponse
+    {
+        $request->validate([
+            'status' => ['required', 'in:open,pending,resolved,closed'],
+        ]);
+
+        if ($request->user()->isCustomer() && $ticket->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        $updates = ['status' => $request->status];
+
+        if ($request->status === 'resolved' && ! $ticket->resolved_at) {
+            $updates['resolved_at'] = now();
+        }
+
+        $ticket->update($updates);
+
+        return back()->with('success', 'Ticket status updated.');
+    }
+
+    public function assign(Request $request, Ticket $ticket): RedirectResponse
+    {
+        if (! $request->user()->isStaff()) {
+            abort(403);
+        }
+
+        $request->validate([
+            'assigned_to' => ['nullable', 'exists:users,id'],
+        ]);
+
+        $ticket->update(['assigned_to' => $request->assigned_to]);
+
+        return back()->with('success', 'Ticket assigned.');
+    }
+
+    public function update(Request $request, Ticket $ticket): RedirectResponse
+    {
+        if (! $request->user()->isStaff()) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'subject'     => ['sometimes', 'string', 'max:255'],
+            'category_id' => ['nullable', 'exists:categories,id'],
+            'priority'    => ['sometimes', 'in:low,medium,high,urgent'],
+            'tag_ids'     => ['nullable', 'array'],
+            'tag_ids.*'   => ['exists:tags,id'],
+        ]);
+
+        $ticket->update($validated);
+
+        if (array_key_exists('tag_ids', $validated)) {
+            $ticket->tags()->sync($validated['tag_ids'] ?? []);
+        }
+
+        return back()->with('success', 'Ticket updated.');
+    }
+
+    public function destroy(Request $request, Ticket $ticket): RedirectResponse
+    {
+        if (! $request->user()->isAdmin()) {
+            abort(403);
+        }
+
+        $ticket->delete();
+
+        return redirect()->route('tickets.index')->with('success', 'Ticket deleted.');
+    }
+}

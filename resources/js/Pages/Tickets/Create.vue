@@ -1,0 +1,109 @@
+<script setup>
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import InputError from '@/Components/InputError.vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+
+const props = defineProps({
+    categories: { type: Array, required: true },
+    tags: { type: Array, required: true },
+});
+
+const form = useForm({
+    subject: '',
+    description: '',
+    category_id: '',
+    priority: 'medium',
+    tag_ids: [],
+});
+
+const toggleTag = (tagId) => {
+    if (form.tag_ids.includes(tagId)) {
+        form.tag_ids = form.tag_ids.filter((id) => id !== tagId);
+        return;
+    }
+    form.tag_ids = [...form.tag_ids, tagId];
+};
+
+const submit = () => {
+    form.post(route('tickets.store'));
+};
+</script>
+
+<template>
+    <Head title="Create Ticket" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-semibold text-slate-800">Create Ticket</h2>
+                <Link :href="route('tickets.index')" class="text-sm font-medium text-blue-700 hover:text-blue-800">Back to tickets</Link>
+            </div>
+        </template>
+
+        <div class="p-6">
+            <form @submit.prevent="submit" class="mx-auto max-w-3xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div>
+                    <label for="subject" class="mb-1.5 block text-sm font-medium text-slate-700">Subject</label>
+                    <input id="subject" v-model="form.subject" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Summarize the issue" />
+                    <InputError :message="form.errors.subject" class="mt-1.5" />
+                </div>
+
+                <div>
+                    <label for="description" class="mb-1.5 block text-sm font-medium text-slate-700">Description</label>
+                    <textarea id="description" v-model="form.description" rows="7" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Share full details so the team can help quickly."></textarea>
+                    <InputError :message="form.errors.description" class="mt-1.5" />
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="category" class="mb-1.5 block text-sm font-medium text-slate-700">Category</label>
+                        <select id="category" v-model="form.category_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option value="">Select category</option>
+                            <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                        </select>
+                        <InputError :message="form.errors.category_id" class="mt-1.5" />
+                    </div>
+
+                    <div>
+                        <label for="priority" class="mb-1.5 block text-sm font-medium text-slate-700">Priority</label>
+                        <select id="priority" v-model="form.priority" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                        <InputError :message="form.errors.priority" class="mt-1.5" />
+                    </div>
+                </div>
+
+                <div>
+                    <p class="mb-2 text-sm font-medium text-slate-700">Tags</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            v-for="tag in tags"
+                            :key="tag.id"
+                            type="button"
+                            @click="toggleTag(tag.id)"
+                            class="rounded-full border px-3 py-1.5 text-xs font-medium"
+                            :style="{
+                                borderColor: form.tag_ids.includes(tag.id) ? tag.color : '#cbd5e1',
+                                backgroundColor: form.tag_ids.includes(tag.id) ? `${tag.color}20` : '#ffffff',
+                                color: form.tag_ids.includes(tag.id) ? '#0f172a' : '#475569'
+                            }"
+                        >
+                            {{ tag.name }}
+                        </button>
+                    </div>
+                    <InputError :message="form.errors.tag_ids" class="mt-1.5" />
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <Link :href="route('tickets.index')" class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Cancel</Link>
+                    <button type="submit" :disabled="form.processing" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
+                        {{ form.processing ? 'Creating...' : 'Create Ticket' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </AuthenticatedLayout>
+</template>

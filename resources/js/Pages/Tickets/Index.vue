@@ -1,0 +1,175 @@
+<script setup>
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { reactive, computed } from 'vue';
+
+const props = defineProps({
+    tickets: { type: Object, required: true },
+    counts: { type: Object, required: true },
+    categories: { type: Array, required: true },
+    agents: { type: Array, required: true },
+    filters: { type: Object, required: true },
+});
+
+const page = usePage();
+const user = computed(() => page.props.auth?.user);
+const isStaff = computed(() => ['admin', 'agent'].includes(user.value?.role));
+
+const filterForm = reactive({
+    status: props.filters.status ?? 'all',
+    priority: props.filters.priority ?? '',
+    category_id: props.filters.category_id ?? '',
+    assigned_to: props.filters.assigned_to ?? '',
+    search: props.filters.search ?? '',
+});
+
+const applyFilters = () => {
+    router.get(route('tickets.index'), filterForm, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+};
+
+const clearFilters = () => {
+    filterForm.status = 'all';
+    filterForm.priority = '';
+    filterForm.category_id = '';
+    filterForm.assigned_to = '';
+    filterForm.search = '';
+    applyFilters();
+};
+
+const statusTone = (status) => ({
+    open: 'bg-amber-100 text-amber-700',
+    pending: 'bg-blue-100 text-blue-700',
+    resolved: 'bg-emerald-100 text-emerald-700',
+    closed: 'bg-slate-200 text-slate-700',
+}[status] ?? 'bg-slate-100 text-slate-700');
+
+const priorityTone = (priority) => ({
+    low: 'bg-slate-100 text-slate-700',
+    medium: 'bg-blue-100 text-blue-700',
+    high: 'bg-amber-100 text-amber-700',
+    urgent: 'bg-rose-100 text-rose-700',
+}[priority] ?? 'bg-slate-100 text-slate-700');
+</script>
+
+<template>
+    <Head title="Tickets" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-semibold text-slate-800">Tickets</h2>
+                <Link :href="route('tickets.create')" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                    New Ticket
+                </Link>
+            </div>
+        </template>
+
+        <div class="space-y-5 p-6">
+            <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <button @click="filterForm.status = 'all'; applyFilters();" class="rounded-xl border px-4 py-3 text-left" :class="filterForm.status === 'all' ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-white'">
+                    <p class="text-xs uppercase text-slate-500">All</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ counts.all }}</p>
+                </button>
+                <button @click="filterForm.status = 'open'; applyFilters();" class="rounded-xl border px-4 py-3 text-left" :class="filterForm.status === 'open' ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'">
+                    <p class="text-xs uppercase text-slate-500">Open</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ counts.open }}</p>
+                </button>
+                <button @click="filterForm.status = 'pending'; applyFilters();" class="rounded-xl border px-4 py-3 text-left" :class="filterForm.status === 'pending' ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-white'">
+                    <p class="text-xs uppercase text-slate-500">Pending</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ counts.pending }}</p>
+                </button>
+                <button @click="filterForm.status = 'resolved'; applyFilters();" class="rounded-xl border px-4 py-3 text-left" :class="filterForm.status === 'resolved' ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white'">
+                    <p class="text-xs uppercase text-slate-500">Resolved</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ counts.resolved }}</p>
+                </button>
+                <button @click="filterForm.status = 'closed'; applyFilters();" class="rounded-xl border px-4 py-3 text-left" :class="filterForm.status === 'closed' ? 'border-slate-300 bg-slate-100' : 'border-slate-200 bg-white'">
+                    <p class="text-xs uppercase text-slate-500">Closed</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ counts.closed }}</p>
+                </button>
+            </section>
+
+            <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+                    <input v-model="filterForm.search" type="text" placeholder="Search by subject or reference..." class="xl:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" @keyup.enter="applyFilters" />
+                    <select v-model="filterForm.priority" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">All priorities</option>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                    <select v-model="filterForm.category_id" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">All categories</option>
+                        <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                    </select>
+                    <select v-if="isStaff" v-model="filterForm.assigned_to" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">All assignees</option>
+                        <option v-for="agent in agents" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
+                    </select>
+                    <div class="flex gap-2">
+                        <button @click="applyFilters" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Apply</button>
+                        <button @click="clearFilters" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Clear</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead>
+                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                                <th class="px-4 py-3">Reference</th>
+                                <th class="px-4 py-3">Subject</th>
+                                <th class="px-4 py-3">Requester</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3">Priority</th>
+                                <th class="px-4 py-3">Category</th>
+                                <th class="px-4 py-3">Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr v-for="ticket in tickets.data" :key="ticket.id">
+                                <td class="px-4 py-3 font-medium text-slate-900">{{ ticket.reference_id }}</td>
+                                <td class="px-4 py-3">
+                                    <Link :href="route('tickets.show', ticket.id)" class="hover:text-blue-700">
+                                        {{ ticket.subject }}
+                                    </Link>
+                                </td>
+                                <td class="px-4 py-3">{{ ticket.user?.name }}</td>
+                                <td class="px-4 py-3">
+                                    <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="statusTone(ticket.status)">{{ ticket.status }}</span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="priorityTone(ticket.priority)">{{ ticket.priority }}</span>
+                                </td>
+                                <td class="px-4 py-3">{{ ticket.category?.name || 'Uncategorized' }}</td>
+                                <td class="px-4 py-3">{{ new Date(ticket.updated_at).toLocaleString() }}</td>
+                            </tr>
+                            <tr v-if="!tickets.data.length">
+                                <td colspan="7" class="px-4 py-8 text-center text-slate-500">No tickets found for selected filters.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 border-t border-slate-200 px-4 py-3">
+                    <Link
+                        v-for="link in tickets.links"
+                        :key="link.label"
+                        :href="link.url || '#'"
+                        class="rounded border px-3 py-1.5 text-sm"
+                        :class="[
+                            link.active ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-300 text-slate-700',
+                            !link.url ? 'pointer-events-none opacity-50' : 'hover:bg-slate-50'
+                        ]"
+                    >
+                        <span v-html="link.label"></span>
+                    </Link>
+                </div>
+            </section>
+        </div>
+    </AuthenticatedLayout>
+</template>
