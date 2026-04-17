@@ -9,6 +9,7 @@ const props = defineProps({
     categories: { type: Array, required: true },
     applications: { type: Array, required: true },
     agents: { type: Array, required: true },
+    priorities: { type: Array, required: true },
     filters: { type: Object, required: true },
 });
 
@@ -50,12 +51,16 @@ const statusTone = (status) => ({
     closed: 'bg-slate-200 text-slate-700',
 }[status] ?? 'bg-slate-100 text-slate-700');
 
-const priorityTone = (priority) => ({
-    low: 'bg-slate-100 text-slate-700',
-    medium: 'bg-blue-100 text-blue-700',
-    high: 'bg-amber-100 text-amber-700',
-    urgent: 'bg-rose-100 text-rose-700',
-}[priority] ?? 'bg-slate-100 text-slate-700');
+const priorityMeta = computed(() => Object.fromEntries(props.priorities.map((priority) => [priority.slug, priority])));
+
+const priorityTone = (priority) => {
+    const color = priorityMeta.value[priority]?.color;
+
+    return color ? { backgroundColor: `${color}20`, color } : {};
+};
+
+const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priority;
+const prioritySla = (priority) => priorityMeta.value[priority]?.time_to_resolve ?? null;
 </script>
 
 <template>
@@ -100,10 +105,7 @@ const priorityTone = (priority) => ({
                     <input v-model="filterForm.search" type="text" placeholder="Search by subject or reference..." class="xl:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" @keyup.enter="applyFilters" />
                     <select v-model="filterForm.priority" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All priorities</option>
-                        <option value="low">Low</option>
-                        <option value="medium">Medium</option>
-                        <option value="high">High</option>
-                        <option value="urgent">Urgent</option>
+                        <option v-for="priority in priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
                     </select>
                     <select v-model="filterForm.category_id" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All categories</option>
@@ -156,7 +158,10 @@ const priorityTone = (priority) => ({
                                     <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="statusTone(ticket.status)">{{ ticket.status }}</span>
                                 </td>
                                 <td class="px-4 py-3">
-                                    <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="priorityTone(ticket.priority)">{{ ticket.priority }}</span>
+                                    <div class="space-y-1">
+                                        <span class="rounded-full px-2.5 py-1 text-xs font-medium" :style="priorityTone(ticket.priority)">{{ priorityLabel(ticket.priority) }}</span>
+                                        <p v-if="prioritySla(ticket.priority)" class="text-[11px] text-slate-500">SLA {{ prioritySla(ticket.priority) }}h</p>
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3">
                                     <div>

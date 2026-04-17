@@ -10,6 +10,7 @@ const props = defineProps({
     applications: { type: Array, required: true },
     agents: { type: Array, required: true },
     tags: { type: Array, required: true },
+    priorities: { type: Array, required: true },
 });
 
 const page = usePage();
@@ -84,7 +85,12 @@ const statusTone = (status) => ({
                 <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="statusTone(ticket.status)">{{ ticket.status }}</span>
-                        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-700">{{ ticket.priority }}</span>
+                        <span class="rounded-full px-2.5 py-1 text-xs font-medium" :style="{ backgroundColor: `${ticket.priority_setting?.color || '#CBD5E1'}20`, color: ticket.priority_setting?.color || '#334155' }">
+                            {{ ticket.priority_setting?.name || ticket.priority }}
+                        </span>
+                        <span v-if="ticket.priority_setting?.time_to_resolve" class="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-700">
+                            SLA {{ ticket.priority_setting.time_to_resolve }}h
+                        </span>
                         <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{{ ticket.category?.name || 'Uncategorized' }}</span>
                         <span v-if="ticket.application?.name" class="rounded-full bg-cyan-100 px-2.5 py-1 text-xs text-cyan-700">{{ ticket.application.name }}</span>
                         <span v-if="ticket.category?.team?.name" class="rounded-full bg-indigo-100 px-2.5 py-1 text-xs text-indigo-700">{{ ticket.category.team.name }}</span>
@@ -192,11 +198,11 @@ const statusTone = (status) => ({
                         <div>
                             <label class="mb-1 block text-xs uppercase text-slate-500">Priority</label>
                             <select v-model="updateForm.priority" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                <option value="low">Low</option>
-                                <option value="medium">Medium</option>
-                                <option value="high">High</option>
-                                <option value="urgent">Urgent</option>
+                                <option v-for="priority in priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
                             </select>
+                            <p class="mt-1 text-xs text-slate-500">
+                                Resolution target: {{ priorities.find((item) => item.slug === updateForm.priority)?.time_to_resolve ?? '—' }}h
+                            </p>
                         </div>
                         <button class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700">Save Ticket</button>
                     </form>

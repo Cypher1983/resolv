@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Automation;
 use App\Models\Category;
+use App\Models\Priority;
 use App\Models\Tag;
 use App\Models\Team;
 use App\Models\Ticket;
@@ -23,6 +24,15 @@ class DatabaseSeeder extends Seeder
         foreach (['admin', 'agent', 'customer'] as $roleName) {
             Role::findOrCreate($roleName, 'web');
         }
+
+        $now = now();
+
+        Priority::upsert([
+            ['name' => 'Low', 'slug' => 'low', 'color' => '#64748B', 'description' => 'Low impact issues and routine requests.', 'time_to_resolve' => 72, 'position' => 1, 'created_at' => $now, 'updated_at' => $now],
+            ['name' => 'Medium', 'slug' => 'medium', 'color' => '#3B82F6', 'description' => 'Standard support requests needing timely attention.', 'time_to_resolve' => 24, 'position' => 2, 'created_at' => $now, 'updated_at' => $now],
+            ['name' => 'High', 'slug' => 'high', 'color' => '#F59E0B', 'description' => 'Business-impacting issues that should be prioritised.', 'time_to_resolve' => 8, 'position' => 3, 'created_at' => $now, 'updated_at' => $now],
+            ['name' => 'Urgent', 'slug' => 'urgent', 'color' => '#EF4444', 'description' => 'Critical incidents requiring immediate response.', 'time_to_resolve' => 4, 'position' => 4, 'created_at' => $now, 'updated_at' => $now],
+        ], ['slug'], ['name', 'color', 'description', 'time_to_resolve', 'position', 'updated_at']);
 
         // Admin
         $admin = User::factory()->create([

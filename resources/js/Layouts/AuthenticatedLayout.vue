@@ -34,6 +34,7 @@ const adminNavigation = computed(() => {
 		{ label: 'Users', href: route('admin.users.index'), active: route().current('admin.users.*'), icon: 'users' },
 		{ label: 'Teams', href: route('admin.teams.index'), active: route().current('admin.teams.*'), icon: 'team' },
 		{ label: 'Categories', href: route('admin.categories.index'), active: route().current('admin.categories.*'), icon: 'tag' },
+		{ label: 'Priorities', href: route('admin.priorities.index'), active: route().current('admin.priorities.*'), icon: 'clock' },
 		{ label: 'Systems', href: route('admin.applications.index'), active: route().current('admin.applications.*'), icon: 'stack' },
 		{ label: 'Automations', href: route('admin.automations.index'), active: route().current('admin.automations.*'), icon: 'bolt' },
 	];
@@ -99,8 +100,11 @@ const logout = () => router.post(route('logout'));
 						</svg>
 						<svg v-else-if="item.icon === 'tag'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/>
-						</svg>
-						<svg v-else-if="item.icon === 'stack'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+					</svg>
+					<svg v-else-if="item.icon === 'clock'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2.25M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+					</svg>
+					<svg v-else-if="item.icon === 'stack'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M12 5.25 3.75 9.75 12 14.25l8.25-4.5L12 5.25Zm-8.25 7.5L12 17.25l8.25-4.5M3.75 15.75 12 20.25l8.25-4.5"/>
 						</svg>
 						<svg v-else-if="item.icon === 'bolt'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">

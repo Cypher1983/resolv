@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\Category;
+use App\Models\Priority;
 use App\Models\Tag;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
@@ -11,6 +12,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,6 +27,7 @@ class TicketController extends Controller
             'category:id,name,color,team_id',
             'category.team:id,name,color',
             'application:id,name,color',
+            'prioritySetting:id,name,slug,color,time_to_resolve',
             'assignedAgent:id,name',
             'tags:id,name,color',
         ])->forUser($user);
@@ -77,6 +80,7 @@ class TicketController extends Controller
             'agents'     => $user->isStaff()
                 ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['agent', 'admin'])->where('guard_name', 'web'))->get(['id', 'name'])
                 : [],
+            'priorities' => $this->priorities(),
             'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'search']),
         ]);
     }
@@ -87,6 +91,7 @@ class TicketController extends Controller
             'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
             'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name', 'color']),
             'tags'       => Tag::orderBy('name')->get(['id', 'name', 'color']),
+            'priorities' => $this->priorities(),
         ]);
     }
 
@@ -126,7 +131,7 @@ class TicketController extends Controller
             'description'   => ['required', 'string'],
             'category_id'   => ['nullable', 'exists:categories,id'],
             'application_id' => ['nullable', 'exists:applications,id'],
-            'priority'      => ['nullable', 'in:low,medium,high,urgent'],
+            'priority'      => ['nullable', Rule::in($this->prioritySlugs())],
             'tag_ids'       => ['nullable', 'array'],
             'tag_ids.*'     => ['exists:tags,id'],
             'attachments'   => ['nullable', 'array', 'max:5'],
@@ -167,6 +172,7 @@ class TicketController extends Controller
             'category:id,name,color,team_id',
             'category.team:id,name,color',
             'application:id,name,color',
+            'prioritySetting:id,name,slug,color,time_to_resolve',
             'assignedAgent:id,name,email',
             'tags:id,name,color',
             'attachments:id,ticket_id,original_name,path,mime_type,size,uploaded_by,created_at',
@@ -186,6 +192,7 @@ class TicketController extends Controller
                 ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'agent'])->where('guard_name', 'web'))->get(['id', 'name'])
                 : [],
             'tags'       => Tag::orderBy('name')->get(['id', 'name', 'color']),
+            'priorities' => $this->priorities(),
         ]);
     }
 
@@ -249,7 +256,7 @@ class TicketController extends Controller
             'subject'        => ['sometimes', 'string', 'max:255'],
             'category_id'    => ['nullable', 'exists:categories,id'],
             'application_id' => ['nullable', 'exists:applications,id'],
-            'priority'       => ['sometimes', 'in:low,medium,high,urgent'],
+            'priority'       => ['sometimes', Rule::in($this->prioritySlugs())],
             'tag_ids'        => ['nullable', 'array'],
             'tag_ids.*'   => ['exists:tags,id'],
         ]);
@@ -272,6 +279,26 @@ class TicketController extends Controller
         $ticket->delete();
 
         return redirect()->route('tickets.index')->with('success', 'Ticket deleted.');
+    }
+
+    private function priorities()
+    {
+        return Priority::orderBy('position')->get([
+            'id',
+            'name',
+            'slug',
+            'color',
+            'description',
+            'time_to_resolve',
+            'position',
+        ]);
+    }
+
+    private function prioritySlugs(): array
+    {
+        $slugs = $this->priorities()->pluck('slug')->all();
+
+        return ! empty($slugs) ? $slugs : ['low', 'medium', 'high', 'urgent'];
     }
 
     private function storeAttachments(Request $request, Ticket $ticket, ?int $uploadedBy = null): void

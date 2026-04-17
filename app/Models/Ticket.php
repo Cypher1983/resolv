@@ -75,6 +75,11 @@ class Ticket extends Model
         return $this->belongsTo(Application::class);
     }
 
+    public function prioritySetting(): BelongsTo
+    {
+        return $this->belongsTo(Priority::class, 'priority', 'slug');
+    }
+
     public function replies(): HasMany
     {
         return $this->hasMany(TicketReply::class)->orderBy('created_at');

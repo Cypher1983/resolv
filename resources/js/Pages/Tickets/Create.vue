@@ -7,6 +7,7 @@ const props = defineProps({
     categories: { type: Array, required: true },
     applications: { type: Array, required: true },
     tags: { type: Array, required: true },
+    priorities: { type: Array, required: true },
 });
 
 const form = useForm({
@@ -85,11 +86,11 @@ const submit = () => {
                     <div>
                         <label for="priority" class="mb-1.5 block text-sm font-medium text-slate-700">Priority</label>
                         <select id="priority" v-model="form.priority" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                            <option value="low">Low</option>
-                            <option value="medium">Medium</option>
-                            <option value="high">High</option>
-                            <option value="urgent">Urgent</option>
+                            <option v-for="priority in priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
                         </select>
+                        <p class="mt-1 text-xs text-slate-500">
+                            SLA target: {{ priorities.find((item) => item.slug === form.priority)?.time_to_resolve ?? '—' }} hours
+                        </p>
                         <InputError :message="form.errors.priority" class="mt-1.5" />
                     </div>
                 </div>
