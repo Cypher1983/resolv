@@ -12,6 +12,11 @@ class Team extends Model
 {
     use HasFactory;
 
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class);
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);

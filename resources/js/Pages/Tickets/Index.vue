@@ -151,7 +151,12 @@ const priorityTone = (priority) => ({
                                 <td class="px-4 py-3">
                                     <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="priorityTone(ticket.priority)">{{ ticket.priority }}</span>
                                 </td>
-                                <td class="px-4 py-3">{{ ticket.category?.name || 'Uncategorized' }}</td>
+                                <td class="px-4 py-3">
+                                    <div>
+                                        <p>{{ ticket.category?.name || 'Uncategorized' }}</p>
+                                        <p v-if="ticket.category?.team?.name" class="text-xs text-slate-500">{{ ticket.category.team.name }}</p>
+                                    </div>
+                                </td>
                                 <td class="px-4 py-3">{{ new Date(ticket.updated_at).toLocaleString() }}</td>
                             </tr>
                             <tr v-if="!tickets.data.length">

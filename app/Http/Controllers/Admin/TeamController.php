@@ -13,7 +13,7 @@ class TeamController extends Controller
 {
     public function index(): Response
     {
-        $teams = Team::withCount('users')
+        $teams = Team::withCount(['users', 'categories'])
             ->orderBy('name')
             ->get();
 
@@ -51,6 +51,7 @@ class TeamController extends Controller
     public function destroy(Team $team): RedirectResponse
     {
         $team->users()->update(['team_id' => null]);
+        $team->categories()->update(['team_id' => null]);
         $team->delete();
 
         return back()->with('success', 'Team deleted.');

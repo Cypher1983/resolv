@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,12 +14,14 @@ class CategoryController extends Controller
 {
     public function index(): Response
     {
-        $categories = Category::withCount('tickets')
+        $categories = Category::with(['team:id,name,color'])
+            ->withCount('tickets')
             ->orderBy('name')
             ->get();
 
         return Inertia::render('Admin/Categories/Index', [
             'categories' => $categories,
+            'teams' => Team::orderBy('name')->get(['id', 'name', 'color']),
         ]);
     }
 
@@ -28,6 +31,7 @@ class CategoryController extends Controller
             'name'        => ['required', 'string', 'max:255', 'unique:categories'],
             'color'       => ['required', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'description' => ['nullable', 'string', 'max:500'],
+            'team_id'     => ['nullable', 'exists:teams,id'],
         ]);
 
         Category::create($validated);
@@ -41,6 +45,7 @@ class CategoryController extends Controller
             'name'        => ['required', 'string', 'max:255', 'unique:categories,name,' . $category->id],
             'color'       => ['required', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'description' => ['nullable', 'string', 'max:500'],
+            'team_id'     => ['nullable', 'exists:teams,id'],
         ]);
 
         $category->update($validated);

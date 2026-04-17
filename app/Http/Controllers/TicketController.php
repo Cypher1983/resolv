@@ -21,7 +21,8 @@ class TicketController extends Controller
 
         $query = Ticket::with([
             'user:id,name,email',
-            'category:id,name,color',
+            'category:id,name,color,team_id',
+            'category.team:id,name,color',
             'assignedAgent:id,name',
             'tags:id,name,color',
         ])->forUser($user);
@@ -153,7 +154,8 @@ class TicketController extends Controller
 
         $ticket->load([
             'user:id,name,email',
-            'category:id,name,color',
+            'category:id,name,color,team_id',
+            'category.team:id,name,color',
             'assignedAgent:id,name,email',
             'tags:id,name,color',
             'attachments:id,ticket_id,original_name,path,mime_type,size,uploaded_by,created_at',

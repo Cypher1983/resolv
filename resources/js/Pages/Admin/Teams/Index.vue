@@ -62,7 +62,7 @@ const deleteTeam = (id) => {
                                 <span class="h-3 w-3 rounded-full" :style="{ backgroundColor: team.color }"></span>
                                 <p class="font-medium text-slate-800">{{ team.name }}</p>
                             </div>
-                            <span class="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">{{ team.users_count }} members</span>
+                            <span class="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">{{ team.users_count }} members • {{ team.categories_count ?? 0 }} categories</span>
                         </div>
                         <p class="mb-3 text-sm text-slate-600">{{ team.description || 'No description' }}</p>
                         <div class="flex gap-2">
