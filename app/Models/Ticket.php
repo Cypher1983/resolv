@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Ticket extends Model
 {
@@ -41,6 +42,16 @@ class Ticket extends Model
                 'reference_id' => 'TKT-' . str_pad($ticket->id, 5, '0', STR_PAD_LEFT),
             ]);
         });
+
+        static::deleting(function (Ticket $ticket) {
+            $ticket->attachments()->get()->each(function (TicketAttachment $attachment) {
+                if (Storage::disk('local')->exists($attachment->path)) {
+                    Storage::disk('local')->delete($attachment->path);
+                }
+            });
+
+            $ticket->attachments()->delete();
+        });
     }
 
     public function user(): BelongsTo
@@ -63,9 +74,14 @@ class Ticket extends Model
         return $this->hasMany(TicketReply::class)->orderBy('created_at');
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(TicketAttachment::class)->latest();
+    }
+
     public function tags(): BelongsToMany
     {
-        return $this->belongsToMany(Tag::class);
+        return $this->belongsToMany(Tag::class, 'ticket_tag');
     }
 
     public function getRequesterNameAttribute(): string

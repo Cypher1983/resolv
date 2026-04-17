@@ -33,6 +33,12 @@ const visibleReplies = computed(() => {
 
 const replyRole = (reply) => reply.user?.roles?.[0]?.name || 'customer';
 
+const formatFileSize = (size = 0) => {
+    if (size < 1024) return `${size} B`;
+    if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+};
+
 const updateStatus = () => statusForm.patch(route('tickets.status', props.ticket.id));
 const updateAssignment = () => assignForm.patch(route('tickets.assign', props.ticket.id));
 const updateTicket = () => updateForm.patch(route('tickets.update', props.ticket.id));
@@ -84,6 +90,21 @@ const statusTone = (status) => ({
                         <span v-for="tag in ticket.tags" :key="tag.id" class="rounded-full px-2.5 py-1 text-xs" :style="{ backgroundColor: `${tag.color}20`, color: '#334155' }">
                             {{ tag.name }}
                         </span>
+                    </div>
+
+                    <div v-if="ticket.attachments?.length" class="mt-5 border-t border-slate-200 pt-4">
+                        <h3 class="mb-2 text-sm font-semibold text-slate-800">Attachments</h3>
+                        <div class="space-y-2">
+                            <a
+                                v-for="attachment in ticket.attachments"
+                                :key="attachment.id"
+                                :href="route('tickets.attachments.download', [ticket.id, attachment.id])"
+                                class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm text-blue-700 hover:bg-slate-50"
+                            >
+                                <span class="truncate pr-3">{{ attachment.original_name }}</span>
+                                <span class="shrink-0 text-xs text-slate-500">{{ formatFileSize(attachment.size) }}</span>
+                            </a>
+                        </div>
                     </div>
                 </article>
 

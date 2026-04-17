@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Tag;
 use App\Models\Ticket;
+use App\Models\TicketAttachment;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -82,11 +84,13 @@ class TicketController extends Controller
     public function storeGuest(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name'        => ['required', 'string', 'max:255'],
-            'email'       => ['required', 'email', 'max:255'],
-            'subject'     => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
-            'category_id' => ['nullable', 'exists:categories,id'],
+            'name'          => ['required', 'string', 'max:255'],
+            'email'         => ['required', 'email', 'max:255'],
+            'subject'       => ['required', 'string', 'max:255'],
+            'description'   => ['required', 'string'],
+            'category_id'   => ['nullable', 'exists:categories,id'],
+            'attachments'   => ['nullable', 'array', 'max:5'],
+            'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,webp', 'max:10240'],
         ]);
 
         $ticket = Ticket::create([
@@ -100,6 +104,8 @@ class TicketController extends Controller
             'user_id'     => null,
         ]);
 
+        $this->storeAttachments($request, $ticket);
+
         return redirect()->route('home')
             ->with('success', 'Your ticket has been received. Reference: ' . $ticket->reference_id);
     }
@@ -107,12 +113,14 @@ class TicketController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'subject'     => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
-            'category_id' => ['nullable', 'exists:categories,id'],
-            'priority'    => ['nullable', 'in:low,medium,high,urgent'],
-            'tag_ids'     => ['nullable', 'array'],
-            'tag_ids.*'   => ['exists:tags,id'],
+            'subject'       => ['required', 'string', 'max:255'],
+            'description'   => ['required', 'string'],
+            'category_id'   => ['nullable', 'exists:categories,id'],
+            'priority'      => ['nullable', 'in:low,medium,high,urgent'],
+            'tag_ids'       => ['nullable', 'array'],
+            'tag_ids.*'     => ['exists:tags,id'],
+            'attachments'   => ['nullable', 'array', 'max:5'],
+            'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,webp', 'max:10240'],
         ]);
 
         $ticket = Ticket::create([
@@ -127,6 +135,8 @@ class TicketController extends Controller
         if (! empty($validated['tag_ids'])) {
             $ticket->tags()->attach($validated['tag_ids']);
         }
+
+        $this->storeAttachments($request, $ticket, $request->user()->id);
 
         return redirect()->route('tickets.show', $ticket)
             ->with('success', 'Ticket created successfully.');
@@ -146,6 +156,8 @@ class TicketController extends Controller
             'category:id,name,color',
             'assignedAgent:id,name,email',
             'tags:id,name,color',
+            'attachments:id,ticket_id,original_name,path,mime_type,size,uploaded_by,created_at',
+            'attachments.uploader:id,name',
             'replies.user:id,name,email',
             'replies.user.roles:id,name',
         ]);
@@ -158,6 +170,20 @@ class TicketController extends Controller
                 : [],
             'tags'       => Tag::orderBy('name')->get(['id', 'name', 'color']),
         ]);
+    }
+
+    public function downloadAttachment(Request $request, Ticket $ticket, TicketAttachment $attachment)
+    {
+        $user = $request->user();
+
+        if ($user->isCustomer() && $ticket->user_id !== $user->id) {
+            abort(403);
+        }
+
+        abort_unless($attachment->ticket_id === $ticket->id, 404);
+        abort_unless(Storage::disk('local')->exists($attachment->path), 404);
+
+        return Storage::disk('local')->download($attachment->path, $attachment->original_name);
     }
 
     public function updateStatus(Request $request, Ticket $ticket): RedirectResponse
@@ -228,5 +254,20 @@ class TicketController extends Controller
         $ticket->delete();
 
         return redirect()->route('tickets.index')->with('success', 'Ticket deleted.');
+    }
+
+    private function storeAttachments(Request $request, Ticket $ticket, ?int $uploadedBy = null): void
+    {
+        foreach ($request->file('attachments', []) as $file) {
+            $path = $file->store('ticket-attachments/' . $ticket->id);
+
+            $ticket->attachments()->create([
+                'original_name' => $file->getClientOriginalName(),
+                'path' => $path,
+                'mime_type' => $file->getClientMimeType(),
+                'size' => $file->getSize(),
+                'uploaded_by' => $uploadedBy,
+            ]);
+        }
     }
 }

@@ -11,6 +11,6 @@ class Tag extends Model
 
     public function tickets(): BelongsToMany
     {
-        return $this->belongsToMany(Ticket::class);
+        return $this->belongsToMany(Ticket::class, 'ticket_tag');
     }
 }

@@ -14,6 +14,7 @@ const form = useForm({
     category_id: '',
     priority: 'medium',
     tag_ids: [],
+    attachments: [],
 });
 
 const toggleTag = (tagId) => {
@@ -24,8 +25,14 @@ const toggleTag = (tagId) => {
     form.tag_ids = [...form.tag_ids, tagId];
 };
 
+const handleAttachmentsChange = (event) => {
+    form.attachments = Array.from(event.target.files ?? []);
+};
+
 const submit = () => {
-    form.post(route('tickets.store'));
+    form.post(route('tickets.store'), {
+        forceFormData: true,
+    });
 };
 </script>
 
@@ -95,6 +102,23 @@ const submit = () => {
                         </button>
                     </div>
                     <InputError :message="form.errors.tag_ids" class="mt-1.5" />
+                </div>
+
+                <div>
+                    <label for="attachments" class="mb-1.5 block text-sm font-medium text-slate-700">Attachments</label>
+                    <input
+                        id="attachments"
+                        type="file"
+                        multiple
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                        @change="handleAttachmentsChange"
+                    />
+                    <p class="mt-1 text-xs text-slate-500">Attach up to 5 files, 10MB each.</p>
+                    <ul v-if="form.attachments.length" class="mt-2 list-inside list-disc text-xs text-slate-600">
+                        <li v-for="file in form.attachments" :key="`${file.name}-${file.size}`">{{ file.name }}</li>
+                    </ul>
+                    <InputError :message="form.errors.attachments || form.errors['attachments.0']" class="mt-1.5" />
                 </div>
 
                 <div class="flex justify-end gap-2">

@@ -2,7 +2,7 @@
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -10,6 +10,7 @@ const props = defineProps({
 
 const page = usePage();
 const flash = computed(() => page.props.flash ?? {});
+const attachmentInput = ref(null);
 
 const form = useForm({
     name: '',
@@ -17,11 +18,23 @@ const form = useForm({
     subject: '',
     description: '',
     category_id: '',
+    attachments: [],
 });
+
+const handleAttachmentsChange = (event) => {
+    form.attachments = Array.from(event.target.files ?? []);
+};
 
 const submit = () => {
     form.post(route('guest.tickets.store'), {
-        onSuccess: () => form.reset('subject', 'description', 'category_id'),
+        forceFormData: true,
+        onSuccess: () => {
+            form.reset('subject', 'description', 'category_id', 'attachments');
+
+            if (attachmentInput.value) {
+                attachmentInput.value.value = null;
+            }
+        },
     });
 };
 </script>
@@ -80,6 +93,24 @@ const submit = () => {
                 <label for="description" class="mb-1.5 block text-sm font-medium text-slate-700">Description</label>
                 <textarea id="description" v-model="form.description" rows="6" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Describe what you need help with."></textarea>
                 <InputError :message="form.errors.description" class="mt-1.5" />
+            </div>
+
+            <div>
+                <label for="attachments" class="mb-1.5 block text-sm font-medium text-slate-700">Attachments</label>
+                <input
+                    id="attachments"
+                    ref="attachmentInput"
+                    type="file"
+                    multiple
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    @change="handleAttachmentsChange"
+                />
+                <p class="mt-1 text-xs text-slate-500">Attach up to 5 files, 10MB each.</p>
+                <ul v-if="form.attachments.length" class="mt-2 list-inside list-disc text-xs text-slate-600">
+                    <li v-for="file in form.attachments" :key="`${file.name}-${file.size}`">{{ file.name }}</li>
+                </ul>
+                <InputError :message="form.errors.attachments || form.errors['attachments.0']" class="mt-1.5" />
             </div>
 
             <button type="submit" :disabled="form.processing" class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
