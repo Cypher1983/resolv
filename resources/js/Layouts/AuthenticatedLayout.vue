@@ -32,6 +32,7 @@ const adminNavigation = computed(() => {
 	if (!isAdmin.value) return [];
 	return [
 		{ label: 'Users', href: route('admin.users.index'), active: route().current('admin.users.*'), icon: 'users' },
+		{ label: 'Teams', href: route('admin.teams.index'), active: route().current('admin.teams.*'), icon: 'team' },
 		{ label: 'Categories', href: route('admin.categories.index'), active: route().current('admin.categories.*'), icon: 'tag' },
 		{ label: 'Automations', href: route('admin.automations.index'), active: route().current('admin.automations.*'), icon: 'bolt' },
 	];
@@ -91,6 +92,9 @@ const logout = () => router.post(route('logout'));
 					>
 						<svg v-if="item.icon === 'users'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>
+						</svg>
+						<svg v-else-if="item.icon === 'team'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.75.78 8.966 8.966 0 002.25-.285m-4.5-6.435a3.375 3.375 0 10-6.75 0 3.375 3.375 0 006.75 0zM4.5 19.5a8.962 8.962 0 0115 0M12 12.75a3.375 3.375 0 10-6.75 0 3.375 3.375 0 006.75 0z"/>
 						</svg>
 						<svg v-else-if="item.icon === 'tag'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/>

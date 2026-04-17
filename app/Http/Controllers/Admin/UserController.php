@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,35 +21,43 @@ class UserController extends Controller
             'tickets as customer_tickets_count',
             'assignedTickets as assigned_tickets_count',
         ])
-            ->with('roles:id,name')
+            ->with(['roles:id,name', 'team:id,name,color'])
             ->when($request->filled('search'), function ($q) use ($request) {
-                $q->where('name', 'like', "%{$request->search}%")
-                    ->orWhere('email', 'like', "%{$request->search}%");
+                $search = $request->string('search')->value();
+
+                $q->where(function ($query) use ($search) {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
             })
             ->when($request->filled('role'), fn($q) => $q->role($request->role))
+            ->when($request->filled('team'), fn($q) => $q->where('team_id', $request->integer('team')))
             ->orderBy('created_at', 'desc')
             ->paginate(20)
             ->withQueryString();
 
         return Inertia::render('Admin/Users/Index', [
-            'users'   => $users,
-            'filters' => $request->only(['search', 'role']),
+            'users' => $users,
+            'teams' => Team::orderBy('name')->get(['id', 'name']),
+            'filters' => $request->only(['search', 'role', 'team']),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'role'     => ['required', 'in:admin,agent,customer'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'role' => ['required', 'in:admin,agent,customer'],
+            'team_id' => ['nullable', 'exists:teams,id'],
             'password' => ['required', Rules\Password::defaults()],
         ]);
 
         $user = User::create([
-            'name'     => $validated['name'],
-            'email'    => $validated['email'],
-            'role'     => $validated['role'],
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'role' => $validated['role'],
+            'team_id' => $validated['team_id'] ?? null,
             'password' => Hash::make($validated['password']),
         ]);
 
@@ -61,9 +70,10 @@ class UserController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $validated = $request->validate([
-            'name'  => ['sometimes', 'string', 'max:255'],
+            'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'email', 'unique:users,email,' . $user->id],
-            'role'  => ['sometimes', 'in:admin,agent,customer'],
+            'role' => ['sometimes', 'in:admin,agent,customer'],
+            'team_id' => ['sometimes', 'nullable', 'exists:teams,id'],
         ]);
 
         $role = $validated['role'] ?? null;

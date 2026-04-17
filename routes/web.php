@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AutomationController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
@@ -46,6 +47,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Admin routes
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::resource('users', UserController::class)->except(['create', 'edit', 'show']);
+        Route::resource('teams', TeamController::class)->except(['create', 'edit', 'show']);
         Route::resource('categories', CategoryController::class)->except(['create', 'edit', 'show']);
         Route::resource('automations', AutomationController::class)->except(['create', 'edit', 'show']);
     });

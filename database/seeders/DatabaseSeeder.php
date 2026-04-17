@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Automation;
 use App\Models\Category;
 use App\Models\Tag;
+use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\User;
@@ -32,6 +33,11 @@ class DatabaseSeeder extends Seeder
         ]);
         $admin->syncRoles(['admin']);
 
+        $teams = collect([
+            ['name' => 'Support', 'color' => '#2563EB', 'description' => 'Handles general support requests'],
+            ['name' => 'Billing', 'color' => '#10B981', 'description' => 'Handles billing and subscription issues'],
+        ])->map(fn($data) => Team::create($data));
+
         // Agents
         $agents = collect([
             ['name' => 'Sarah Chen', 'email' => 'sarah@resolv.app'],
@@ -40,6 +46,7 @@ class DatabaseSeeder extends Seeder
             ...$data,
             'password' => Hash::make('password'),
             'role' => 'agent',
+            'team_id' => $teams->random()->id,
         ]))->each(fn(User $agent) => $agent->syncRoles(['agent']));
 
         // Customers
