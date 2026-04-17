@@ -1,58 +1,140 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Resolv
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Resolv is a modern support ticket and help desk platform built with Laravel, Inertia, and Vue. It supports public ticket intake, authenticated customer portals, agent workflows, SLA-aware priorities, and admin management tools for teams and support operations.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Public guest ticket submission from the landing page
+- Authenticated dashboard for customers, agents, and admins
+- Ticket lifecycle management: open, pending, resolved, and closed
+- Replies, internal notes, and attachment uploads
+- Categories, tags, and application-based ticket organization
+- Priority levels with configurable SLA targets
+- Agent assignment and team-aware support workflows
+- Admin modules for users, teams, categories, priorities, applications, and automations
+- Seeded demo data for local development and testing
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tech Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3+
+- Laravel 13
+- Inertia.js + Vue 3
+- Tailwind CSS + Vite
+- SQLite by default for local development
+- Spatie Laravel Permission for role-based access control
 
-## Learning Laravel
+## Roles
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Resolv supports three main roles:
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **Admin** – full access to tickets, users, teams, and system configuration
+- **Agent** – handles assigned tickets and customer communication
+- **Customer** – creates and tracks their own tickets
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Local Setup
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 1. Install dependencies
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm install
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Configure the environment
 
-## Contributing
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+The default environment uses SQLite and the repository already includes a local database file at `database/database.sqlite`.
 
-## Code of Conduct
+### 3. Run migrations and seed demo data
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan migrate --seed
+```
 
-## Security Vulnerabilities
+### 4. Start the development environment
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+composer run-script dev
+```
+
+This starts:
+
+- the Laravel development server
+- the queue listener
+- the log viewer
+- the Vite frontend dev server
+
+## Quick Start Option
+
+You can also use the built-in setup script:
+
+```bash
+composer run-script setup
+php artisan db:seed
+```
+
+## Demo Accounts
+
+After seeding the database, you can sign in with:
+
+- **Admin:** admin@resolv.app / password
+- **Agent:** sarah@resolv.app / password
+- **Agent:** marcus@resolv.app / password
+
+## Common Commands
+
+```bash
+# Start local development services
+composer run-script dev
+
+# Run the test suite
+composer run-script test
+
+# Build frontend assets for production
+npm run build
+
+# Reset and reseed the database
+php artisan migrate:fresh --seed
+```
+
+## Ticket Workflow
+
+1. Guests or registered users submit a support request
+2. Tickets receive a generated reference such as `TKT-00001`
+3. Staff can assign agents, update status, and classify the issue
+4. Replies and attachments are stored against the ticket thread
+5. Admins can manage teams, priorities, applications, and automation rules
+
+## Admin Areas
+
+Admins can manage the following sections from the application:
+
+- Users
+- Teams
+- Categories
+- Priorities
+- Applications
+- Automations
+
+## Notes
+
+- The public home route serves as a guest support portal.
+- Authenticated users are redirected to the dashboard.
+- Queue, cache, and session drivers are database-backed by default for local development.
+- Mail is configured to the `log` driver out of the box, so no SMTP setup is required for a local environment.
+
+## Testing
+
+Run the automated checks with:
+
+```bash
+composer run-script test
+```
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is open-sourced under the MIT license.
