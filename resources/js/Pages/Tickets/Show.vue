@@ -7,6 +7,7 @@ import { computed } from 'vue';
 const props = defineProps({
     ticket: { type: Object, required: true },
     categories: { type: Array, required: true },
+    applications: { type: Array, required: true },
     agents: { type: Array, required: true },
     tags: { type: Array, required: true },
 });
@@ -21,6 +22,7 @@ const assignForm = useForm({ assigned_to: props.ticket.assigned_to ?? '' });
 const updateForm = useForm({
     subject: props.ticket.subject,
     category_id: props.ticket.category_id ?? '',
+    application_id: props.ticket.application_id ?? '',
     priority: props.ticket.priority,
     tag_ids: props.ticket.tags.map((t) => t.id),
 });
@@ -84,6 +86,7 @@ const statusTone = (status) => ({
                         <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="statusTone(ticket.status)">{{ ticket.status }}</span>
                         <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-700">{{ ticket.priority }}</span>
                         <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{{ ticket.category?.name || 'Uncategorized' }}</span>
+                        <span v-if="ticket.application?.name" class="rounded-full bg-cyan-100 px-2.5 py-1 text-xs text-cyan-700">{{ ticket.application.name }}</span>
                         <span v-if="ticket.category?.team?.name" class="rounded-full bg-indigo-100 px-2.5 py-1 text-xs text-indigo-700">{{ ticket.category.team.name }}</span>
                     </div>
                     <p class="whitespace-pre-line text-sm leading-6 text-slate-700">{{ ticket.description }}</p>
@@ -177,6 +180,13 @@ const statusTone = (status) => ({
                             <select v-model="updateForm.category_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                                 <option value="">Uncategorized</option>
                                 <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs uppercase text-slate-500">System / Application</label>
+                            <select v-model="updateForm.application_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                <option value="">None</option>
+                                <option v-for="application in applications" :key="application.id" :value="application.id">{{ application.name }}</option>
                             </select>
                         </div>
                         <div>

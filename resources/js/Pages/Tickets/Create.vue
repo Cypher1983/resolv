@@ -5,6 +5,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
     categories: { type: Array, required: true },
+    applications: { type: Array, required: true },
     tags: { type: Array, required: true },
 });
 
@@ -12,6 +13,7 @@ const form = useForm({
     subject: '',
     description: '',
     category_id: '',
+    application_id: '',
     priority: 'medium',
     tag_ids: [],
     attachments: [],
@@ -61,7 +63,7 @@ const submit = () => {
                     <InputError :message="form.errors.description" class="mt-1.5" />
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-4 sm:grid-cols-3">
                     <div>
                         <label for="category" class="mb-1.5 block text-sm font-medium text-slate-700">Category</label>
                         <select id="category" v-model="form.category_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -69,6 +71,15 @@ const submit = () => {
                             <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
                         </select>
                         <InputError :message="form.errors.category_id" class="mt-1.5" />
+                    </div>
+
+                    <div>
+                        <label for="application" class="mb-1.5 block text-sm font-medium text-slate-700">System / Application</label>
+                        <select id="application" v-model="form.application_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option value="">Select system</option>
+                            <option v-for="application in applications" :key="application.id" :value="application.id">{{ application.name }}</option>
+                        </select>
+                        <InputError :message="form.errors.application_id" class="mt-1.5" />
                     </div>
 
                     <div>

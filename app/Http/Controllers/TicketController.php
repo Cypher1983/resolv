@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Application;
 use App\Models\Category;
 use App\Models\Tag;
 use App\Models\Ticket;
@@ -23,6 +24,7 @@ class TicketController extends Controller
             'user:id,name,email',
             'category:id,name,color,team_id',
             'category.team:id,name,color',
+            'application:id,name,color',
             'assignedAgent:id,name',
             'tags:id,name,color',
         ])->forUser($user);
@@ -37,6 +39,10 @@ class TicketController extends Controller
 
         if ($request->filled('category_id')) {
             $query->where('category_id', $request->category_id);
+        }
+
+        if ($request->filled('application_id')) {
+            $query->where('application_id', $request->application_id);
         }
 
         if ($request->filled('assigned_to') && $user->isStaff()) {
@@ -67,10 +73,11 @@ class TicketController extends Controller
             'tickets'    => $tickets,
             'counts'     => $counts,
             'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
+            'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name', 'color']),
             'agents'     => $user->isStaff()
                 ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['agent', 'admin'])->where('guard_name', 'web'))->get(['id', 'name'])
                 : [],
-            'filters'    => $request->only(['status', 'priority', 'category_id', 'assigned_to', 'search']),
+            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'search']),
         ]);
     }
 
@@ -78,6 +85,7 @@ class TicketController extends Controller
     {
         return Inertia::render('Tickets/Create', [
             'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
+            'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name', 'color']),
             'tags'       => Tag::orderBy('name')->get(['id', 'name', 'color']),
         ]);
     }
@@ -117,6 +125,7 @@ class TicketController extends Controller
             'subject'       => ['required', 'string', 'max:255'],
             'description'   => ['required', 'string'],
             'category_id'   => ['nullable', 'exists:categories,id'],
+            'application_id' => ['nullable', 'exists:applications,id'],
             'priority'      => ['nullable', 'in:low,medium,high,urgent'],
             'tag_ids'       => ['nullable', 'array'],
             'tag_ids.*'     => ['exists:tags,id'],
@@ -125,12 +134,13 @@ class TicketController extends Controller
         ]);
 
         $ticket = Ticket::create([
-            'subject'     => $validated['subject'],
-            'description' => $validated['description'],
-            'category_id' => $validated['category_id'] ?? null,
-            'priority'    => $request->user()->isCustomer() ? 'medium' : ($validated['priority'] ?? 'medium'),
-            'user_id'     => $request->user()->id,
-            'status'      => 'open',
+            'subject'        => $validated['subject'],
+            'description'    => $validated['description'],
+            'category_id'    => $validated['category_id'] ?? null,
+            'application_id' => $validated['application_id'] ?? null,
+            'priority'       => $request->user()->isCustomer() ? 'medium' : ($validated['priority'] ?? 'medium'),
+            'user_id'        => $request->user()->id,
+            'status'         => 'open',
         ]);
 
         if (! empty($validated['tag_ids'])) {
@@ -156,6 +166,7 @@ class TicketController extends Controller
             'user:id,name,email',
             'category:id,name,color,team_id',
             'category.team:id,name,color',
+            'application:id,name,color',
             'assignedAgent:id,name,email',
             'tags:id,name,color',
             'attachments:id,ticket_id,original_name,path,mime_type,size,uploaded_by,created_at',
@@ -167,6 +178,10 @@ class TicketController extends Controller
         return Inertia::render('Tickets/Show', [
             'ticket'     => $ticket,
             'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
+            'applications' => Application::where('is_active', true)
+                ->orWhere('id', $ticket->application_id)
+                ->orderBy('name')
+                ->get(['id', 'name', 'color']),
             'agents'     => $user->isStaff()
                 ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'agent'])->where('guard_name', 'web'))->get(['id', 'name'])
                 : [],
@@ -231,10 +246,11 @@ class TicketController extends Controller
         }
 
         $validated = $request->validate([
-            'subject'     => ['sometimes', 'string', 'max:255'],
-            'category_id' => ['nullable', 'exists:categories,id'],
-            'priority'    => ['sometimes', 'in:low,medium,high,urgent'],
-            'tag_ids'     => ['nullable', 'array'],
+            'subject'        => ['sometimes', 'string', 'max:255'],
+            'category_id'    => ['nullable', 'exists:categories,id'],
+            'application_id' => ['nullable', 'exists:applications,id'],
+            'priority'       => ['sometimes', 'in:low,medium,high,urgent'],
+            'tag_ids'        => ['nullable', 'array'],
             'tag_ids.*'   => ['exists:tags,id'],
         ]);
 

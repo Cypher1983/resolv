@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\AutomationController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\TeamController;
@@ -49,6 +50,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('users', UserController::class)->except(['create', 'edit', 'show']);
         Route::resource('teams', TeamController::class)->except(['create', 'edit', 'show']);
         Route::resource('categories', CategoryController::class)->except(['create', 'edit', 'show']);
+        Route::resource('applications', ApplicationController::class)->except(['create', 'edit', 'show']);
         Route::resource('automations', AutomationController::class)->except(['create', 'edit', 'show']);
     });
 });

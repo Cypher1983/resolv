@@ -17,6 +17,7 @@ class Ticket extends Model
         'status',
         'priority',
         'category_id',
+        'application_id',
         'user_id',
         'guest_name',
         'guest_email',
@@ -67,6 +68,11 @@ class Ticket extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function application(): BelongsTo
+    {
+        return $this->belongsTo(Application::class);
     }
 
     public function replies(): HasMany

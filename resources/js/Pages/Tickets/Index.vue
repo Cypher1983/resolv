@@ -7,6 +7,7 @@ const props = defineProps({
     tickets: { type: Object, required: true },
     counts: { type: Object, required: true },
     categories: { type: Array, required: true },
+    applications: { type: Array, required: true },
     agents: { type: Array, required: true },
     filters: { type: Object, required: true },
 });
@@ -19,6 +20,7 @@ const filterForm = reactive({
     status: props.filters.status ?? 'all',
     priority: props.filters.priority ?? '',
     category_id: props.filters.category_id ?? '',
+    application_id: props.filters.application_id ?? '',
     assigned_to: props.filters.assigned_to ?? '',
     search: props.filters.search ?? '',
 });
@@ -35,6 +37,7 @@ const clearFilters = () => {
     filterForm.status = 'all';
     filterForm.priority = '';
     filterForm.category_id = '';
+    filterForm.application_id = '';
     filterForm.assigned_to = '';
     filterForm.search = '';
     applyFilters();
@@ -93,7 +96,7 @@ const priorityTone = (priority) => ({
             </section>
 
             <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
                     <input v-model="filterForm.search" type="text" placeholder="Search by subject or reference..." class="xl:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" @keyup.enter="applyFilters" />
                     <select v-model="filterForm.priority" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All priorities</option>
@@ -105,6 +108,10 @@ const priorityTone = (priority) => ({
                     <select v-model="filterForm.category_id" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All categories</option>
                         <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                    </select>
+                    <select v-model="filterForm.application_id" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">All systems</option>
+                        <option v-for="application in applications" :key="application.id" :value="application.id">{{ application.name }}</option>
                     </select>
                     <select v-if="isStaff" v-model="filterForm.assigned_to" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All assignees</option>
@@ -154,6 +161,7 @@ const priorityTone = (priority) => ({
                                 <td class="px-4 py-3">
                                     <div>
                                         <p>{{ ticket.category?.name || 'Uncategorized' }}</p>
+                                        <p v-if="ticket.application?.name" class="text-xs text-cyan-700">{{ ticket.application.name }}</p>
                                         <p v-if="ticket.category?.team?.name" class="text-xs text-slate-500">{{ ticket.category.team.name }}</p>
                                     </div>
                                 </td>
