@@ -22,9 +22,10 @@ class PrioritySlaTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.priorities.index'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Priorities/Index')
-                ->has('priorities', 4)
+            ->assertInertia(
+                fn(Assert $page) => $page
+                    ->component('Admin/Priorities/Index')
+                    ->has('priorities', 4)
             );
     }
 
@@ -60,10 +61,11 @@ class PrioritySlaTest extends TestCase
         $this->actingAs($customer)
             ->get(route('tickets.create'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Tickets/Create')
-                ->has('priorities', 4)
-                ->where('priorities.0.time_to_resolve', fn ($value) => is_int($value) && $value > 0)
+            ->assertInertia(
+                fn(Assert $page) => $page
+                    ->component('Tickets/Create')
+                    ->has('priorities', 4)
+                    ->where('priorities.0.time_to_resolve', fn($value) => is_int($value) && $value > 0)
             );
     }
 }
