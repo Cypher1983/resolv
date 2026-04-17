@@ -79,6 +79,31 @@ class TicketController extends Controller
         ]);
     }
 
+    public function storeGuest(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name'        => ['required', 'string', 'max:255'],
+            'email'       => ['required', 'email', 'max:255'],
+            'subject'     => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'category_id' => ['nullable', 'exists:categories,id'],
+        ]);
+
+        $ticket = Ticket::create([
+            'subject'     => $validated['subject'],
+            'description' => $validated['description'],
+            'category_id' => $validated['category_id'] ?? null,
+            'priority'    => 'medium',
+            'status'      => 'open',
+            'guest_name'  => $validated['name'],
+            'guest_email' => $validated['email'],
+            'user_id'     => null,
+        ]);
+
+        return redirect()->route('home')
+            ->with('success', 'Your ticket has been received. Reference: ' . $ticket->reference_id);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([

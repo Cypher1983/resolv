@@ -17,9 +17,16 @@ class Ticket extends Model
         'priority',
         'category_id',
         'user_id',
+        'guest_name',
+        'guest_email',
         'assigned_to',
         'first_replied_at',
         'resolved_at',
+    ];
+
+    protected $appends = [
+        'requester_name',
+        'requester_email',
     ];
 
     protected $casts = [
@@ -59,6 +66,16 @@ class Ticket extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
+    }
+
+    public function getRequesterNameAttribute(): string
+    {
+        return $this->user?->name ?? $this->guest_name ?? 'Guest';
+    }
+
+    public function getRequesterEmailAttribute(): ?string
+    {
+        return $this->user?->email ?? $this->guest_email;
     }
 
     public function scopeForUser($query, User $user)

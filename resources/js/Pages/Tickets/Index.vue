@@ -139,7 +139,12 @@ const priorityTone = (priority) => ({
                                         {{ ticket.subject }}
                                     </Link>
                                 </td>
-                                <td class="px-4 py-3">{{ ticket.user?.name }}</td>
+                                <td class="px-4 py-3">
+                                    <div>
+                                        <p>{{ ticket.requester_name }}</p>
+                                        <p v-if="ticket.requester_email" class="text-xs text-slate-500">{{ ticket.requester_email }}</p>
+                                    </div>
+                                </td>
                                 <td class="px-4 py-3">
                                     <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="statusTone(ticket.status)">{{ ticket.status }}</span>
                                 </td>

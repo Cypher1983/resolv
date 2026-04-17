@@ -7,9 +7,21 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketReplyController;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn() => redirect()->route('login'));
+Route::get('/', function (Request $request): \Inertia\Response|RedirectResponse {
+    if ($request->user()) {
+        return redirect()->route('dashboard');
+    }
+
+    return \Inertia\Inertia::render('Welcome', [
+        'categories' => \App\Models\Category::orderBy('name')->get(['id', 'name', 'color', 'description']),
+    ]);
+})->name('home');
+
+Route::post('/guest/tickets', [TicketController::class, 'storeGuest'])->name('guest.tickets.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
