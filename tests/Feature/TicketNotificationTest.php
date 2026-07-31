@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketClosed;
 use App\Notifications\TicketCreated;
+use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketReopened;
 use App\Notifications\TicketReplyPosted;
 use App\Notifications\TicketUnassigned;
@@ -266,6 +267,49 @@ class TicketNotificationTest extends TestCase
 
         $this->assertSame('resolved', $ticket->fresh()->status);
         Notification::assertNotSentTo($agent, TicketReopened::class);
+    }
+
+    public function test_changing_priority_notifies_the_assigned_agent(): void
+    {
+        Notification::fake();
+
+        $admin = $this->makeAdmin();
+        $agent = $this->makeAgent();
+        $customer = $this->makeCustomer();
+        $ticket = $this->makeTicket($customer, [
+            'assigned_to' => $agent->id,
+            'priority'    => 'medium',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('tickets.update', $ticket), ['priority' => 'urgent'])
+            ->assertRedirect();
+
+        $this->assertSame('urgent', $ticket->fresh()->priority);
+        Notification::assertSentTo(
+            $agent,
+            TicketPriorityChanged::class,
+            fn($notification) => $notification->previousPriority === 'medium' && $notification->newPriority === 'urgent',
+        );
+    }
+
+    public function test_updating_a_ticket_without_changing_priority_does_not_notify(): void
+    {
+        Notification::fake();
+
+        $admin = $this->makeAdmin();
+        $agent = $this->makeAgent();
+        $customer = $this->makeCustomer();
+        $ticket = $this->makeTicket($customer, [
+            'assigned_to' => $agent->id,
+            'priority'    => 'medium',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('tickets.update', $ticket), ['subject' => 'Updated subject'])
+            ->assertRedirect();
+
+        Notification::assertNotSentTo($agent, TicketPriorityChanged::class);
     }
 
     public function test_creating_a_ticket_notifies_admins(): void

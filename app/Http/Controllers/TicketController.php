@@ -15,6 +15,7 @@ use App\Notifications\TicketAssigned;
 use App\Notifications\TicketClosed;
 use App\Notifications\TicketCreated;
 use App\Notifications\TicketLinkedToCustomer;
+use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketUnassigned;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -311,10 +312,16 @@ class TicketController extends Controller
             'tag_ids.*'   => ['exists:tags,id'],
         ]);
 
+        $previousPriority = $ticket->priority;
+
         $ticket->update($validated);
 
         if (array_key_exists('tag_ids', $validated)) {
             $ticket->tags()->sync($validated['tag_ids'] ?? []);
+        }
+
+        if (array_key_exists('priority', $validated) && $validated['priority'] !== $previousPriority) {
+            $ticket->assignedAgent?->notify(new TicketPriorityChanged($ticket, $previousPriority, $validated['priority']));
         }
 
         return back()->with('success', 'Ticket updated.');
