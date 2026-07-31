@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Automation;
 use App\Models\Category;
 use App\Models\Priority;
 use App\Models\Tag;
@@ -122,36 +121,5 @@ class DatabaseSeeder extends Seeder
                 $ticket->update(['first_replied_at' => $ticket->created_at->addHours(1)]);
             }
         }
-
-        // Sample automations
-        Automation::create([
-            'name'        => 'Auto-assign urgent tickets',
-            'description' => 'Assign all new urgent tickets to senior agents',
-            'trigger'     => 'ticket_created',
-            'conditions'  => [['field' => 'priority', 'operator' => 'equals', 'value' => 'urgent']],
-            'actions'     => [['type' => 'assign_agent', 'value' => $agents->first()->id]],
-            'is_active'   => true,
-        ]);
-
-        Automation::create([
-            'name'        => 'Escalate unassigned tickets',
-            'description' => 'Notify admin when tickets go unassigned for 2 hours',
-            'trigger'     => 'ticket_unassigned',
-            'conditions'  => [['field' => 'age_hours', 'operator' => 'greater_than', 'value' => '2']],
-            'actions'     => [['type' => 'notify_admin', 'value' => null]],
-            'is_active'   => true,
-        ]);
-
-        Automation::create([
-            'name'        => 'Auto-close resolved tickets',
-            'description' => 'Close tickets that have been resolved for 7 days with no activity',
-            'trigger'     => 'status_changed',
-            'conditions'  => [
-                ['field' => 'status', 'operator' => 'equals', 'value' => 'resolved'],
-                ['field' => 'days_since_resolved', 'operator' => 'greater_than', 'value' => '7'],
-            ],
-            'actions'     => [['type' => 'set_status', 'value' => 'closed']],
-            'is_active'   => false,
-        ]);
     }
 }

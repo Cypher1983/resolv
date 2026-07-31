@@ -89,7 +89,6 @@ export default {
             features: [
                 'Role-based access for agents and customers',
                 'Real-time ticket tracking and updates',
-                'Smart automation to streamline workflows',
             ],
         };
     },

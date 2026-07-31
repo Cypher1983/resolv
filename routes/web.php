@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\ApplicationController;
-use App\Http\Controllers\Admin\AutomationController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\PriorityController;
@@ -58,7 +57,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('priorities/{priority}', [PriorityController::class, 'update'])->name('priorities.update');
         Route::delete('priorities/{priority}', [PriorityController::class, 'destroy'])->name('priorities.destroy');
         Route::resource('applications', ApplicationController::class)->except(['create', 'edit', 'show']);
-        Route::resource('automations', AutomationController::class)->except(['create', 'edit', 'show']);
     });
 });
 

@@ -37,7 +37,6 @@ const adminNavigation = computed(() => {
 		{ label: 'Priorities', href: route('admin.priorities.index'), active: route().current('admin.priorities.*'), icon: 'clock' },
 		{ label: 'Customers', href: route('admin.customers.index'), active: route().current('admin.customers.*'), icon: 'briefcase' },
 		{ label: 'Systems', href: route('admin.applications.index'), active: route().current('admin.applications.*'), icon: 'stack' },
-		{ label: 'Automations', href: route('admin.automations.index'), active: route().current('admin.automations.*'), icon: 'bolt' },
 	];
 });
 
