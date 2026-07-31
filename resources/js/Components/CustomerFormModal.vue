@@ -78,6 +78,8 @@ watch(
 watch(
     () => form.type,
     (type) => {
+        form.clearErrors();
+
         if (type === 'company' && form.contacts.length === 0) {
             form.contacts.push(emptyContact());
         }
