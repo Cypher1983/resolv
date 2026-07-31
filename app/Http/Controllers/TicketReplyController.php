@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\User;
+use App\Notifications\TicketReopened;
 use App\Notifications\TicketReplyPosted;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 class TicketReplyController extends Controller
 {
@@ -44,6 +46,8 @@ class TicketReplyController extends Controller
         // Re-open ticket if customer replies and it was resolved/closed
         if ($user->isCustomer() && in_array($ticket->status, ['resolved', 'closed'])) {
             $ticket->update(['status' => 'open', 'resolved_at' => null]);
+
+            $this->notifyTicketReopened($ticket);
         }
 
         // Move to pending when agent replies to open ticket
@@ -52,6 +56,21 @@ class TicketReplyController extends Controller
         }
 
         return back()->with('success', 'Reply added.');
+    }
+
+    private function notifyTicketReopened(Ticket $ticket): void
+    {
+        if ($ticket->assigned_to) {
+            $ticket->assignedAgent?->notify(new TicketReopened($ticket));
+
+            return;
+        }
+
+        $admins = User::whereHas('roles', fn($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get();
+
+        if ($admins->isNotEmpty()) {
+            Notification::send($admins, new TicketReopened($ticket));
+        }
     }
 
     private function notifyReplyRecipients(Ticket $ticket, TicketReply $reply, User $author): void

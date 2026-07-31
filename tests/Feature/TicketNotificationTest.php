@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketClosed;
 use App\Notifications\TicketCreated;
+use App\Notifications\TicketReopened;
 use App\Notifications\TicketReplyPosted;
 use App\Notifications\TicketUnassigned;
 use Database\Seeders\PermissionSeeder;
@@ -208,7 +209,7 @@ class TicketNotificationTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_customer_reply_reopens_a_closed_ticket(): void
+    public function test_customer_reply_reopens_a_closed_ticket_and_notifies_the_assigned_agent(): void
     {
         Notification::fake();
 
@@ -225,6 +226,46 @@ class TicketNotificationTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame('open', $ticket->fresh()->status);
+        Notification::assertSentTo($agent, TicketReopened::class);
+    }
+
+    public function test_customer_reply_reopening_an_unassigned_ticket_notifies_admins(): void
+    {
+        Notification::fake();
+
+        $admin = $this->makeAdmin();
+        $customer = $this->makeCustomer();
+        $ticket = $this->makeTicket($customer, [
+            'status'    => 'resolved',
+            'resolved_at' => now(),
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('tickets.replies.store', $ticket), ['body' => 'This is still happening.'])
+            ->assertRedirect();
+
+        $this->assertSame('open', $ticket->fresh()->status);
+        Notification::assertSentTo($admin, TicketReopened::class);
+    }
+
+    public function test_staff_reply_to_a_resolved_ticket_does_not_reopen_or_notify_reopening(): void
+    {
+        Notification::fake();
+
+        $agent = $this->makeAgent();
+        $customer = $this->makeCustomer();
+        $ticket = $this->makeTicket($customer, [
+            'assigned_to' => $agent->id,
+            'status'      => 'resolved',
+            'resolved_at' => now(),
+        ]);
+
+        $this->actingAs($agent)
+            ->post(route('tickets.replies.store', $ticket), ['body' => 'Following up.'])
+            ->assertRedirect();
+
+        $this->assertSame('resolved', $ticket->fresh()->status);
+        Notification::assertNotSentTo($agent, TicketReopened::class);
     }
 
     public function test_creating_a_ticket_notifies_admins(): void
