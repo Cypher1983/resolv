@@ -9,6 +9,7 @@ const props = defineProps({
     categories: { type: Array, required: true },
     applications: { type: Array, required: true },
     agents: { type: Array, required: true },
+    customers: { type: Array, default: () => [] },
     priorities: { type: Array, required: true },
     filters: { type: Object, required: true },
 });
@@ -23,6 +24,7 @@ const filterForm = reactive({
     category_id: props.filters.category_id ?? '',
     application_id: props.filters.application_id ?? '',
     assigned_to: props.filters.assigned_to ?? '',
+    customer_id: props.filters.customer_id ?? '',
     search: props.filters.search ?? '',
 });
 
@@ -40,6 +42,7 @@ const clearFilters = () => {
     filterForm.category_id = '';
     filterForm.application_id = '';
     filterForm.assigned_to = '';
+    filterForm.customer_id = '';
     filterForm.search = '';
     applyFilters();
 };
@@ -101,7 +104,7 @@ const prioritySla = (priority) => priorityMeta.value[priority]?.time_to_resolve 
             </section>
 
             <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
+                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-8">
                     <input v-model="filterForm.search" type="text" placeholder="Search by subject or reference..." class="xl:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" @keyup.enter="applyFilters" />
                     <select v-model="filterForm.priority" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All priorities</option>
@@ -118,6 +121,10 @@ const prioritySla = (priority) => priorityMeta.value[priority]?.time_to_resolve 
                     <select v-if="isStaff" v-model="filterForm.assigned_to" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All assignees</option>
                         <option v-for="agent in agents" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
+                    </select>
+                    <select v-if="isStaff" v-model="filterForm.customer_id" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">All customers</option>
+                        <option v-for="customer in customers" :key="customer.id" :value="customer.id">{{ customer.name }}</option>
                     </select>
                     <div class="flex gap-2">
                         <button @click="applyFilters" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Apply</button>
@@ -152,6 +159,9 @@ const prioritySla = (priority) => priorityMeta.value[priority]?.time_to_resolve 
                                     <div>
                                         <p>{{ ticket.requester_name }}</p>
                                         <p v-if="ticket.requester_email" class="text-xs text-slate-500">{{ ticket.requester_email }}</p>
+                                        <p v-if="ticket.customers?.length" class="text-xs font-medium text-indigo-700">
+                                            {{ ticket.customers.map((c) => c.name).join(', ') }}
+                                        </p>
                                     </div>
                                 </td>
                                 <td class="px-4 py-3">

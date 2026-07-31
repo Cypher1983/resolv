@@ -32,6 +32,7 @@ class TicketController extends Controller
             'prioritySetting:id,name,slug,color,time_to_resolve',
             'assignedAgent:id,name',
             'tags:id,name,color',
+            'customers:id,name',
         ])->forUser($user);
 
         if ($request->filled('status') && $request->status !== 'all') {
@@ -52,6 +53,10 @@ class TicketController extends Controller
 
         if ($request->filled('assigned_to') && $user->isStaff()) {
             $query->where('assigned_to', $request->assigned_to);
+        }
+
+        if ($request->filled('customer_id') && $user->isStaff()) {
+            $query->whereHas('customers', fn($q) => $q->where('customers.id', $request->customer_id));
         }
 
         if ($request->filled('search')) {
@@ -82,8 +87,9 @@ class TicketController extends Controller
             'agents'     => $user->isStaff()
                 ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['agent', 'admin'])->where('guard_name', 'web'))->get(['id', 'name'])
                 : [],
+            'customers'  => $user->isStaff() ? Customer::orderBy('name')->get(['id', 'name']) : [],
             'priorities' => $this->priorities(),
-            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'search']),
+            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'search']),
         ]);
     }
 
