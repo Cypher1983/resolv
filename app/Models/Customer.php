@@ -35,4 +35,9 @@ class Customer extends Model
     {
         return $this->belongsToMany(Ticket::class, 'ticket_customer');
     }
+
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'team_customer');
+    }
 }

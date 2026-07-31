@@ -7,6 +7,7 @@ import { useForm } from '@inertiajs/vue3';
 const props = defineProps({
     show: { type: Boolean, default: false },
     team: { type: Object, default: null },
+    customers: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['close']);
@@ -15,6 +16,7 @@ const emptyForm = {
     name: '',
     color: '#2563EB',
     description: '',
+    customer_ids: [],
 };
 
 const form = useForm({ ...emptyForm });
@@ -30,6 +32,7 @@ const fillFrom = (team) => {
         name: team.name,
         color: team.color,
         description: team.description || '',
+        customer_ids: (team.customers || []).map((customer) => customer.id),
     });
     form.reset();
 };
@@ -86,6 +89,24 @@ const submit = () => {
                 <label class="mb-1 block text-sm font-medium text-slate-700">Description</label>
                 <textarea v-model="form.description" rows="3" placeholder="What this team handles" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
                 <InputError :message="form.errors.description" />
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Linked customers</label>
+                <p class="mb-2 text-xs text-slate-500">When a ticket is linked to one of these customers, every user on this team is notified by email.</p>
+                <div class="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-300 p-2">
+                    <label v-for="customer in customers" :key="customer.id" class="flex items-center gap-2 text-sm text-slate-700">
+                        <input
+                            type="checkbox"
+                            :value="customer.id"
+                            v-model="form.customer_ids"
+                            class="rounded border-slate-300 text-blue-600"
+                        />
+                        {{ customer.name }}
+                    </label>
+                    <p v-if="!customers.length" class="text-sm text-slate-500">No customers yet.</p>
+                </div>
+                <InputError :message="form.errors.customer_ids" />
             </div>
 
             <div class="flex justify-end gap-2 pt-2">

@@ -11,8 +11,10 @@ use App\Models\Tag;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\User;
+use App\Notifications\TicketLinkedToCustomer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -295,6 +297,8 @@ class TicketController extends Controller
 
         $ticket->customers()->syncWithoutDetaching([$validated['customer_id']]);
 
+        $this->notifyCustomerTeams($ticket, Customer::findOrFail($validated['customer_id']));
+
         return back()->with('success', 'Customer linked to ticket.');
     }
 
@@ -346,6 +350,18 @@ class TicketController extends Controller
 
         if ($contact) {
             $ticket->customers()->syncWithoutDetaching([$contact->customer_id]);
+            $this->notifyCustomerTeams($ticket, $contact->customer);
+        }
+    }
+
+    private function notifyCustomerTeams(Ticket $ticket, Customer $customer): void
+    {
+        $users = $customer->teams()->with('users')->get()
+            ->flatMap(fn($team) => $team->users)
+            ->unique('id');
+
+        if ($users->isNotEmpty()) {
+            Notification::send($users, new TicketLinkedToCustomer($ticket, $customer));
         }
     }
 

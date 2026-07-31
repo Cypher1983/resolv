@@ -6,6 +6,7 @@ import { Head, router } from '@inertiajs/vue3';
 
 defineProps({
     teams: { type: Array, required: true },
+    customers: { type: Array, default: () => [] },
 });
 
 const showModal = ref(false);
@@ -56,6 +57,7 @@ const deleteTeam = (id) => {
                                 <th class="px-3 py-2">Description</th>
                                 <th class="px-3 py-2">Members</th>
                                 <th class="px-3 py-2">Categories</th>
+                                <th class="px-3 py-2">Customers</th>
                                 <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
                             </tr>
                         </thead>
@@ -70,6 +72,7 @@ const deleteTeam = (id) => {
                                 <td class="px-3 py-2">{{ team.description || 'No description' }}</td>
                                 <td class="px-3 py-2">{{ team.users_count }}</td>
                                 <td class="px-3 py-2">{{ team.categories_count ?? 0 }}</td>
+                                <td class="px-3 py-2">{{ team.customers_count ?? 0 }}</td>
                                 <td class="w-px whitespace-nowrap px-3 py-2">
                                     <div class="flex justify-end gap-2">
                                         <button @click="openEdit(team)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
@@ -83,6 +86,6 @@ const deleteTeam = (id) => {
             </section>
         </div>
 
-        <TeamFormModal :show="showModal" :team="editingTeam" @close="closeModal" />
+        <TeamFormModal :show="showModal" :team="editingTeam" :customers="customers" @close="closeModal" />
     </AuthenticatedLayout>
 </template>

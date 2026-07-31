@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,12 +14,14 @@ class TeamController extends Controller
 {
     public function index(): Response
     {
-        $teams = Team::withCount(['users', 'categories'])
+        $teams = Team::withCount(['users', 'categories', 'customers'])
+            ->with('customers:id,name')
             ->orderBy('name')
             ->get();
 
         return Inertia::render('Admin/Teams/Index', [
             'teams' => $teams,
+            'customers' => Customer::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -28,9 +31,12 @@ class TeamController extends Controller
             'name' => ['required', 'string', 'max:255', 'unique:teams'],
             'color' => ['required', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'description' => ['nullable', 'string', 'max:500'],
+            'customer_ids' => ['array'],
+            'customer_ids.*' => ['exists:customers,id'],
         ]);
 
-        Team::create($validated);
+        $team = Team::create(collect($validated)->except('customer_ids')->all());
+        $team->customers()->sync($validated['customer_ids'] ?? []);
 
         return back()->with('success', 'Team created.');
     }
@@ -41,9 +47,12 @@ class TeamController extends Controller
             'name' => ['required', 'string', 'max:255', 'unique:teams,name,' . $team->id],
             'color' => ['required', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'description' => ['nullable', 'string', 'max:500'],
+            'customer_ids' => ['array'],
+            'customer_ids.*' => ['exists:customers,id'],
         ]);
 
-        $team->update($validated);
+        $team->update(collect($validated)->except('customer_ids')->all());
+        $team->customers()->sync($validated['customer_ids'] ?? []);
 
         return back()->with('success', 'Team updated.');
     }
