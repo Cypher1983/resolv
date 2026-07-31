@@ -1,8 +1,9 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
+import TicketFormModal from '@/Components/TicketFormModal.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
     ticket: { type: Object, required: true },
@@ -22,15 +23,11 @@ const isAdmin = computed(() => user.value?.role === 'admin');
 
 const statusForm = useForm({ status: props.ticket.status });
 const assignForm = useForm({ assigned_to: props.ticket.assigned_to ?? '' });
-const updateForm = useForm({
-    subject: props.ticket.subject,
-    category_id: props.ticket.category_id ?? '',
-    application_id: props.ticket.application_id ?? '',
-    priority: props.ticket.priority,
-    tag_ids: props.ticket.tags.map((t) => t.id),
-});
 const replyForm = useForm({ body: '', is_internal: false });
 const linkCustomerForm = useForm({ customer_id: '' });
+const deleteForm = useForm({});
+
+const showEditModal = ref(false);
 
 const linkableCustomers = computed(() => {
     const linkedIds = props.ticket.customers.map((c) => c.id);
@@ -52,7 +49,6 @@ const formatFileSize = (size = 0) => {
 
 const updateStatus = () => statusForm.patch(route('tickets.status', props.ticket.id));
 const updateAssignment = () => assignForm.patch(route('tickets.assign', props.ticket.id));
-const updateTicket = () => updateForm.patch(route('tickets.update', props.ticket.id));
 const sendReply = () => {
     replyForm.post(route('tickets.replies.store', props.ticket.id), {
         onSuccess: () => {
@@ -62,7 +58,7 @@ const sendReply = () => {
 };
 const removeTicket = () => {
     if (confirm('Delete this ticket permanently?')) {
-        updateForm.delete(route('tickets.destroy', props.ticket.id));
+        deleteForm.delete(route('tickets.destroy', props.ticket.id));
     }
 };
 
@@ -171,6 +167,37 @@ const statusTone = (status) => ({
 
             <aside class="space-y-5">
                 <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-800">Ticket Information</h3>
+                        <button v-if="isStaff" @click="showEditModal = true" class="text-xs font-medium text-blue-700 hover:text-blue-800">
+                            Edit
+                        </button>
+                    </div>
+                    <dl class="space-y-3 text-sm">
+                        <div>
+                            <dt class="text-xs uppercase text-slate-500">Subject</dt>
+                            <dd class="mt-0.5 font-medium text-slate-800">{{ ticket.subject }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs uppercase text-slate-500">Category</dt>
+                            <dd class="mt-0.5 text-slate-700">{{ ticket.category?.name || 'Uncategorized' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs uppercase text-slate-500">System / Application</dt>
+                            <dd class="mt-0.5 text-slate-700">{{ ticket.application?.name || 'None' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs uppercase text-slate-500">Priority</dt>
+                            <dd class="mt-0.5 text-slate-700">{{ ticket.priority_setting?.name || ticket.priority }}</dd>
+                        </div>
+                    </dl>
+
+                    <button v-if="isAdmin" @click="removeTicket" class="mt-4 w-full rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-700">
+                        Delete Ticket
+                    </button>
+                </section>
+
+                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h3 class="mb-3 text-sm font-semibold text-slate-800">Requested By</h3>
                     <p class="text-sm font-medium text-slate-800">{{ ticket.requester_name }}</p>
                     <p class="text-sm text-slate-500">{{ ticket.requester_email ?? 'No email provided' }}</p>
@@ -231,43 +258,16 @@ const statusTone = (status) => ({
                         </button>
                     </form>
                 </section>
-
-                <section v-if="isStaff" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Edit Ticket</h3>
-                    <form @submit.prevent="updateTicket" class="space-y-3">
-                        <div>
-                            <label class="mb-1 block text-xs uppercase text-slate-500">Subject</label>
-                            <input v-model="updateForm.subject" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-                        </div>
-                        <div>
-                            <label class="mb-1 block text-xs uppercase text-slate-500">Category</label>
-                            <select v-model="updateForm.category_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                <option value="">Uncategorized</option>
-                                <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="mb-1 block text-xs uppercase text-slate-500">System / Application</label>
-                            <select v-model="updateForm.application_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                <option value="">None</option>
-                                <option v-for="application in applications" :key="application.id" :value="application.id">{{ application.name }}</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="mb-1 block text-xs uppercase text-slate-500">Priority</label>
-                            <select v-model="updateForm.priority" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                <option v-for="priority in priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
-                            </select>
-                            <p class="mt-1 text-xs text-slate-500">
-                                Resolution target: {{ priorities.find((item) => item.slug === updateForm.priority)?.time_to_resolve ?? '—' }}h
-                            </p>
-                        </div>
-                        <button class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700">Save Ticket</button>
-                    </form>
-
-                    <button v-if="isAdmin" @click="removeTicket" class="mt-4 w-full rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-700">Delete Ticket</button>
-                </section>
             </aside>
         </div>
+
+        <TicketFormModal
+            :show="showEditModal"
+            :ticket="ticket"
+            :categories="categories"
+            :applications="applications"
+            :priorities="priorities"
+            @close="showEditModal = false"
+        />
     </AuthenticatedLayout>
 </template>
