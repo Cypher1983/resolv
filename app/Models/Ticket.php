@@ -95,6 +95,11 @@ class Ticket extends Model
         return $this->belongsToMany(Tag::class, 'ticket_tag');
     }
 
+    public function customers(): BelongsToMany
+    {
+        return $this->belongsToMany(Customer::class, 'ticket_customer');
+    }
+
     public function getRequesterNameAttribute(): string
     {
         return $this->user?->name ?? $this->guest_name ?? 'Guest';
