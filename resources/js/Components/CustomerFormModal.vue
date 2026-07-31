@@ -86,39 +86,69 @@ const submit = () => {
                 {{ customer ? 'Edit Customer' : 'Add Customer' }}
             </h3>
 
-            <select v-model="form.type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <option value="individual">Individual</option>
-                <option value="company">Company</option>
-            </select>
-            <InputError :message="form.errors.type" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Type</label>
+                <select v-model="form.type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="individual">Individual</option>
+                    <option value="company">Company</option>
+                </select>
+                <InputError :message="form.errors.type" />
+            </div>
 
-            <input v-model="form.name" type="text" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <InputError :message="form.errors.name" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
+                <input v-model="form.name" type="text" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <InputError :message="form.errors.name" />
+            </div>
 
-            <input v-model="form.email" type="email" placeholder="Email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <InputError :message="form.errors.email" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                <input v-model="form.email" type="email" placeholder="Email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <InputError :message="form.errors.email" />
+            </div>
 
-            <input v-model="form.phone" type="text" placeholder="Phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <InputError :message="form.errors.phone" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Phone</label>
+                <input v-model="form.phone" type="text" placeholder="Phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <InputError :message="form.errors.phone" />
+            </div>
 
-            <textarea v-model="form.address" rows="2" placeholder="Address" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
-            <InputError :message="form.errors.address" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Address</label>
+                <textarea v-model="form.address" rows="2" placeholder="Address" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                <InputError :message="form.errors.address" />
+            </div>
 
             <template v-if="form.type === 'company'">
-                <input v-model="form.contact_person" type="text" placeholder="Contact person" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-                <InputError :message="form.errors.contact_person" />
-                <input v-model="form.registration_number" type="text" placeholder="Registration number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-                <InputError :message="form.errors.registration_number" />
-                <input v-model="form.vat_number" type="text" placeholder="VAT number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-                <InputError :message="form.errors.vat_number" />
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Contact person</label>
+                    <input v-model="form.contact_person" type="text" placeholder="Contact person" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    <InputError :message="form.errors.contact_person" />
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Registration number</label>
+                    <input v-model="form.registration_number" type="text" placeholder="Registration number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    <InputError :message="form.errors.registration_number" />
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">VAT number</label>
+                    <input v-model="form.vat_number" type="text" placeholder="VAT number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    <InputError :message="form.errors.vat_number" />
+                </div>
             </template>
             <template v-else>
-                <input v-model="form.id_number" type="text" placeholder="ID / passport number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-                <InputError :message="form.errors.id_number" />
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">ID / passport number</label>
+                    <input v-model="form.id_number" type="text" placeholder="ID / passport number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    <InputError :message="form.errors.id_number" />
+                </div>
             </template>
 
-            <textarea v-model="form.notes" rows="2" placeholder="Notes" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
-            <InputError :message="form.errors.notes" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Notes</label>
+                <textarea v-model="form.notes" rows="2" placeholder="Notes" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                <InputError :message="form.errors.notes" />
+            </div>
 
             <label class="flex items-center gap-2 text-sm text-slate-600">
                 <input v-model="form.is_active" type="checkbox" class="rounded border-slate-300 text-blue-600" />

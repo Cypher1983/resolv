@@ -48,36 +48,47 @@ const deleteCustomer = (id) => {
                         Add Customer
                     </button>
                 </div>
-                <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    <div v-for="customer in customers" :key="customer.id" class="rounded-lg border border-slate-200 p-4">
-                        <div class="mb-2 flex items-start justify-between gap-3">
-                            <div>
-                                <div class="flex items-center gap-2">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead>
+                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                                <th class="px-3 py-2">Name</th>
+                                <th class="px-3 py-2">Type</th>
+                                <th class="px-3 py-2">Contact</th>
+                                <th class="px-3 py-2">Details</th>
+                                <th class="px-3 py-2">Status</th>
+                                <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr v-for="customer in customers" :key="customer.id" class="text-slate-700">
+                                <td class="px-3 py-2 font-medium text-slate-900">{{ customer.name }}</td>
+                                <td class="px-3 py-2">
                                     <span class="rounded px-2 py-0.5 text-[10px] font-semibold uppercase" :class="customer.type === 'company' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-100 text-sky-700'">
                                         {{ customer.type }}
                                     </span>
-                                    <p class="font-medium text-slate-800">{{ customer.name }}</p>
-                                </div>
-                                <p class="mt-1 text-xs text-slate-500">{{ customer.email || 'No email' }} • {{ customer.phone || 'No phone' }}</p>
-                            </div>
-                            <span class="rounded px-2 py-1 text-xs" :class="customer.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
-                                {{ customer.is_active ? 'Active' : 'Inactive' }}
-                            </span>
-                        </div>
-
-                        <p v-if="customer.type === 'company'" class="mb-1 text-xs text-slate-500">
-                            {{ customer.contact_person || 'No contact person' }} • Reg: {{ customer.registration_number || '-' }} • VAT: {{ customer.vat_number || '-' }}
-                        </p>
-                        <p v-else class="mb-1 text-xs text-slate-500">
-                            ID: {{ customer.id_number || '-' }}
-                        </p>
-                        <p class="mb-3 text-sm text-slate-600">{{ customer.notes || 'No notes' }}</p>
-
-                        <div class="flex gap-2">
-                            <button @click="openEdit(customer)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
-                            <button @click="deleteCustomer(customer.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
-                        </div>
-                    </div>
+                                </td>
+                                <td class="px-3 py-2">{{ customer.email || 'No email' }} • {{ customer.phone || 'No phone' }}</td>
+                                <td class="px-3 py-2 text-xs text-slate-500">
+                                    <span v-if="customer.type === 'company'">
+                                        {{ customer.contact_person || 'No contact person' }} • Reg: {{ customer.registration_number || '-' }} • VAT: {{ customer.vat_number || '-' }}
+                                    </span>
+                                    <span v-else>ID: {{ customer.id_number || '-' }}</span>
+                                </td>
+                                <td class="px-3 py-2">
+                                    <span class="rounded px-2 py-1 text-xs" :class="customer.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                                        {{ customer.is_active ? 'Active' : 'Inactive' }}
+                                    </span>
+                                </td>
+                                <td class="w-px whitespace-nowrap px-3 py-2">
+                                    <div class="flex justify-end gap-2">
+                                        <button @click="openEdit(customer)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
+                                        <button @click="deleteCustomer(customer.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </section>
         </div>
