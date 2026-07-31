@@ -128,7 +128,7 @@ class TicketController extends Controller
             'user_id'     => null,
         ]);
 
-        $this->linkToCustomer($ticket, $validated['email']);
+        $this->linkToCustomer($ticket, $validated['email'], $validated['name']);
 
         $this->storeAttachments($request, $ticket);
 
@@ -164,7 +164,7 @@ class TicketController extends Controller
             $ticket->tags()->attach($validated['tag_ids']);
         }
 
-        $this->linkToCustomer($ticket, $request->user()->email);
+        $this->linkToCustomer($ticket, $request->user()->email, $request->user()->name);
 
         $this->storeAttachments($request, $ticket, $request->user()->id);
 
@@ -297,7 +297,13 @@ class TicketController extends Controller
 
         $ticket->customers()->syncWithoutDetaching([$validated['customer_id']]);
 
-        $this->notifyCustomerTeams($ticket, Customer::findOrFail($validated['customer_id']));
+        $customer = Customer::findOrFail($validated['customer_id']);
+
+        if ($ticket->requester_email) {
+            $this->addCustomerContact($customer, $ticket->requester_email, $ticket->requester_name);
+        }
+
+        $this->notifyCustomerTeams($ticket, $customer);
 
         return back()->with('success', 'Customer linked to ticket.');
     }
@@ -340,7 +346,7 @@ class TicketController extends Controller
         return ! empty($slugs) ? $slugs : ['low', 'medium', 'high', 'urgent'];
     }
 
-    private function linkToCustomer(Ticket $ticket, ?string $email): void
+    private function linkToCustomer(Ticket $ticket, ?string $email, ?string $name = null): void
     {
         if (! $email) {
             return;
@@ -351,7 +357,22 @@ class TicketController extends Controller
 
         if ($customer) {
             $ticket->customers()->syncWithoutDetaching([$customer->id]);
+            $this->addCustomerContact($customer, $email, $name);
             $this->notifyCustomerTeams($ticket, $customer);
+        }
+    }
+
+    private function addCustomerContact(Customer $customer, string $email, ?string $name): void
+    {
+        $exists = $customer->contacts()
+            ->whereRaw('LOWER(email) = ?', [strtolower($email)])
+            ->exists();
+
+        if (! $exists) {
+            $customer->contacts()->create([
+                'name'  => $name ?: $email,
+                'email' => $email,
+            ]);
         }
     }
 
