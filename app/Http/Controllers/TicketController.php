@@ -347,10 +347,11 @@ class TicketController extends Controller
         }
 
         $contact = CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+        $customer = $contact?->customer ?? Customer::whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
 
-        if ($contact) {
-            $ticket->customers()->syncWithoutDetaching([$contact->customer_id]);
-            $this->notifyCustomerTeams($ticket, $contact->customer);
+        if ($customer) {
+            $ticket->customers()->syncWithoutDetaching([$customer->id]);
+            $this->notifyCustomerTeams($ticket, $customer);
         }
     }
 
