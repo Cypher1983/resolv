@@ -30,6 +30,7 @@ class Ticket extends Model
         'first_replied_at',
         'resolved_at',
         'closed_at',
+        'sla_breached_at',
     ];
 
     protected $appends = [
@@ -41,6 +42,7 @@ class Ticket extends Model
         'first_replied_at' => 'datetime',
         'resolved_at' => 'datetime',
         'closed_at' => 'datetime',
+        'sla_breached_at' => 'datetime',
     ];
 
     protected static function booted(): void
