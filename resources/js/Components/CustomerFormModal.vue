@@ -14,7 +14,7 @@ const emit = defineEmits(['close']);
 const emptyContact = () => ({ name: '', email: '', phone: '', role: '', is_default: true });
 
 const emptyForm = {
-    type: 'individual',
+    type: 'company',
     name: '',
     email: '',
     phone: '',
