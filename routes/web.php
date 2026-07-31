@@ -54,7 +54,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('categories', CategoryController::class)->except(['create', 'edit', 'show']);
         Route::resource('customers', CustomerController::class)->except(['create', 'edit', 'show']);
         Route::get('priorities', [PriorityController::class, 'index'])->name('priorities.index');
+        Route::post('priorities', [PriorityController::class, 'store'])->name('priorities.store');
         Route::patch('priorities/{priority}', [PriorityController::class, 'update'])->name('priorities.update');
+        Route::delete('priorities/{priority}', [PriorityController::class, 'destroy'])->name('priorities.destroy');
         Route::resource('applications', ApplicationController::class)->except(['create', 'edit', 'show']);
         Route::resource('automations', AutomationController::class)->except(['create', 'edit', 'show']);
     });

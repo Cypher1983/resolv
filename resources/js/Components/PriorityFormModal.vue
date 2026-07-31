@@ -18,8 +18,17 @@ const form = useForm({
     time_to_resolve: 24,
 });
 
+const emptyForm = {
+    name: '',
+    color: '#64748B',
+    description: '',
+    time_to_resolve: 24,
+};
+
 const fillFrom = (priority) => {
     if (!priority) {
+        form.defaults({ ...emptyForm });
+        form.reset();
         return;
     }
 
@@ -49,16 +58,24 @@ const close = () => {
 };
 
 const submit = () => {
-    form.patch(route('admin.priorities.update', props.priority.slug), {
-        onSuccess: () => close(),
-    });
+    if (props.priority) {
+        form.patch(route('admin.priorities.update', props.priority.slug), {
+            onSuccess: () => close(),
+        });
+    } else {
+        form.post(route('admin.priorities.store'), {
+            onSuccess: () => close(),
+        });
+    }
 };
 </script>
 
 <template>
     <Modal :show="show" max-width="lg" @close="close">
-        <form v-if="priority" @submit.prevent="submit" class="p-6 space-y-3">
-            <h3 class="text-lg font-semibold text-slate-800">Edit Priority</h3>
+        <form @submit.prevent="submit" class="p-6 space-y-3">
+            <h3 class="text-lg font-semibold text-slate-800">
+                {{ priority ? 'Edit Priority' : 'Add Priority' }}
+            </h3>
 
             <div>
                 <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
@@ -89,7 +106,7 @@ const submit = () => {
                     Cancel
                 </button>
                 <button :disabled="form.processing" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
-                    Save
+                    {{ priority ? 'Save' : 'Create' }}
                 </button>
             </div>
         </form>

@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PriorityFormModal from '@/Components/PriorityFormModal.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 
 defineProps({
     priorities: { type: Array, required: true },
@@ -11,6 +11,11 @@ defineProps({
 const showModal = ref(false);
 const editingPriority = ref(null);
 
+const openCreate = () => {
+    editingPriority.value = null;
+    showModal.value = true;
+};
+
 const openEdit = (priority) => {
     editingPriority.value = priority;
     showModal.value = true;
@@ -18,6 +23,12 @@ const openEdit = (priority) => {
 
 const closeModal = () => {
     showModal.value = false;
+};
+
+const deletePriority = (priority) => {
+    if (confirm('Delete this priority?')) {
+        router.delete(route('admin.priorities.destroy', priority.slug));
+    }
 };
 </script>
 
@@ -31,7 +42,12 @@ const closeModal = () => {
 
         <div class="p-6">
             <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h3 class="text-sm font-semibold text-slate-800">Priority Levels</h3>
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-slate-800">Priority Levels</h3>
+                    <button @click="openCreate" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                        Add Priority
+                    </button>
+                </div>
 
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 text-sm">
@@ -60,6 +76,7 @@ const closeModal = () => {
                                 <td class="w-px whitespace-nowrap px-3 py-2">
                                     <div class="flex justify-end gap-2">
                                         <button @click="openEdit(priority)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
+                                        <button @click="deletePriority(priority)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
                                     </div>
                                 </td>
                             </tr>
