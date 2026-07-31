@@ -56,7 +56,7 @@ const deleteTeam = (id) => {
                                 <th class="px-3 py-2">Description</th>
                                 <th class="px-3 py-2">Members</th>
                                 <th class="px-3 py-2">Categories</th>
-                                <th class="px-3 py-2">Actions</th>
+                                <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -70,8 +70,8 @@ const deleteTeam = (id) => {
                                 <td class="px-3 py-2">{{ team.description || 'No description' }}</td>
                                 <td class="px-3 py-2">{{ team.users_count }}</td>
                                 <td class="px-3 py-2">{{ team.categories_count ?? 0 }}</td>
-                                <td class="px-3 py-2">
-                                    <div class="flex gap-2">
+                                <td class="w-px whitespace-nowrap px-3 py-2">
+                                    <div class="flex justify-end gap-2">
                                         <button @click="openEdit(team)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
                                         <button @click="deleteTeam(team.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
                                     </div>

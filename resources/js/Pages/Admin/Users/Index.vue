@@ -84,7 +84,7 @@ const deleteUser = (id) => {
                                 <th class="px-3 py-2">Team</th>
                                 <th class="px-3 py-2">Customer Tickets</th>
                                 <th class="px-3 py-2">Assigned Tickets</th>
-                                <th class="px-3 py-2">Actions</th>
+                                <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -101,8 +101,8 @@ const deleteUser = (id) => {
                                 </td>
                                 <td class="px-3 py-2">{{ u.customer_tickets_count }}</td>
                                 <td class="px-3 py-2">{{ u.assigned_tickets_count }}</td>
-                                <td class="px-3 py-2">
-                                    <div class="flex gap-2">
+                                <td class="w-px whitespace-nowrap px-3 py-2">
+                                    <div class="flex justify-end gap-2">
                                         <button @click="openEdit(u)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
                                         <button @click="deleteUser(u.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
                                     </div>
