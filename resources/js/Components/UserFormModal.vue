@@ -75,32 +75,47 @@ const submit = () => {
                 {{ user ? 'Edit User' : 'Add User' }}
             </h3>
 
-            <input v-model="form.name" type="text" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <InputError :message="form.errors.name" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
+                <input v-model="form.name" type="text" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <InputError :message="form.errors.name" />
+            </div>
 
-            <input v-model="form.email" type="email" placeholder="Email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <InputError :message="form.errors.email" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                <input v-model="form.email" type="email" placeholder="Email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <InputError :message="form.errors.email" />
+            </div>
 
-            <select v-model="form.role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <option value="admin">Admin</option>
-                <option value="agent">Agent</option>
-                <option value="customer">Customer</option>
-            </select>
-            <InputError :message="form.errors.role" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Role</label>
+                <select v-model="form.role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="admin">Admin</option>
+                    <option value="agent">Agent</option>
+                    <option value="customer">Customer</option>
+                </select>
+                <InputError :message="form.errors.role" />
+            </div>
 
-            <select v-model="form.team_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <option :value="null">No team</option>
-                <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
-            </select>
-            <InputError :message="form.errors.team_id" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Team</label>
+                <select v-model="form.team_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option :value="null">No team</option>
+                    <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
+                </select>
+                <InputError :message="form.errors.team_id" />
+            </div>
 
-            <input
-                v-model="form.password"
-                type="password"
-                :placeholder="user ? 'New password (leave blank to keep current)' : 'Password'"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <InputError :message="form.errors.password" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Password</label>
+                <input
+                    v-model="form.password"
+                    type="password"
+                    :placeholder="user ? 'New password (leave blank to keep current)' : 'Password'"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+                <InputError :message="form.errors.password" />
+            </div>
 
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" @click="close" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">
