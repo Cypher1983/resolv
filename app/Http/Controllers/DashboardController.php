@@ -41,6 +41,12 @@ class DashboardController extends Controller
             ->whereDate('resolved_at', today())
             ->count();
 
+        // Closed today
+        $closedToday = (clone $base)
+            ->where('status', 'closed')
+            ->whereDate('closed_at', today())
+            ->count();
+
         // Avg first-reply time in hours (last 30 days, staff only)
         $avgReplyHours = null;
         if ($user->isStaff()) {
@@ -75,6 +81,7 @@ class DashboardController extends Controller
             'stats'         => $stats,
             'trend'         => $trend,
             'resolvedToday' => $resolvedToday,
+            'closedToday'   => $closedToday,
             'avgReplyHours' => $avgReplyHours,
             'recentTickets' => $recentTickets,
             'topAgents'     => $topAgents,

@@ -6,6 +6,7 @@ const props = defineProps({
     stats: { type: Object, required: true },
     trend: { type: Array, required: true },
     resolvedToday: { type: Number, required: true },
+    closedToday: { type: Number, required: true },
     avgReplyHours: { type: Number, default: null },
     recentTickets: { type: Array, required: true },
     topAgents: { type: Array, required: true },
@@ -86,6 +87,10 @@ const statusTone = (status) => ({
                     <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
                         <p class="text-xs uppercase tracking-wide text-emerald-700">Resolved Today</p>
                         <p class="mt-1 text-2xl font-semibold text-emerald-900">{{ resolvedToday }}</p>
+                    </div>
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 p-4">
+                        <p class="text-xs uppercase tracking-wide text-rose-700">Closed Today</p>
+                        <p class="mt-1 text-2xl font-semibold text-rose-900">{{ closedToday }}</p>
                     </div>
                     <div class="rounded-lg border border-blue-200 bg-blue-50 p-4">
                         <p class="text-xs uppercase tracking-wide text-blue-700">Avg First Reply</p>

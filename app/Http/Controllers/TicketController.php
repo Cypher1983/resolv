@@ -249,6 +249,10 @@ class TicketController extends Controller
             $updates['resolved_at'] = now();
         }
 
+        if ($request->status === 'closed' && ! $ticket->closed_at) {
+            $updates['closed_at'] = now();
+        }
+
         $ticket->update($updates);
 
         return back()->with('success', 'Ticket status updated.');

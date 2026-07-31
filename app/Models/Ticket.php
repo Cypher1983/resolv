@@ -24,6 +24,7 @@ class Ticket extends Model
         'assigned_to',
         'first_replied_at',
         'resolved_at',
+        'closed_at',
     ];
 
     protected $appends = [
@@ -34,6 +35,7 @@ class Ticket extends Model
     protected $casts = [
         'first_replied_at' => 'datetime',
         'resolved_at' => 'datetime',
+        'closed_at' => 'datetime',
     ];
 
     protected static function booted(): void
