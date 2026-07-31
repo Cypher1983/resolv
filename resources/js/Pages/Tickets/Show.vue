@@ -190,18 +190,20 @@ const statusTone = (status) => ({
                             <dt class="text-xs uppercase text-slate-500">Priority</dt>
                             <dd class="mt-0.5 text-slate-700">{{ ticket.priority_setting?.name || ticket.priority }}</dd>
                         </div>
+                        <div>
+                            <dt class="text-xs uppercase text-slate-500">Requested By</dt>
+                            <dd class="mt-0.5 text-slate-700">
+                                {{ ticket.requester_name }}
+                                <span v-if="!ticket.user" class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Guest</span>
+                                <br />
+                                <span class="text-slate-500">{{ ticket.requester_email ?? 'No email provided' }}</span>
+                            </dd>
+                        </div>
                     </dl>
 
                     <button v-if="isAdmin" @click="removeTicket" class="mt-4 w-full rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-700">
                         Delete Ticket
                     </button>
-                </section>
-
-                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Requested By</h3>
-                    <p class="text-sm font-medium text-slate-800">{{ ticket.requester_name }}</p>
-                    <p class="text-sm text-slate-500">{{ ticket.requester_email ?? 'No email provided' }}</p>
-                    <span v-if="!ticket.user" class="mt-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Guest</span>
                 </section>
 
                 <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
