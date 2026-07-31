@@ -74,7 +74,7 @@ class AdminApplicationManagementTest extends TestCase
         $deleteResponse->assertRedirect();
         $deleteResponse->assertSessionHasNoErrors();
 
-        $this->assertDatabaseMissing('applications', [
+        $this->assertSoftDeleted('applications', [
             'id' => $applicationId,
         ]);
     }
