@@ -171,6 +171,13 @@ const statusTone = (status) => ({
 
             <aside class="space-y-5">
                 <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Requested By</h3>
+                    <p class="text-sm font-medium text-slate-800">{{ ticket.requester_name }}</p>
+                    <p class="text-sm text-slate-500">{{ ticket.requester_email ?? 'No email provided' }}</p>
+                    <span v-if="!ticket.user" class="mt-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Guest</span>
+                </section>
+
+                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h3 class="mb-3 text-sm font-semibold text-slate-800">Ticket Controls</h3>
                     <form @submit.prevent="updateStatus" class="space-y-2">
                         <label class="text-xs font-medium uppercase text-slate-500">Status</label>
