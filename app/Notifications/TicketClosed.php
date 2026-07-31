@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\Ticket;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+class TicketClosed extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        public Ticket $ticket,
+    ) {
+    }
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $message = (new MailMessage)
+            ->subject("Ticket closed: {$this->ticket->reference_id}")
+            ->line("Your ticket {$this->ticket->reference_id} has been closed.")
+            ->line("Subject: {$this->ticket->subject}");
+
+        if ($this->ticket->user_id) {
+            $message->action('View Ticket', route('tickets.show', $this->ticket));
+        }
+
+        return $message->line('If you believe this was closed in error, please reply to reopen it.');
+    }
+}

@@ -12,9 +12,11 @@ use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\User;
 use App\Notifications\TicketAssigned;
+use App\Notifications\TicketClosed;
 use App\Notifications\TicketLinkedToCustomer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Notification as NotificationClass;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -245,6 +247,7 @@ class TicketController extends Controller
         }
 
         $updates = ['status' => $request->status];
+        $wasClosed = $ticket->status === 'closed';
 
         if ($request->status === 'resolved' && ! $ticket->resolved_at) {
             $updates['resolved_at'] = now();
@@ -255,6 +258,10 @@ class TicketController extends Controller
         }
 
         $ticket->update($updates);
+
+        if ($request->status === 'closed' && ! $wasClosed) {
+            $this->notifyRequester($ticket, new TicketClosed($ticket));
+        }
 
         return back()->with('success', 'Ticket status updated.');
     }
@@ -388,6 +395,19 @@ class TicketController extends Controller
                 'name'  => $name ?: $email,
                 'email' => $email,
             ]);
+        }
+    }
+
+    private function notifyRequester(Ticket $ticket, NotificationClass $notification): void
+    {
+        if ($ticket->user) {
+            $ticket->user->notify($notification);
+
+            return;
+        }
+
+        if ($ticket->guest_email) {
+            Notification::route('mail', $ticket->guest_email)->notify($notification);
         }
     }
 
