@@ -74,10 +74,17 @@ class UserController extends Controller
             'email' => ['sometimes', 'email', 'unique:users,email,' . $user->id],
             'role' => ['sometimes', 'in:admin,agent,customer'],
             'team_id' => ['sometimes', 'nullable', 'exists:teams,id'],
+            'password' => ['sometimes', 'nullable', Rules\Password::defaults()],
         ]);
 
         $role = $validated['role'] ?? null;
         unset($validated['role']);
+
+        if (!empty($validated['password'])) {
+            $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
+        }
 
         $user->update($validated);
 
