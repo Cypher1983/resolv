@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\User;
+use App\Notifications\TicketAssigned;
 use App\Notifications\TicketLinkedToCustomer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -268,7 +269,13 @@ class TicketController extends Controller
             'assigned_to' => ['nullable', 'exists:users,id'],
         ]);
 
+        $previousAssignee = $ticket->assigned_to;
+
         $ticket->update(['assigned_to' => $request->assigned_to]);
+
+        if ($request->assigned_to && $request->assigned_to != $previousAssignee) {
+            $ticket->assignedAgent?->notify(new TicketAssigned($ticket));
+        }
 
         return back()->with('success', 'Ticket assigned.');
     }
