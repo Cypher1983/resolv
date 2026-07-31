@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketClosed;
 use App\Notifications\TicketLinkedToCustomer;
+use App\Notifications\TicketUnassigned;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -281,6 +282,10 @@ class TicketController extends Controller
 
         if ($request->assigned_to && $request->assigned_to != $previousAssignee) {
             $ticket->assignedAgent?->notify(new TicketAssigned($ticket));
+
+            if ($previousAssignee) {
+                User::find($previousAssignee)?->notify(new TicketUnassigned($ticket));
+            }
         }
 
         return back()->with('success', 'Ticket assigned.');

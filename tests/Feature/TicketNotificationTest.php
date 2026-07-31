@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketClosed;
 use App\Notifications\TicketReplyPosted;
+use App\Notifications\TicketUnassigned;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -71,7 +72,7 @@ class TicketNotificationTest extends TestCase
         Notification::assertSentTo($agent, TicketAssigned::class);
     }
 
-    public function test_reassigning_a_ticket_does_not_notify_the_previous_assignee(): void
+    public function test_reassigning_a_ticket_notifies_both_the_new_and_previous_assignee(): void
     {
         Notification::fake();
 
@@ -87,6 +88,24 @@ class TicketNotificationTest extends TestCase
 
         Notification::assertSentTo($secondAgent, TicketAssigned::class);
         Notification::assertNotSentTo($firstAgent, TicketAssigned::class);
+        Notification::assertSentTo($firstAgent, TicketUnassigned::class);
+        Notification::assertNotSentTo($secondAgent, TicketUnassigned::class);
+    }
+
+    public function test_assigning_a_previously_unassigned_ticket_does_not_send_unassigned_notice(): void
+    {
+        Notification::fake();
+
+        $admin = $this->makeAgent();
+        $agent = $this->makeAgent();
+        $customer = $this->makeCustomer();
+        $ticket = $this->makeTicket($customer);
+
+        $this->actingAs($admin)
+            ->patch(route('tickets.assign', $ticket), ['assigned_to' => $agent->id])
+            ->assertRedirect();
+
+        Notification::assertNotSentTo($agent, TicketUnassigned::class);
     }
 
     public function test_closing_a_ticket_notifies_the_requester(): void
