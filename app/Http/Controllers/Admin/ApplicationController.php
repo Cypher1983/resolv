@@ -7,6 +7,7 @@ use App\Models\Application;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,7 +30,6 @@ class ApplicationController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:applications'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:applications'],
             'color' => ['required', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'description' => ['nullable', 'string', 'max:500'],
             'url' => ['nullable', 'url', 'max:255'],
@@ -38,6 +38,7 @@ class ApplicationController extends Controller
         ]);
 
         $validated['is_active'] = $request->boolean('is_active', true);
+        $validated['slug'] = Str::slug($validated['name']);
 
         Application::create($validated);
 
@@ -48,7 +49,6 @@ class ApplicationController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:applications,name,' . $application->id],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:applications,slug,' . $application->id],
             'color' => ['required', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'description' => ['nullable', 'string', 'max:500'],
             'url' => ['nullable', 'url', 'max:255'],
@@ -57,6 +57,7 @@ class ApplicationController extends Controller
         ]);
 
         $validated['is_active'] = $request->boolean('is_active');
+        $validated['slug'] = Str::slug($validated['name']);
 
         $application->update($validated);
 

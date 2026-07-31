@@ -14,7 +14,6 @@ const emit = defineEmits(['close']);
 
 const emptyForm = {
     name: '',
-    slug: '',
     color: '#3B82F6',
     description: '',
     url: '',
@@ -33,7 +32,6 @@ const fillFrom = (application) => {
 
     form.defaults({
         name: application.name,
-        slug: application.slug,
         color: application.color,
         description: application.description || '',
         url: application.url || '',
@@ -83,12 +81,6 @@ const submit = () => {
                 <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
                 <input v-model="form.name" type="text" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
                 <InputError :message="form.errors.name" />
-            </div>
-
-            <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Slug</label>
-                <input v-model="form.slug" type="text" placeholder="Slug" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-                <InputError :message="form.errors.slug" />
             </div>
 
             <div>
