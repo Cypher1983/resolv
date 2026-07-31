@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\Category;
+use App\Models\CustomerContact;
 use App\Models\Priority;
 use App\Models\Tag;
 use App\Models\Ticket;
@@ -118,6 +119,8 @@ class TicketController extends Controller
             'user_id'     => null,
         ]);
 
+        $this->linkToCustomer($ticket, $validated['email']);
+
         $this->storeAttachments($request, $ticket);
 
         return redirect()->route('home')
@@ -151,6 +154,8 @@ class TicketController extends Controller
         if (! empty($validated['tag_ids'])) {
             $ticket->tags()->attach($validated['tag_ids']);
         }
+
+        $this->linkToCustomer($ticket, $request->user()->email);
 
         $this->storeAttachments($request, $ticket, $request->user()->id);
 
@@ -299,6 +304,19 @@ class TicketController extends Controller
         $slugs = $this->priorities()->pluck('slug')->all();
 
         return ! empty($slugs) ? $slugs : ['low', 'medium', 'high', 'urgent'];
+    }
+
+    private function linkToCustomer(Ticket $ticket, ?string $email): void
+    {
+        if (! $email) {
+            return;
+        }
+
+        $contact = CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+
+        if ($contact) {
+            $ticket->customers()->syncWithoutDetaching([$contact->customer_id]);
+        }
     }
 
     private function storeAttachments(Request $request, Ticket $ticket, ?int $uploadedBy = null): void
