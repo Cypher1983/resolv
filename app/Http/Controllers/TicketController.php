@@ -13,6 +13,7 @@ use App\Models\TicketAttachment;
 use App\Models\User;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketClosed;
+use App\Notifications\TicketCreated;
 use App\Notifications\TicketLinkedToCustomer;
 use App\Notifications\TicketUnassigned;
 use Illuminate\Http\RedirectResponse;
@@ -135,6 +136,8 @@ class TicketController extends Controller
 
         $this->storeAttachments($request, $ticket);
 
+        $this->notifyAdminsOfNewTicket($ticket);
+
         return redirect()->route('home')
             ->with('success', 'Your ticket has been received. Reference: ' . $ticket->reference_id);
     }
@@ -174,6 +177,8 @@ class TicketController extends Controller
         );
 
         $this->storeAttachments($request, $ticket, $asGuest ? null : $request->user()->id);
+
+        $this->notifyAdminsOfNewTicket($ticket);
 
         return redirect()->route('tickets.show', $ticket)
             ->with('success', 'Ticket created successfully.');
@@ -399,6 +404,15 @@ class TicketController extends Controller
                 'name'  => $name ?: $email,
                 'email' => $email,
             ]);
+        }
+    }
+
+    private function notifyAdminsOfNewTicket(Ticket $ticket): void
+    {
+        $admins = User::whereHas('roles', fn($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get();
+
+        if ($admins->isNotEmpty()) {
+            Notification::send($admins, new TicketCreated($ticket));
         }
     }
 

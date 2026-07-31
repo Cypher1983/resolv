@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Ticket;
 use App\Models\User;
+use App\Models\Category;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketClosed;
+use App\Notifications\TicketCreated;
 use App\Notifications\TicketReplyPosted;
 use App\Notifications\TicketUnassigned;
 use Database\Seeders\PermissionSeeder;
@@ -33,6 +35,16 @@ class TicketNotificationTest extends TestCase
         $agent->syncRoles(['agent']);
 
         return $agent;
+    }
+
+    private function makeAdmin(): User
+    {
+        Role::findOrCreate('admin', 'web');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $admin->syncRoles(['admin']);
+
+        return $admin;
     }
 
     private function makeCustomer(): User
@@ -213,5 +225,52 @@ class TicketNotificationTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame('open', $ticket->fresh()->status);
+    }
+
+    public function test_creating_a_ticket_notifies_admins(): void
+    {
+        Notification::fake();
+
+        $admin = $this->makeAdmin();
+        $agent = $this->makeAgent();
+        $customer = $this->makeCustomer();
+        $category = Category::create([
+            'name' => 'General Support',
+            'color' => '#2563EB',
+            'description' => 'General questions',
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('tickets.store'), [
+                'subject'     => 'Cannot log in',
+                'description' => 'I get an error on the login page.',
+                'category_id' => $category->id,
+            ])
+            ->assertRedirect();
+
+        Notification::assertSentTo($admin, TicketCreated::class);
+        Notification::assertNotSentTo($agent, TicketCreated::class);
+    }
+
+    public function test_creating_a_guest_ticket_notifies_admins(): void
+    {
+        Notification::fake();
+
+        $admin = $this->makeAdmin();
+        $category = Category::create([
+            'name' => 'Billing',
+            'color' => '#2563EB',
+            'description' => 'Billing questions',
+        ]);
+
+        $this->post(route('guest.tickets.store'), [
+            'name'        => 'Jane Visitor',
+            'email'       => 'jane@example.com',
+            'subject'     => 'Need help with invoice',
+            'description' => 'Please see the attached documents.',
+            'category_id' => $category->id,
+        ])->assertRedirect('/');
+
+        Notification::assertSentTo($admin, TicketCreated::class);
     }
 }
