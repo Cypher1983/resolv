@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Ticket;
 use App\Models\TicketReply;
+use App\Models\User;
+use App\Notifications\TicketReplyPosted;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -25,12 +27,14 @@ class TicketReplyController extends Controller
             'body' => ['required', 'string'],
         ]);
 
-        TicketReply::create([
+        $reply = TicketReply::create([
             'ticket_id'   => $ticket->id,
             'user_id'     => $user->id,
             'body'        => $request->body,
             'is_internal' => $isInternal,
         ]);
+
+        $this->notifyReplyRecipients($ticket, $reply, $user);
 
         // Record first reply time for staff
         if ($user->isStaff() && ! $ticket->first_replied_at) {
@@ -48,5 +52,28 @@ class TicketReplyController extends Controller
         }
 
         return back()->with('success', 'Reply added.');
+    }
+
+    private function notifyReplyRecipients(Ticket $ticket, TicketReply $reply, User $author): void
+    {
+        $notification = new TicketReplyPosted($ticket, $reply);
+
+        if ($reply->is_internal) {
+            if ($ticket->assigned_to && $ticket->assigned_to !== $author->id) {
+                $ticket->assignedAgent?->notify($notification);
+            }
+
+            return;
+        }
+
+        if ($author->isStaff()) {
+            $ticket->notifyRequester($notification);
+
+            return;
+        }
+
+        if ($ticket->assigned_to && $ticket->assigned_to !== $author->id) {
+            $ticket->assignedAgent?->notify($notification);
+        }
     }
 }

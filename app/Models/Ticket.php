@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Storage;
 
 class Ticket extends Model
@@ -137,5 +139,18 @@ class Ticket extends Model
         }
 
         return $query;
+    }
+
+    public function notifyRequester(Notification $notification): void
+    {
+        if ($this->user) {
+            $this->user->notify($notification);
+
+            return;
+        }
+
+        if ($this->guest_email) {
+            NotificationFacade::route('mail', $this->guest_email)->notify($notification);
+        }
     }
 }
