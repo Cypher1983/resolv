@@ -100,8 +100,8 @@ class TicketController extends Controller
         return Inertia::render('Tickets/Create', [
             'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
             'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name', 'color']),
-            'tags'       => Tag::orderBy('name')->get(['id', 'name', 'color']),
             'priorities' => $this->priorities(),
+            'canSubmitAsGuest' => $request->user()->isStaff(),
         ]);
     }
 
@@ -138,14 +138,16 @@ class TicketController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $asGuest = $request->boolean('as_guest') && $request->user()->isStaff();
+
         $validated = $request->validate([
             'subject'       => ['required', 'string', 'max:255'],
             'description'   => ['required', 'string'],
             'category_id'   => ['nullable', 'exists:categories,id'],
             'application_id' => ['nullable', 'exists:applications,id'],
             'priority'      => ['nullable', Rule::in($this->prioritySlugs())],
-            'tag_ids'       => ['nullable', 'array'],
-            'tag_ids.*'     => ['exists:tags,id'],
+            'guest_name'    => [$asGuest ? 'required' : 'nullable', 'string', 'max:255'],
+            'guest_email'   => [$asGuest ? 'required' : 'nullable', 'email', 'max:255'],
             'attachments'   => ['nullable', 'array', 'max:5'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,webp', 'max:10240'],
         ]);
@@ -156,17 +158,19 @@ class TicketController extends Controller
             'category_id'    => $validated['category_id'] ?? null,
             'application_id' => $validated['application_id'] ?? null,
             'priority'       => $request->user()->isCustomer() ? 'medium' : ($validated['priority'] ?? 'medium'),
-            'user_id'        => $request->user()->id,
+            'user_id'        => $asGuest ? null : $request->user()->id,
+            'guest_name'     => $asGuest ? $validated['guest_name'] : null,
+            'guest_email'    => $asGuest ? $validated['guest_email'] : null,
             'status'         => 'open',
         ]);
 
-        if (! empty($validated['tag_ids'])) {
-            $ticket->tags()->attach($validated['tag_ids']);
-        }
+        $this->linkToCustomer(
+            $ticket,
+            $asGuest ? $validated['guest_email'] : $request->user()->email,
+            $asGuest ? $validated['guest_name'] : $request->user()->name,
+        );
 
-        $this->linkToCustomer($ticket, $request->user()->email, $request->user()->name);
-
-        $this->storeAttachments($request, $ticket, $request->user()->id);
+        $this->storeAttachments($request, $ticket, $asGuest ? null : $request->user()->id);
 
         return redirect()->route('tickets.show', $ticket)
             ->with('success', 'Ticket created successfully.');

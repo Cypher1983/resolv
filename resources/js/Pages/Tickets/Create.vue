@@ -6,8 +6,8 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 const props = defineProps({
     categories: { type: Array, required: true },
     applications: { type: Array, required: true },
-    tags: { type: Array, required: true },
     priorities: { type: Array, required: true },
+    canSubmitAsGuest: { type: Boolean, default: false },
 });
 
 const form = useForm({
@@ -16,17 +16,11 @@ const form = useForm({
     category_id: '',
     application_id: '',
     priority: 'medium',
-    tag_ids: [],
+    as_guest: false,
+    guest_name: '',
+    guest_email: '',
     attachments: [],
 });
-
-const toggleTag = (tagId) => {
-    if (form.tag_ids.includes(tagId)) {
-        form.tag_ids = form.tag_ids.filter((id) => id !== tagId);
-        return;
-    }
-    form.tag_ids = [...form.tag_ids, tagId];
-};
 
 const handleAttachmentsChange = (event) => {
     form.attachments = Array.from(event.target.files ?? []);
@@ -95,25 +89,25 @@ const submit = () => {
                     </div>
                 </div>
 
-                <div>
-                    <p class="mb-2 text-sm font-medium text-slate-700">Tags</p>
-                    <div class="flex flex-wrap gap-2">
-                        <button
-                            v-for="tag in tags"
-                            :key="tag.id"
-                            type="button"
-                            @click="toggleTag(tag.id)"
-                            class="rounded-full border px-3 py-1.5 text-xs font-medium"
-                            :style="{
-                                borderColor: form.tag_ids.includes(tag.id) ? tag.color : '#cbd5e1',
-                                backgroundColor: form.tag_ids.includes(tag.id) ? `${tag.color}20` : '#ffffff',
-                                color: form.tag_ids.includes(tag.id) ? '#0f172a' : '#475569'
-                            }"
-                        >
-                            {{ tag.name }}
-                        </button>
+                <div v-if="canSubmitAsGuest" class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                    <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
+                        <input type="checkbox" v-model="form.as_guest" class="rounded border-slate-300" />
+                        Submit on behalf of a guest
+                    </label>
+
+                    <div v-if="form.as_guest" class="mt-3 grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="guest_name" class="mb-1.5 block text-sm font-medium text-slate-700">Guest name</label>
+                            <input id="guest_name" v-model="form.guest_name" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Full name" />
+                            <InputError :message="form.errors.guest_name" class="mt-1.5" />
+                        </div>
+
+                        <div>
+                            <label for="guest_email" class="mb-1.5 block text-sm font-medium text-slate-700">Guest email</label>
+                            <input id="guest_email" v-model="form.guest_email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="name@example.com" />
+                            <InputError :message="form.errors.guest_email" class="mt-1.5" />
+                        </div>
                     </div>
-                    <InputError :message="form.errors.tag_ids" class="mt-1.5" />
                 </div>
 
                 <div>
