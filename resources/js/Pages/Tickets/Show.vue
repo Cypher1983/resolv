@@ -175,6 +175,15 @@ const statusTone = (status) => ({
                     </div>
                     <dl class="space-y-3 text-sm">
                         <div>
+                            <dt class="text-xs uppercase text-slate-500">Requested By</dt>
+                            <dd class="mt-0.5 text-slate-700">
+                                {{ ticket.requester_name }}
+                                <span v-if="!ticket.user" class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Guest</span>
+                                <br />
+                                <span class="text-slate-500">{{ ticket.requester_email ?? 'No email provided' }}</span>
+                            </dd>
+                        </div>
+                        <div>
                             <dt class="text-xs uppercase text-slate-500">Subject</dt>
                             <dd class="mt-0.5 font-medium text-slate-800">{{ ticket.subject }}</dd>
                         </div>
@@ -189,15 +198,6 @@ const statusTone = (status) => ({
                         <div>
                             <dt class="text-xs uppercase text-slate-500">Priority</dt>
                             <dd class="mt-0.5 text-slate-700">{{ ticket.priority_setting?.name || ticket.priority }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs uppercase text-slate-500">Requested By</dt>
-                            <dd class="mt-0.5 text-slate-700">
-                                {{ ticket.requester_name }}
-                                <span v-if="!ticket.user" class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Guest</span>
-                                <br />
-                                <span class="text-slate-500">{{ ticket.requester_email ?? 'No email provided' }}</span>
-                            </dd>
                         </div>
                     </dl>
 
