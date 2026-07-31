@@ -48,21 +48,37 @@ const deleteTeam = (id) => {
                         Add Team
                     </button>
                 </div>
-                <div class="grid gap-3 sm:grid-cols-2">
-                    <div v-for="team in teams" :key="team.id" class="rounded-lg border border-slate-200 p-4">
-                        <div class="mb-2 flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-2">
-                                <span class="h-3 w-3 rounded-full" :style="{ backgroundColor: team.color }"></span>
-                                <p class="font-medium text-slate-800">{{ team.name }}</p>
-                            </div>
-                            <span class="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">{{ team.users_count }} members • {{ team.categories_count ?? 0 }} categories</span>
-                        </div>
-                        <p class="mb-3 text-sm text-slate-600">{{ team.description || 'No description' }}</p>
-                        <div class="flex gap-2">
-                            <button @click="openEdit(team)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
-                            <button @click="deleteTeam(team.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
-                        </div>
-                    </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead>
+                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                                <th class="px-3 py-2">Name</th>
+                                <th class="px-3 py-2">Description</th>
+                                <th class="px-3 py-2">Members</th>
+                                <th class="px-3 py-2">Categories</th>
+                                <th class="px-3 py-2">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr v-for="team in teams" :key="team.id" class="text-slate-700">
+                                <td class="px-3 py-2 font-medium text-slate-900">
+                                    <span class="inline-flex items-center gap-2">
+                                        <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: team.color }"></span>
+                                        {{ team.name }}
+                                    </span>
+                                </td>
+                                <td class="px-3 py-2">{{ team.description || 'No description' }}</td>
+                                <td class="px-3 py-2">{{ team.users_count }}</td>
+                                <td class="px-3 py-2">{{ team.categories_count ?? 0 }}</td>
+                                <td class="px-3 py-2">
+                                    <div class="flex gap-2">
+                                        <button @click="openEdit(team)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
+                                        <button @click="deleteTeam(team.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </section>
         </div>
