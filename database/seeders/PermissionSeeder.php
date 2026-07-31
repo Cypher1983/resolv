@@ -16,11 +16,14 @@ class PermissionSeeder extends Seeder
 
     private const AGENT_ACTIONS = ['view', 'create', 'update'];
 
+    private const EXTRA_PERMISSIONS = ['roles.view', 'roles.update'];
+
     public function run(): void
     {
         $permissions = collect(self::RESOURCES)
             ->crossJoin(self::ACTIONS)
-            ->map(fn($pair) => "{$pair[0]}.{$pair[1]}");
+            ->map(fn($pair) => "{$pair[0]}.{$pair[1]}")
+            ->concat(self::EXTRA_PERMISSIONS);
 
         $permissions->each(fn($name) => Permission::findOrCreate($name, 'web'));
 
