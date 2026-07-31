@@ -16,7 +16,9 @@ class PermissionSeeder extends Seeder
 
     private const AGENT_ACTIONS = ['view', 'create', 'update'];
 
-    private const EXTRA_PERMISSIONS = ['roles.view', 'roles.update'];
+    private const EXTRA_PERMISSIONS = ['roles.view', 'roles.update', 'tickets.link-customer'];
+
+    private const AGENT_EXTRA_PERMISSIONS = ['tickets.link-customer'];
 
     public function run(): void
     {
@@ -32,7 +34,8 @@ class PermissionSeeder extends Seeder
 
         $agentPermissions = collect(self::AGENT_RESOURCES)
             ->crossJoin(self::AGENT_ACTIONS)
-            ->map(fn($pair) => "{$pair[0]}.{$pair[1]}");
+            ->map(fn($pair) => "{$pair[0]}.{$pair[1]}")
+            ->concat(self::AGENT_EXTRA_PERMISSIONS);
 
         $agent = Role::findOrCreate('agent', 'web');
         $agent->syncPermissions($agentPermissions->all());

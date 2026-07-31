@@ -1,7 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -11,6 +11,8 @@ const props = defineProps({
     agents: { type: Array, required: true },
     tags: { type: Array, required: true },
     priorities: { type: Array, required: true },
+    canLinkCustomer: { type: Boolean, default: false },
+    customers: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -28,6 +30,12 @@ const updateForm = useForm({
     tag_ids: props.ticket.tags.map((t) => t.id),
 });
 const replyForm = useForm({ body: '', is_internal: false });
+const linkCustomerForm = useForm({ customer_id: '' });
+
+const linkableCustomers = computed(() => {
+    const linkedIds = props.ticket.customers.map((c) => c.id);
+    return props.customers.filter((c) => !linkedIds.includes(c.id));
+});
 
 const visibleReplies = computed(() => {
     if (isStaff.value) return props.ticket.replies;
@@ -56,6 +64,17 @@ const removeTicket = () => {
     if (confirm('Delete this ticket permanently?')) {
         updateForm.delete(route('tickets.destroy', props.ticket.id));
     }
+};
+
+const linkCustomer = () => {
+    linkCustomerForm.post(route('tickets.customer.link', props.ticket.id), {
+        preserveScroll: true,
+        onSuccess: () => linkCustomerForm.reset(),
+    });
+};
+
+const unlinkCustomer = (customerId) => {
+    router.delete(route('tickets.customer.unlink', [props.ticket.id, customerId]), { preserveScroll: true });
 };
 
 const statusTone = (status) => ({
@@ -171,6 +190,38 @@ const statusTone = (status) => ({
                             <option v-for="agent in agents" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
                         </select>
                         <button class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Save Assignee</button>
+                    </form>
+                </section>
+
+                <section v-if="canLinkCustomer || ticket.customers.length" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Linked Customers</h3>
+                    <div v-if="ticket.customers.length" class="space-y-2">
+                        <div
+                            v-for="customer in ticket.customers"
+                            :key="customer.id"
+                            class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                        >
+                            <div>
+                                <p class="font-medium text-slate-800">{{ customer.name }}</p>
+                                <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase" :class="customer.type === 'company' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-100 text-sky-700'">
+                                    {{ customer.type }}
+                                </span>
+                            </div>
+                            <button v-if="canLinkCustomer" @click="unlinkCustomer(customer.id)" class="text-xs font-medium text-red-600 hover:text-red-700">
+                                Unlink
+                            </button>
+                        </div>
+                    </div>
+                    <p v-else class="text-sm text-slate-500">No customer linked yet.</p>
+
+                    <form v-if="canLinkCustomer" @submit.prevent="linkCustomer" class="mt-3 flex gap-2">
+                        <select v-model="linkCustomerForm.customer_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option value="" disabled>Select a customer</option>
+                            <option v-for="customer in linkableCustomers" :key="customer.id" :value="customer.id">{{ customer.name }}</option>
+                        </select>
+                        <button :disabled="!linkCustomerForm.customer_id || linkCustomerForm.processing" class="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                            Link
+                        </button>
                     </form>
                 </section>
 

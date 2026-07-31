@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\CustomerContact;
 use App\Models\Priority;
 use App\Models\Tag;
@@ -180,11 +181,14 @@ class TicketController extends Controller
             'prioritySetting:id,name,slug,color,time_to_resolve',
             'assignedAgent:id,name,email',
             'tags:id,name,color',
+            'customers:id,name,type',
             'attachments:id,ticket_id,original_name,path,mime_type,size,uploaded_by,created_at',
             'attachments.uploader:id,name',
             'replies.user:id,name,email',
             'replies.user.roles:id,name',
         ]);
+
+        $canLinkCustomer = $user->can('tickets.link-customer');
 
         return Inertia::render('Tickets/Show', [
             'ticket'     => $ticket,
@@ -198,6 +202,8 @@ class TicketController extends Controller
                 : [],
             'tags'       => Tag::orderBy('name')->get(['id', 'name', 'color']),
             'priorities' => $this->priorities(),
+            'canLinkCustomer' => $canLinkCustomer,
+            'customers'  => $canLinkCustomer ? Customer::orderBy('name')->get(['id', 'name', 'type']) : [],
         ]);
     }
 
@@ -273,6 +279,24 @@ class TicketController extends Controller
         }
 
         return back()->with('success', 'Ticket updated.');
+    }
+
+    public function linkCustomer(Request $request, Ticket $ticket): RedirectResponse
+    {
+        $validated = $request->validate([
+            'customer_id' => ['required', 'exists:customers,id'],
+        ]);
+
+        $ticket->customers()->syncWithoutDetaching([$validated['customer_id']]);
+
+        return back()->with('success', 'Customer linked to ticket.');
+    }
+
+    public function unlinkCustomer(Request $request, Ticket $ticket, Customer $customer): RedirectResponse
+    {
+        $ticket->customers()->detach($customer->id);
+
+        return back()->with('success', 'Customer unlinked from ticket.');
     }
 
     public function destroy(Request $request, Ticket $ticket): RedirectResponse
