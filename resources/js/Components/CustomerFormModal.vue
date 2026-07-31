@@ -11,6 +11,8 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
+const emptyContact = () => ({ name: '', email: '', phone: '', role: '', is_default: true });
+
 const emptyForm = {
     type: 'individual',
     name: '',
@@ -23,6 +25,7 @@ const emptyForm = {
     vat_number: '',
     id_number: '',
     is_active: true,
+    contacts: [],
 };
 
 const form = useForm({ ...emptyForm });
@@ -31,10 +34,18 @@ const activeTab = ref('information');
 
 const fillFrom = (customer) => {
     if (!customer) {
-        form.defaults({ ...emptyForm });
+        form.defaults({ ...emptyForm, contacts: [emptyContact()] });
         form.reset();
         return;
     }
+
+    const contacts = (customer.contacts || []).map((contact) => ({
+        name: contact.name || '',
+        email: contact.email || '',
+        phone: contact.phone || '',
+        role: contact.role || '',
+        is_default: !!contact.is_default,
+    }));
 
     form.defaults({
         type: customer.type,
@@ -48,6 +59,7 @@ const fillFrom = (customer) => {
         vat_number: customer.vat_number || '',
         id_number: customer.id_number || '',
         is_active: !!customer.is_active,
+        contacts: contacts.length ? contacts : [emptyContact()],
     });
     form.reset();
 };
@@ -62,6 +74,38 @@ watch(
         }
     },
 );
+
+watch(
+    () => form.type,
+    (type) => {
+        if (type === 'company' && form.contacts.length === 0) {
+            form.contacts.push(emptyContact());
+        }
+
+        if (type !== 'company' && activeTab.value === 'contacts') {
+            activeTab.value = 'information';
+        }
+    },
+);
+
+const addContact = () => {
+    form.contacts.push({ name: '', email: '', phone: '', role: '', is_default: false });
+};
+
+const removeContact = (index) => {
+    const wasDefault = form.contacts[index].is_default;
+    form.contacts.splice(index, 1);
+
+    if (wasDefault && form.contacts.length) {
+        form.contacts[0].is_default = true;
+    }
+};
+
+const setDefaultContact = (index) => {
+    form.contacts.forEach((contact, i) => {
+        contact.is_default = i === index;
+    });
+};
 
 const close = () => {
     if (!form.processing) {
@@ -97,6 +141,15 @@ const submit = () => {
                     :class="activeTab === 'information' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                 >
                     Information
+                </button>
+                <button
+                    v-if="form.type === 'company'"
+                    type="button"
+                    @click="activeTab = 'contacts'"
+                    class="border-b-2 px-1 pb-2 text-sm font-medium"
+                    :class="activeTab === 'contacts' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                >
+                    Contacts
                 </button>
                 <button
                     type="button"
@@ -166,6 +219,66 @@ const submit = () => {
                         <InputError :message="form.errors.id_number" />
                     </div>
                 </template>
+            </div>
+
+            <div v-if="form.type === 'company'" v-show="activeTab === 'contacts'" class="mt-4 space-y-3">
+                <div
+                    v-for="(contact, index) in form.contacts"
+                    :key="index"
+                    class="rounded-lg border border-slate-200 p-3"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <label class="flex items-center gap-2 text-xs font-medium text-slate-600">
+                            <input
+                                type="radio"
+                                name="default_contact"
+                                :checked="contact.is_default"
+                                @change="setDefaultContact(index)"
+                                class="border-slate-300 text-blue-600"
+                            />
+                            Default contact
+                        </label>
+                        <button
+                            v-if="form.contacts.length > 1"
+                            type="button"
+                            @click="removeContact(index)"
+                            class="text-xs font-medium text-red-600 hover:text-red-700"
+                        >
+                            Remove
+                        </button>
+                    </div>
+
+                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
+                            <input v-model="contact.name" type="text" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                            <InputError :message="form.errors[`contacts.${index}.name`]" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-slate-700">Role</label>
+                            <input v-model="contact.role" type="text" placeholder="Role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                            <InputError :message="form.errors[`contacts.${index}.role`]" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                            <input v-model="contact.email" type="email" placeholder="Email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                            <InputError :message="form.errors[`contacts.${index}.email`]" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-slate-700">Phone</label>
+                            <input v-model="contact.phone" type="text" placeholder="Phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                            <InputError :message="form.errors[`contacts.${index}.phone`]" />
+                        </div>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    @click="addContact"
+                    class="rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                >
+                    + Add contact
+                </button>
             </div>
 
             <div v-show="activeTab === 'notes'" class="mt-4">
