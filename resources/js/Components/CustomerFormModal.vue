@@ -1,5 +1,5 @@
 <script setup>
-import { watch } from 'vue';
+import { ref, watch } from 'vue';
 import Modal from '@/Components/Modal.vue';
 import InputError from '@/Components/InputError.vue';
 import { useForm } from '@inertiajs/vue3';
@@ -26,6 +26,8 @@ const emptyForm = {
 };
 
 const form = useForm({ ...emptyForm });
+
+const activeTab = ref('information');
 
 const fillFrom = (customer) => {
     if (!customer) {
@@ -54,6 +56,7 @@ watch(
     () => props.show,
     (show) => {
         if (show) {
+            activeTab.value = 'information';
             form.clearErrors();
             fillFrom(props.customer);
         }
@@ -86,7 +89,26 @@ const submit = () => {
                 {{ customer ? 'Edit Customer' : 'Add Customer' }}
             </h3>
 
-            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="mt-4 flex gap-4 border-b border-slate-200">
+                <button
+                    type="button"
+                    @click="activeTab = 'information'"
+                    class="border-b-2 px-1 pb-2 text-sm font-medium"
+                    :class="activeTab === 'information' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                >
+                    Information
+                </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'notes'"
+                    class="border-b-2 px-1 pb-2 text-sm font-medium"
+                    :class="activeTab === 'notes' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                >
+                    Notes
+                </button>
+            </div>
+
+            <div v-show="activeTab === 'information'" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label class="mb-1 block text-sm font-medium text-slate-700">Type</label>
                     <select v-model="form.type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -144,12 +166,12 @@ const submit = () => {
                         <InputError :message="form.errors.id_number" />
                     </div>
                 </template>
+            </div>
 
-                <div class="sm:col-span-2">
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Notes</label>
-                    <textarea v-model="form.notes" rows="2" placeholder="Notes" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
-                    <InputError :message="form.errors.notes" />
-                </div>
+            <div v-show="activeTab === 'notes'" class="mt-4">
+                <label class="mb-1 block text-sm font-medium text-slate-700">Notes</label>
+                <textarea v-model="form.notes" rows="8" placeholder="Notes" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                <InputError :message="form.errors.notes" />
             </div>
 
             <div class="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
