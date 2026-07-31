@@ -4,8 +4,9 @@ import { Link, usePage, router } from '@inertiajs/vue3';
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
-const isAdmin = computed(() => user.value?.role === 'admin');
 const isStaff = computed(() => ['admin', 'agent'].includes(user.value?.role));
+const permissions = computed(() => user.value?.permissions || []);
+const can = (permission) => permissions.value.includes(permission);
 const flash = computed(() => page.props.flash);
 const sidebarOpen = ref(false);
 
@@ -29,15 +30,15 @@ const navigation = computed(() => {
 });
 
 const adminNavigation = computed(() => {
-	if (!isAdmin.value) return [];
-	return [
-		{ label: 'Users', href: route('admin.users.index'), active: route().current('admin.users.*'), icon: 'users' },
-		{ label: 'Teams', href: route('admin.teams.index'), active: route().current('admin.teams.*'), icon: 'team' },
-		{ label: 'Categories', href: route('admin.categories.index'), active: route().current('admin.categories.*'), icon: 'tag' },
-		{ label: 'Priorities', href: route('admin.priorities.index'), active: route().current('admin.priorities.*'), icon: 'clock' },
-		{ label: 'Customers', href: route('admin.customers.index'), active: route().current('admin.customers.*'), icon: 'briefcase' },
-		{ label: 'Systems', href: route('admin.applications.index'), active: route().current('admin.applications.*'), icon: 'stack' },
+	const items = [
+		{ label: 'Users', href: route('admin.users.index'), active: route().current('admin.users.*'), icon: 'users', permission: 'users.view' },
+		{ label: 'Teams', href: route('admin.teams.index'), active: route().current('admin.teams.*'), icon: 'team', permission: 'teams.view' },
+		{ label: 'Categories', href: route('admin.categories.index'), active: route().current('admin.categories.*'), icon: 'tag', permission: 'categories.view' },
+		{ label: 'Priorities', href: route('admin.priorities.index'), active: route().current('admin.priorities.*'), icon: 'clock', permission: 'priorities.view' },
+		{ label: 'Customers', href: route('admin.customers.index'), active: route().current('admin.customers.*'), icon: 'briefcase', permission: 'customers.view' },
+		{ label: 'Systems', href: route('admin.applications.index'), active: route().current('admin.applications.*'), icon: 'stack', permission: 'applications.view' },
 	];
+	return items.filter((item) => can(item.permission));
 });
 
 const logout = () => router.post(route('logout'));

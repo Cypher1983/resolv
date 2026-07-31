@@ -40,6 +40,7 @@ class HandleInertiaRequests extends Middleware
                     'email' => $user->email,
                     'role'  => $user->role,
                     'roles' => $user->getRoleNames(),
+                    'permissions' => $user->getAllPermissions()->pluck('name'),
                 ] : null,
             ],
             'flash' => [

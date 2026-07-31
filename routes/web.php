@@ -47,16 +47,41 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Admin routes
-    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::resource('users', UserController::class)->except(['create', 'edit', 'show']);
-        Route::resource('teams', TeamController::class)->except(['create', 'edit', 'show']);
-        Route::resource('categories', CategoryController::class)->except(['create', 'edit', 'show']);
-        Route::resource('customers', CustomerController::class)->except(['create', 'edit', 'show']);
-        Route::get('priorities', [PriorityController::class, 'index'])->name('priorities.index');
-        Route::post('priorities', [PriorityController::class, 'store'])->name('priorities.store');
-        Route::patch('priorities/{priority}', [PriorityController::class, 'update'])->name('priorities.update');
-        Route::delete('priorities/{priority}', [PriorityController::class, 'destroy'])->name('priorities.destroy');
-        Route::resource('applications', ApplicationController::class)->except(['create', 'edit', 'show']);
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::resource('users', UserController::class)->except(['create', 'edit', 'show'])
+            ->middlewareFor('index', 'permission:users.view')
+            ->middlewareFor('store', 'permission:users.create')
+            ->middlewareFor('update', 'permission:users.update')
+            ->middlewareFor('destroy', 'permission:users.delete');
+
+        Route::resource('teams', TeamController::class)->except(['create', 'edit', 'show'])
+            ->middlewareFor('index', 'permission:teams.view')
+            ->middlewareFor('store', 'permission:teams.create')
+            ->middlewareFor('update', 'permission:teams.update')
+            ->middlewareFor('destroy', 'permission:teams.delete');
+
+        Route::resource('categories', CategoryController::class)->except(['create', 'edit', 'show'])
+            ->middlewareFor('index', 'permission:categories.view')
+            ->middlewareFor('store', 'permission:categories.create')
+            ->middlewareFor('update', 'permission:categories.update')
+            ->middlewareFor('destroy', 'permission:categories.delete');
+
+        Route::resource('customers', CustomerController::class)->except(['create', 'edit', 'show'])
+            ->middlewareFor('index', 'permission:customers.view')
+            ->middlewareFor('store', 'permission:customers.create')
+            ->middlewareFor('update', 'permission:customers.update')
+            ->middlewareFor('destroy', 'permission:customers.delete');
+
+        Route::get('priorities', [PriorityController::class, 'index'])->name('priorities.index')->middleware('permission:priorities.view');
+        Route::post('priorities', [PriorityController::class, 'store'])->name('priorities.store')->middleware('permission:priorities.create');
+        Route::patch('priorities/{priority}', [PriorityController::class, 'update'])->name('priorities.update')->middleware('permission:priorities.update');
+        Route::delete('priorities/{priority}', [PriorityController::class, 'destroy'])->name('priorities.destroy')->middleware('permission:priorities.delete');
+
+        Route::resource('applications', ApplicationController::class)->except(['create', 'edit', 'show'])
+            ->middlewareFor('index', 'permission:applications.view')
+            ->middlewareFor('store', 'permission:applications.create')
+            ->middlewareFor('update', 'permission:applications.update')
+            ->middlewareFor('destroy', 'permission:applications.delete');
     });
 });
 

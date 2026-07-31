@@ -20,9 +20,9 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        foreach (['admin', 'agent', 'customer'] as $roleName) {
-            Role::findOrCreate($roleName, 'web');
-        }
+        Role::findOrCreate('customer', 'web');
+
+        $this->call(PermissionSeeder::class);
 
         $now = now();
 

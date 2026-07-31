@@ -233,7 +233,7 @@ class TicketController extends Controller
 
     public function assign(Request $request, Ticket $ticket): RedirectResponse
     {
-        if (! $request->user()->isStaff()) {
+        if (! $request->user()->can('tickets.update')) {
             abort(403);
         }
 
@@ -248,7 +248,7 @@ class TicketController extends Controller
 
     public function update(Request $request, Ticket $ticket): RedirectResponse
     {
-        if (! $request->user()->isStaff()) {
+        if (! $request->user()->can('tickets.update')) {
             abort(403);
         }
 
@@ -272,7 +272,7 @@ class TicketController extends Controller
 
     public function destroy(Request $request, Ticket $ticket): RedirectResponse
     {
-        if (! $request->user()->isAdmin()) {
+        if (! $request->user()->can('tickets.delete')) {
             abort(403);
         }
 
