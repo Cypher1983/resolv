@@ -90,9 +90,23 @@ class User extends Authenticatable
 
     public function claimGuestTickets(): int
     {
-        return Ticket::whereNull('user_id')
+        $tickets = Ticket::whereNull('user_id')
             ->where('guest_email', $this->email)
-            ->update(['user_id' => $this->id]);
+            ->get();
+
+        if ($tickets->isEmpty()) {
+            return 0;
+        }
+
+        Ticket::whereIn('id', $tickets->pluck('id'))->update(['user_id' => $this->id]);
+
+        $tickets->each(function (Ticket $ticket) {
+            if ($customer = $ticket->resolveCustomer($this->email)) {
+                $ticket->customers()->syncWithoutDetaching([$customer->id]);
+            }
+        });
+
+        return $tickets->count();
     }
 
     public function claimCustomerContact(): void

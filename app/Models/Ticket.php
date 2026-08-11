@@ -115,6 +115,13 @@ class Ticket extends Model
         return $this->belongsToMany(Customer::class, 'ticket_customer');
     }
 
+    public function resolveCustomer(string $email): ?Customer
+    {
+        $contact = CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+
+        return $contact?->customer ?? Customer::whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+    }
+
     public function getRequesterNameAttribute(): string
     {
         return $this->user?->name ?? $this->guest_name ?? 'Guest';

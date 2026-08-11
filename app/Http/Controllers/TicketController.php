@@ -389,8 +389,7 @@ class TicketController extends Controller
             return;
         }
 
-        $contact = CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
-        $customer = $contact?->customer ?? Customer::whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+        $customer = $ticket->resolveCustomer($email);
 
         if ($customer) {
             $ticket->customers()->syncWithoutDetaching([$customer->id]);
@@ -401,9 +400,7 @@ class TicketController extends Controller
 
     private function addCustomerContact(Customer $customer, string $email, ?string $name): void
     {
-        $exists = $customer->contacts()
-            ->whereRaw('LOWER(email) = ?', [strtolower($email)])
-            ->exists();
+        $exists = CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($email)])->exists();
 
         if (! $exists) {
             $customer->contacts()->create([

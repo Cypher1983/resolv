@@ -26,6 +26,34 @@ class CustomerContact extends Model
         'can_view_all_tickets' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::updated(function (CustomerContact $contact) {
+            if (! $contact->wasChanged('customer_id')) {
+                return;
+            }
+
+            $previousCustomerId = $contact->getOriginal('customer_id');
+
+            Ticket::query()
+                ->where(function ($query) use ($contact) {
+                    $query->whereRaw('LOWER(guest_email) = ?', [strtolower($contact->email)]);
+
+                    if ($contact->user_id) {
+                        $query->orWhere('user_id', $contact->user_id);
+                    }
+                })
+                ->get()
+                ->each(function (Ticket $ticket) use ($previousCustomerId, $contact) {
+                    if ($previousCustomerId) {
+                        $ticket->customers()->detach($previousCustomerId);
+                    }
+
+                    $ticket->customers()->syncWithoutDetaching([$contact->customer_id]);
+                });
+        });
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
