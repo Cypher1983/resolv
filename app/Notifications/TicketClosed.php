@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -30,8 +31,10 @@ class TicketClosed extends Notification implements ShouldQueue
             ->line("Your ticket {$this->ticket->reference_id} has been closed.")
             ->line("Subject: {$this->ticket->subject}");
 
-        if ($this->ticket->user_id) {
+        if ($notifiable instanceof User) {
             $message->action('View Ticket', route('tickets.show', $this->ticket));
+        } else {
+            $message->action('Track Your Ticket', $this->ticket->guestTrackUrl());
         }
 
         $message->line('If you believe this was closed in error, please reply to reopen it.');

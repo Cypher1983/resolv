@@ -150,7 +150,7 @@ const statusTone = (status) => ({
                         <div v-for="reply in visibleReplies" :key="reply.id" class="rounded-lg border border-slate-200 p-4">
                             <div class="mb-2 flex items-center justify-between text-xs text-slate-500">
                                 <p>
-                                    <span class="font-medium text-slate-700">{{ reply.user?.name }}</span>
+                                    <span class="font-medium text-slate-700">{{ reply.author_name }}</span>
                                     <span class="ml-1 rounded bg-slate-100 px-2 py-0.5 capitalize">{{ replyRole(reply) }}</span>
                                     <span v-if="reply.is_internal" class="ml-1 rounded bg-amber-100 px-2 py-0.5 text-amber-700">Internal</span>
                                 </p>

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -30,8 +31,10 @@ class TicketSubmitted extends Notification implements ShouldQueue
             ->line("Reference: {$this->ticket->reference_id}")
             ->line("Subject: {$this->ticket->subject}");
 
-        if ($this->ticket->user_id) {
+        if ($notifiable instanceof User) {
             $message->action('View Ticket', route('tickets.show', $this->ticket));
+        } else {
+            $message->action('Track Your Ticket', $this->ticket->guestTrackUrl());
         }
 
         return $message->line("We'll be in touch as soon as an agent picks this up.");

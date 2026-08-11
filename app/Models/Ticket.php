@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 class Ticket extends Model
 {
@@ -190,5 +191,10 @@ class Ticket extends Model
         if ($this->guest_email) {
             NotificationFacade::route('mail', $this->guest_email)->notify($notification);
         }
+    }
+
+    public function guestTrackUrl(int $days = 90): string
+    {
+        return URL::temporarySignedRoute('tickets.track.show', now()->addDays($days), ['ticket' => $this->id]);
     }
 }

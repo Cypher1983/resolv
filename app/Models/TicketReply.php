@@ -10,7 +10,12 @@ class TicketReply extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['ticket_id', 'user_id', 'body', 'is_internal'];
+    protected $fillable = ['ticket_id', 'user_id', 'guest_name', 'guest_email', 'body', 'is_internal'];
+
+    protected $appends = [
+        'author_name',
+        'author_email',
+    ];
 
     protected $casts = [
         'is_internal' => 'boolean',
@@ -24,5 +29,15 @@ class TicketReply extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function getAuthorNameAttribute(): string
+    {
+        return $this->user?->name ?? $this->guest_name ?? 'Guest';
+    }
+
+    public function getAuthorEmailAttribute(): ?string
+    {
+        return $this->user?->email ?? $this->guest_email;
     }
 }

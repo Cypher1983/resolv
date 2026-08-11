@@ -58,6 +58,32 @@ class TicketReplyController extends Controller
         return back()->with('success', 'Reply added.');
     }
 
+    public function storeGuest(Request $request, Ticket $ticket): RedirectResponse
+    {
+        $request->validate([
+            'body' => ['required', 'string'],
+        ]);
+
+        $reply = TicketReply::create([
+            'ticket_id'   => $ticket->id,
+            'user_id'     => null,
+            'guest_name'  => $ticket->guest_name,
+            'guest_email' => $ticket->guest_email,
+            'body'        => $request->body,
+            'is_internal' => false,
+        ]);
+
+        $this->notifyReplyRecipients($ticket, $reply, null);
+
+        if (in_array($ticket->status, ['resolved', 'closed'])) {
+            $ticket->update(['status' => 'open', 'resolved_at' => null]);
+
+            $this->notifyTicketReopened($ticket);
+        }
+
+        return back()->with('success', 'Reply added.');
+    }
+
     private function notifyTicketReopened(Ticket $ticket): void
     {
         if ($ticket->assigned_to) {
@@ -73,25 +99,25 @@ class TicketReplyController extends Controller
         }
     }
 
-    private function notifyReplyRecipients(Ticket $ticket, TicketReply $reply, User $author): void
+    private function notifyReplyRecipients(Ticket $ticket, TicketReply $reply, ?User $author): void
     {
         $notification = new TicketReplyPosted($ticket, $reply);
 
         if ($reply->is_internal) {
-            if ($ticket->assigned_to && $ticket->assigned_to !== $author->id) {
+            if ($ticket->assigned_to && (! $author || $ticket->assigned_to !== $author->id)) {
                 $ticket->assignedAgent?->notify($notification);
             }
 
             return;
         }
 
-        if ($author->isStaff()) {
+        if ($author?->isStaff()) {
             $ticket->notifyRequester($notification);
 
             return;
         }
 
-        if ($ticket->assigned_to && $ticket->assigned_to !== $author->id) {
+        if ($ticket->assigned_to && (! $author || $ticket->assigned_to !== $author->id)) {
             $ticket->assignedAgent?->notify($notification);
         }
     }
