@@ -11,7 +11,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
-const emptyContact = () => ({ name: '', email: '', phone: '', role: '', is_default: true });
+const emptyContact = () => ({ name: '', email: '', phone: '', role: '', is_default: true, can_view_all_tickets: false });
 
 const emptyForm = {
     type: 'company',
@@ -45,6 +45,7 @@ const fillFrom = (customer) => {
         phone: contact.phone || '',
         role: contact.role || '',
         is_default: !!contact.is_default,
+        can_view_all_tickets: !!contact.can_view_all_tickets,
     }));
 
     form.defaults({
@@ -91,7 +92,7 @@ watch(
 );
 
 const addContact = () => {
-    form.contacts.push({ name: '', email: '', phone: '', role: '', is_default: false });
+    form.contacts.push({ name: '', email: '', phone: '', role: '', is_default: false, can_view_all_tickets: false });
 };
 
 const removeContact = (index) => {
@@ -272,6 +273,12 @@ const submit = () => {
                             <InputError :message="form.errors[`contacts.${index}.phone`]" />
                         </div>
                     </div>
+
+                    <label class="mt-3 flex items-center gap-2 text-sm text-slate-600">
+                        <input v-model="contact.can_view_all_tickets" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                        Should view all tickets
+                    </label>
+                    <InputError :message="form.errors[`contacts.${index}.can_view_all_tickets`]" />
                 </div>
 
                 <button

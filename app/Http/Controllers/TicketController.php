@@ -189,8 +189,7 @@ class TicketController extends Controller
     {
         $user = $request->user();
 
-        // Customers can only view their own tickets
-        if ($user->isCustomer() && $ticket->user_id !== $user->id) {
+        if (! $ticket->isViewableBy($user)) {
             abort(403);
         }
 
@@ -232,7 +231,7 @@ class TicketController extends Controller
     {
         $user = $request->user();
 
-        if ($user->isCustomer() && $ticket->user_id !== $user->id) {
+        if (! $ticket->isViewableBy($user)) {
             abort(403);
         }
 

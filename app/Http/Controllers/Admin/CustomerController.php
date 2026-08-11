@@ -96,6 +96,7 @@ class CustomerController extends Controller
             'contacts.*.phone' => ['nullable', 'string', 'max:50'],
             'contacts.*.role' => ['nullable', 'string', 'max:255'],
             'contacts.*.is_default' => ['nullable', 'boolean'],
+            'contacts.*.can_view_all_tickets' => ['nullable', 'boolean'],
         ]);
 
         $contacts = $validated['contacts'] ?? [];

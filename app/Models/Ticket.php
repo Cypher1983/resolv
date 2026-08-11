@@ -127,11 +127,34 @@ class Ticket extends Model
 
     public function scopeForUser($query, User $user)
     {
-        if ($user->hasRole('customer')) {
-            return $query->where('user_id', $user->id);
+        if (!$user->hasRole('customer')) {
+            return $query;
         }
 
-        return $query;
+        $contact = $user->contact;
+
+        if ($contact && $contact->can_view_all_tickets) {
+            return $query->whereHas('customers', fn ($q) => $q->where('customers.id', $contact->customer_id));
+        }
+
+        return $query->where('user_id', $user->id);
+    }
+
+    public function isViewableBy(User $user): bool
+    {
+        if (!$user->hasRole('customer')) {
+            return true;
+        }
+
+        if ($this->user_id === $user->id) {
+            return true;
+        }
+
+        $contact = $user->contact;
+
+        return $contact
+            && $contact->can_view_all_tickets
+            && $this->customers->contains('id', $contact->customer_id);
     }
 
     public function scopeWithStatus($query, ?string $status)

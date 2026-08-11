@@ -18,10 +18,12 @@ class CustomerContact extends Model
         'phone',
         'role',
         'is_default',
+        'can_view_all_tickets',
     ];
 
     protected $casts = [
         'is_default' => 'boolean',
+        'can_view_all_tickets' => 'boolean',
     ];
 
     public function customer(): BelongsTo
