@@ -34,6 +34,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         $request->user()->claimGuestTickets();
+        $request->user()->claimCustomerContact();
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

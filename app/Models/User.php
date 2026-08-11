@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -49,6 +51,23 @@ class User extends Authenticatable
         return $this->belongsTo(Team::class);
     }
 
+    public function contact(): HasOne
+    {
+        return $this->hasOne(CustomerContact::class);
+    }
+
+    public function customer(): HasOneThrough
+    {
+        return $this->hasOneThrough(
+            Customer::class,
+            CustomerContact::class,
+            'user_id',
+            'id',
+            'id',
+            'customer_id',
+        );
+    }
+
     public function isAdmin(): bool
     {
         return $this->hasRole('admin');
@@ -73,6 +92,13 @@ class User extends Authenticatable
     {
         return Ticket::whereNull('user_id')
             ->where('guest_email', $this->email)
+            ->update(['user_id' => $this->id]);
+    }
+
+    public function claimCustomerContact(): void
+    {
+        CustomerContact::whereNull('user_id')
+            ->whereRaw('LOWER(email) = ?', [strtolower($this->email)])
             ->update(['user_id' => $this->id]);
     }
 

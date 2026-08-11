@@ -49,6 +49,7 @@ class RegisteredUserController extends Controller
         $user->assignRole('customer');
 
         $user->claimGuestTickets();
+        $user->claimCustomerContact();
 
         event(new Registered($user));
 

@@ -12,6 +12,7 @@ class CustomerContact extends Model
 
     protected $fillable = [
         'customer_id',
+        'user_id',
         'name',
         'email',
         'phone',
@@ -26,5 +27,10 @@ class CustomerContact extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }
