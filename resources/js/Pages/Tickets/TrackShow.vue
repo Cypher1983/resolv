@@ -22,6 +22,12 @@ const statusTone = (status) => ({
     resolved: 'bg-emerald-100 text-emerald-700',
     closed: 'bg-slate-200 text-slate-700',
 })[status] || 'bg-slate-100 text-slate-600';
+
+const formatFileSize = (size = 0) => {
+    if (size < 1024) return `${size} B`;
+    if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+};
 </script>
 
 <template>
@@ -39,6 +45,22 @@ const statusTone = (status) => ({
         </div>
 
         <p class="mb-6 whitespace-pre-line text-sm text-slate-600">{{ ticket.description }}</p>
+
+        <div v-if="ticket.attachments.length" class="mb-6 space-y-1.5">
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Attachments</p>
+            <a
+                v-for="attachment in ticket.attachments"
+                :key="attachment.id"
+                :href="attachment.download_url"
+                class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            >
+                <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 0119.5 7.372L8.552 18.32m.009-.01l-.01.01" />
+                </svg>
+                <span class="flex-1 truncate">{{ attachment.original_name }}</span>
+                <span class="shrink-0 text-xs text-slate-400">{{ formatFileSize(attachment.size) }}</span>
+            </a>
+        </div>
 
         <div v-if="ticket.status === 'closed' || ticket.status === 'resolved'" class="mb-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
             <template v-if="ticket.csat_submitted_at">

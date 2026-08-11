@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ticket;
+use App\Models\TicketAttachment;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -11,7 +13,10 @@ class TicketTrackController extends Controller
 {
     public function show(Ticket $ticket): Response
     {
-        $ticket->load(['replies' => fn($query) => $query->where('is_internal', false)->orderBy('created_at')]);
+        $ticket->load([
+            'replies' => fn($query) => $query->where('is_internal', false)->orderBy('created_at'),
+            'attachments',
+        ]);
 
         return Inertia::render('Tickets/TrackShow', [
             'ticket' => [
@@ -30,11 +35,29 @@ class TicketTrackController extends Controller
                     'body' => $reply->body,
                     'created_at' => $reply->created_at,
                 ]),
+                'attachments' => $ticket->attachments->map(fn($attachment) => [
+                    'id' => $attachment->id,
+                    'original_name' => $attachment->original_name,
+                    'size' => $attachment->size,
+                    'download_url' => URL::temporarySignedRoute(
+                        'tickets.track.attachments.download',
+                        now()->addHours(24),
+                        ['ticket' => $ticket->id, 'attachment' => $attachment->id],
+                    ),
+                ]),
             ],
             'replyUrl' => URL::temporarySignedRoute('tickets.track.replies.store', now()->addHours(24), ['ticket' => $ticket->id]),
             'feedbackUrl' => in_array($ticket->status, ['resolved', 'closed'])
                 ? URL::temporarySignedRoute('tickets.feedback.show', now()->addDays(14), ['ticket' => $ticket->id])
                 : null,
         ]);
+    }
+
+    public function downloadAttachment(Ticket $ticket, TicketAttachment $attachment)
+    {
+        abort_unless($attachment->ticket_id === $ticket->id, 404);
+        abort_unless(Storage::disk('local')->exists($attachment->path), 404);
+
+        return Storage::disk('local')->download($attachment->path, $attachment->original_name);
     }
 }

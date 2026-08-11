@@ -39,6 +39,7 @@ Route::middleware('signed')->group(function () {
     Route::post('/tickets/{ticket}/feedback', [TicketFeedbackController::class, 'store'])->name('tickets.feedback.store');
     Route::get('/tickets/{ticket}/track', [TicketTrackController::class, 'show'])->name('tickets.track.show');
     Route::post('/tickets/{ticket}/track/replies', [TicketReplyController::class, 'storeGuest'])->name('tickets.track.replies.store');
+    Route::get('/tickets/{ticket}/track/attachments/{attachment}', [TicketTrackController::class, 'downloadAttachment'])->name('tickets.track.attachments.download');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
