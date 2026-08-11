@@ -16,6 +16,7 @@ use App\Notifications\TicketClosed;
 use App\Notifications\TicketCreated;
 use App\Notifications\TicketLinkedToCustomer;
 use App\Notifications\TicketPriorityChanged;
+use App\Notifications\TicketSubmitted;
 use App\Notifications\TicketUnassigned;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -138,6 +139,7 @@ class TicketController extends Controller
         $this->storeAttachments($request, $ticket);
 
         $this->notifyAdminsOfNewTicket($ticket);
+        $ticket->notifyRequester(new TicketSubmitted($ticket));
 
         return redirect()->route('home')
             ->with('success', 'Your ticket has been received. Reference: ' . $ticket->reference_id);
@@ -180,6 +182,7 @@ class TicketController extends Controller
         $this->storeAttachments($request, $ticket, $asGuest ? null : $request->user()->id);
 
         $this->notifyAdminsOfNewTicket($ticket);
+        $ticket->notifyRequester(new TicketSubmitted($ticket));
 
         return redirect()->route('tickets.show', $ticket)
             ->with('success', 'Ticket created successfully.');
