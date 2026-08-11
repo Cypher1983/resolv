@@ -330,11 +330,32 @@ class TicketController extends Controller
     {
         $validated = $request->validate([
             'customer_id' => ['required', 'exists:customers,id'],
+            'confirmed'   => ['nullable', 'boolean'],
         ]);
 
-        $ticket->customers()->syncWithoutDetaching([$validated['customer_id']]);
-
         $customer = Customer::findOrFail($validated['customer_id']);
+
+        $contact = $ticket->requester_email
+            ? CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($ticket->requester_email)])->first()
+            : null;
+
+        $movesContact = $contact && $contact->customer_id && $contact->customer_id !== $customer->id;
+
+        if ($movesContact && ! $request->boolean('confirmed')) {
+            return back()->with('confirm', [
+                'message'  => "{$contact->name} ({$contact->email}) is already linked to {$contact->customer->name}. Linking this ticket to {$customer->name} will move that contact — and all of their tickets — to {$customer->name}. Continue?",
+                'resubmit' => [
+                    'url'  => route('tickets.customer.link', $ticket->id),
+                    'data' => ['customer_id' => $customer->id, 'confirmed' => true],
+                ],
+            ]);
+        }
+
+        if ($movesContact) {
+            $contact->update(['customer_id' => $customer->id]);
+        }
+
+        $ticket->customers()->syncWithoutDetaching([$customer->id]);
 
         if ($ticket->requester_email) {
             $this->addCustomerContact($customer, $ticket->requester_email, $ticket->requester_name);

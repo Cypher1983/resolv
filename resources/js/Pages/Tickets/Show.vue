@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import TicketFormModal from '@/Components/TicketFormModal.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
     ticket: { type: Object, required: true },
@@ -68,6 +68,17 @@ const linkCustomer = () => {
         onSuccess: () => linkCustomerForm.reset(),
     });
 };
+
+watch(
+    () => page.props.flash?.confirm,
+    (confirm) => {
+        if (!confirm) return;
+
+        if (window.confirm(confirm.message)) {
+            router.post(confirm.resubmit.url, confirm.resubmit.data, { preserveScroll: true });
+        }
+    },
+);
 
 const unlinkCustomer = (customerId) => {
     router.delete(route('tickets.customer.unlink', [props.ticket.id, customerId]), { preserveScroll: true });
