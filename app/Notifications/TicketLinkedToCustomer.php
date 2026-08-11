@@ -21,7 +21,7 @@ class TicketLinkedToCustomer extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -32,5 +32,15 @@ class TicketLinkedToCustomer extends Notification implements ShouldQueue
             ->line("Subject: {$this->ticket->subject}")
             ->action('View Ticket', route('tickets.show', $this->ticket))
             ->line('You are receiving this because your team is linked to this customer.');
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'ticket_id' => $this->ticket->id,
+            'reference_id' => $this->ticket->reference_id,
+            'message' => "New ticket for {$this->customer->name}: {$this->ticket->reference_id} — {$this->ticket->subject}",
+            'url' => route('tickets.show', $this->ticket),
+        ];
     }
 }

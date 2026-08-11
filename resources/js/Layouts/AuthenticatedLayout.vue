@@ -1,6 +1,7 @@
 ﻿<script setup>
 import { ref, computed } from 'vue';
 import { Link, usePage, router } from '@inertiajs/vue3';
+import NotificationBell from '@/Components/NotificationBell.vue';
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
@@ -148,6 +149,7 @@ const logout = () => router.post(route('logout'));
 					</svg>
 				</button>
 				<div class="flex-1 text-slate-800 font-semibold text-base"><slot name="header" /></div>
+				<NotificationBell />
 				<Link :href="route('profile.edit')" class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white hover:ring-2 hover:ring-blue-400 transition">
 					{{ initials }}
 				</Link>
