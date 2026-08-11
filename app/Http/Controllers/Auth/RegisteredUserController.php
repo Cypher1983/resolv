@@ -48,6 +48,8 @@ class RegisteredUserController extends Controller
         Role::findOrCreate('customer', 'web');
         $user->assignRole('customer');
 
+        $user->claimGuestTickets();
+
         event(new Registered($user));
 
         Auth::login($user);

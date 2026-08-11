@@ -69,6 +69,13 @@ class User extends Authenticatable
         return $this->hasAnyRole(['admin', 'agent']);
     }
 
+    public function claimGuestTickets(): int
+    {
+        return Ticket::whereNull('user_id')
+            ->where('guest_email', $this->email)
+            ->update(['user_id' => $this->id]);
+    }
+
     public function getRoleAttribute(mixed $value): string
     {
         return $this->getRoleNames()->first() ?? (is_string($value) ? $value : 'customer');
