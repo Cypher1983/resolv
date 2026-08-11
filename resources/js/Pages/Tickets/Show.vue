@@ -240,6 +240,24 @@ const statusTone = (status) => ({
                     </form>
                 </section>
 
+                <section v-if="isStaff && ticket.csat_submitted_at" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Customer Feedback</h3>
+                    <div class="flex items-center gap-1">
+                        <svg
+                            v-for="star in 5"
+                            :key="star"
+                            class="h-5 w-5"
+                            :class="star <= ticket.csat_rating ? 'text-amber-400' : 'text-slate-200'"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                        >
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.951.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.446a1 1 0 00-.363 1.118l1.286 3.957c.3.922-.755 1.688-1.538 1.118l-3.367-2.445a1 1 0 00-1.176 0l-3.367 2.445c-.783.57-1.838-.196-1.538-1.118l1.286-3.957a1 1 0 00-.363-1.118L2.062 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.951-.69l1.286-3.958z" />
+                        </svg>
+                        <span class="ml-1 text-sm font-medium text-slate-700">{{ ticket.csat_rating }}/5</span>
+                    </div>
+                    <p v-if="ticket.csat_comment" class="mt-2 text-sm text-slate-600">{{ ticket.csat_comment }}</p>
+                </section>
+
                 <section v-if="canLinkCustomer || ticket.customers.length" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h3 class="mb-3 text-sm font-semibold text-slate-800">Linked Customers</h3>
                     <div v-if="ticket.customers.length" class="space-y-2">

@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketFeedbackController;
 use App\Http\Controllers\TicketReplyController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,11 @@ Route::get('/', function (Request $request): \Inertia\Response|RedirectResponse 
 })->name('home');
 
 Route::post('/guest/tickets', [TicketController::class, 'storeGuest'])->name('guest.tickets.store');
+
+Route::middleware('signed')->group(function () {
+    Route::get('/tickets/{ticket}/feedback', [TicketFeedbackController::class, 'show'])->name('tickets.feedback.show');
+    Route::post('/tickets/{ticket}/feedback', [TicketFeedbackController::class, 'store'])->name('tickets.feedback.store');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

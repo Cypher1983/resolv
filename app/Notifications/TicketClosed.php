@@ -7,6 +7,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\URL;
 
 class TicketClosed extends Notification implements ShouldQueue
 {
@@ -33,6 +34,14 @@ class TicketClosed extends Notification implements ShouldQueue
             $message->action('View Ticket', route('tickets.show', $this->ticket));
         }
 
-        return $message->line('If you believe this was closed in error, please reply to reopen it.');
+        $message->line('If you believe this was closed in error, please reply to reopen it.');
+
+        $feedbackUrl = URL::temporarySignedRoute(
+            'tickets.feedback.show',
+            now()->addDays(14),
+            ['ticket' => $this->ticket->id],
+        );
+
+        return $message->line("How did we do? [Rate your experience]({$feedbackUrl}).");
     }
 }

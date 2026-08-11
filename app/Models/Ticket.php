@@ -32,6 +32,9 @@ class Ticket extends Model
         'closed_at',
         'sla_breached_at',
         'sla_warning_sent_at',
+        'csat_rating',
+        'csat_comment',
+        'csat_submitted_at',
     ];
 
     protected $appends = [
@@ -45,6 +48,7 @@ class Ticket extends Model
         'closed_at' => 'datetime',
         'sla_breached_at' => 'datetime',
         'sla_warning_sent_at' => 'datetime',
+        'csat_submitted_at' => 'datetime',
     ];
 
     protected static function booted(): void
