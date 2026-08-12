@@ -7,6 +7,7 @@ import { Head, router } from '@inertiajs/vue3';
 defineProps({
     customers: { type: Array, required: true },
     priorities: { type: Array, default: () => [] },
+    applications: { type: Array, default: () => [] },
 });
 
 const showModal = ref(false);
@@ -57,6 +58,7 @@ const deleteCustomer = (id) => {
                                 <th class="px-3 py-2">Type</th>
                                 <th class="px-3 py-2">Contact</th>
                                 <th class="px-3 py-2">Details</th>
+                                <th class="px-3 py-2">Systems</th>
                                 <th class="px-3 py-2">Status</th>
                                 <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
                             </tr>
@@ -76,6 +78,9 @@ const deleteCustomer = (id) => {
                                     </span>
                                     <span v-else>ID: {{ customer.id_number || '-' }}</span>
                                 </td>
+                                <td class="px-3 py-2 text-xs text-slate-500">
+                                    {{ customer.applications?.length ? customer.applications.map((a) => a.name).join(', ') : 'None' }}
+                                </td>
                                 <td class="px-3 py-2">
                                     <span class="rounded px-2 py-1 text-xs" :class="customer.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
                                         {{ customer.is_active ? 'Active' : 'Inactive' }}
@@ -94,6 +99,6 @@ const deleteCustomer = (id) => {
             </section>
         </div>
 
-        <CustomerFormModal :show="showModal" :customer="editingCustomer" :priorities="priorities" @close="closeModal" />
+        <CustomerFormModal :show="showModal" :customer="editingCustomer" :priorities="priorities" :applications="applications" @close="closeModal" />
     </AuthenticatedLayout>
 </template>

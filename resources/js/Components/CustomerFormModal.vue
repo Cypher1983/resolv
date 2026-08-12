@@ -8,6 +8,7 @@ const props = defineProps({
     show: { type: Boolean, default: false },
     customer: { type: Object, default: null },
     priorities: { type: Array, default: () => [] },
+    applications: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['close']);
@@ -28,6 +29,7 @@ const emptyForm = {
     is_active: true,
     contacts: [],
     priority_slas: [],
+    application_ids: [],
 };
 
 const form = useForm({ ...emptyForm });
@@ -49,7 +51,7 @@ const buildPrioritySlas = (customer) => {
 
 const fillFrom = (customer) => {
     if (!customer) {
-        form.defaults({ ...emptyForm, contacts: [emptyContact()], priority_slas: buildPrioritySlas(null) });
+        form.defaults({ ...emptyForm, contacts: [emptyContact()], priority_slas: buildPrioritySlas(null), application_ids: [] });
         form.reset();
         return;
     }
@@ -77,6 +79,7 @@ const fillFrom = (customer) => {
         is_active: !!customer.is_active,
         contacts: contacts.length ? contacts : [emptyContact()],
         priority_slas: buildPrioritySlas(customer),
+        application_ids: (customer.applications || []).map((application) => application.id),
     });
     form.reset();
 };
@@ -124,6 +127,16 @@ const setDefaultContact = (index) => {
     form.contacts.forEach((contact, i) => {
         contact.is_default = i === index;
     });
+};
+
+const toggleApplication = (applicationId) => {
+    const index = form.application_ids.indexOf(applicationId);
+
+    if (index === -1) {
+        form.application_ids.push(applicationId);
+    } else {
+        form.application_ids.splice(index, 1);
+    }
 };
 
 const close = () => {
@@ -185,6 +198,14 @@ const submit = () => {
                     :class="activeTab === 'sla' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                 >
                     SLA
+                </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'systems'"
+                    class="border-b-2 px-1 pb-2 text-sm font-medium"
+                    :class="activeTab === 'systems' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                >
+                    Systems
                 </button>
                 <button
                     type="button"
@@ -343,6 +364,25 @@ const submit = () => {
                     </div>
                     <InputError :message="form.errors[`priority_slas.${index}.time_to_resolve`]" />
                 </div>
+            </div>
+
+            <div v-show="activeTab === 'systems'" class="mt-4 space-y-2">
+                <p class="text-xs text-slate-500">Select the systems this customer uses.</p>
+                <label
+                    v-for="application in applications"
+                    :key="application.id"
+                    class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700"
+                >
+                    <input
+                        type="checkbox"
+                        :checked="form.application_ids.includes(application.id)"
+                        @change="toggleApplication(application.id)"
+                        class="rounded border-slate-300 text-blue-600"
+                    />
+                    {{ application.name }}
+                </label>
+                <p v-if="!applications.length" class="text-sm text-slate-500">No systems have been configured yet.</p>
+                <InputError :message="form.errors.application_ids" />
             </div>
 
             <div v-show="activeTab === 'notes'" class="mt-4">

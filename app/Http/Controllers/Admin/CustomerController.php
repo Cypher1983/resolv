@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Application;
 use App\Models\Customer;
 use App\Models\Priority;
 use Illuminate\Http\RedirectResponse;
@@ -15,11 +16,12 @@ class CustomerController extends Controller
 {
     public function index(): Response
     {
-        $customers = Customer::with(['contacts', 'prioritySlas'])->orderBy('name')->get();
+        $customers = Customer::with(['contacts', 'prioritySlas', 'applications:id,name'])->orderBy('name')->get();
 
         return Inertia::render('Admin/Customers/Index', [
             'customers' => $customers,
             'priorities' => Priority::orderBy('position')->get(['id', 'name', 'slug', 'time_to_resolve']),
+            'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -28,11 +30,13 @@ class CustomerController extends Controller
         $validated = $this->validated($request);
         $contacts = $this->validatedContacts($request, $validated['type']);
         $slaOverrides = $this->validatedSlaOverrides($request);
+        $applicationIds = $this->validatedApplicationIds($request);
 
-        DB::transaction(function () use ($validated, $contacts, $slaOverrides) {
+        DB::transaction(function () use ($validated, $contacts, $slaOverrides, $applicationIds) {
             $customer = Customer::create($validated);
             $this->syncContacts($customer, $contacts);
             $this->syncSlaOverrides($customer, $slaOverrides);
+            $customer->applications()->sync($applicationIds);
         });
 
         return back()->with('success', 'Customer created.');
@@ -43,11 +47,13 @@ class CustomerController extends Controller
         $validated = $this->validated($request);
         $contacts = $this->validatedContacts($request, $validated['type']);
         $slaOverrides = $this->validatedSlaOverrides($request);
+        $applicationIds = $this->validatedApplicationIds($request);
 
-        DB::transaction(function () use ($customer, $validated, $contacts, $slaOverrides) {
+        DB::transaction(function () use ($customer, $validated, $contacts, $slaOverrides, $applicationIds) {
             $customer->update($validated);
             $this->syncContacts($customer, $contacts);
             $this->syncSlaOverrides($customer, $slaOverrides);
+            $customer->applications()->sync($applicationIds);
         });
 
         return back()->with('success', 'Customer updated.');
@@ -152,5 +158,15 @@ class CustomerController extends Controller
                 'time_to_resolve' => $override['time_to_resolve'],
             ]);
         }
+    }
+
+    private function validatedApplicationIds(Request $request): array
+    {
+        $validated = $request->validate([
+            'application_ids' => ['array'],
+            'application_ids.*' => ['exists:applications,id'],
+        ]);
+
+        return $validated['application_ids'] ?? [];
     }
 }
