@@ -34,4 +34,9 @@ class Priority extends Model
     {
         return $this->hasMany(Ticket::class, 'priority', 'slug');
     }
+
+    public function customerOverrides(): HasMany
+    {
+        return $this->hasMany(CustomerPrioritySla::class);
+    }
 }

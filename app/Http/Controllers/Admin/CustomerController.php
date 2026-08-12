@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Priority;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,10 +15,11 @@ class CustomerController extends Controller
 {
     public function index(): Response
     {
-        $customers = Customer::with('contacts')->orderBy('name')->get();
+        $customers = Customer::with(['contacts', 'prioritySlas'])->orderBy('name')->get();
 
         return Inertia::render('Admin/Customers/Index', [
             'customers' => $customers,
+            'priorities' => Priority::orderBy('position')->get(['id', 'name', 'slug', 'time_to_resolve']),
         ]);
     }
 
@@ -25,10 +27,12 @@ class CustomerController extends Controller
     {
         $validated = $this->validated($request);
         $contacts = $this->validatedContacts($request, $validated['type']);
+        $slaOverrides = $this->validatedSlaOverrides($request);
 
-        DB::transaction(function () use ($validated, $contacts) {
+        DB::transaction(function () use ($validated, $contacts, $slaOverrides) {
             $customer = Customer::create($validated);
             $this->syncContacts($customer, $contacts);
+            $this->syncSlaOverrides($customer, $slaOverrides);
         });
 
         return back()->with('success', 'Customer created.');
@@ -38,10 +42,12 @@ class CustomerController extends Controller
     {
         $validated = $this->validated($request);
         $contacts = $this->validatedContacts($request, $validated['type']);
+        $slaOverrides = $this->validatedSlaOverrides($request);
 
-        DB::transaction(function () use ($customer, $validated, $contacts) {
+        DB::transaction(function () use ($customer, $validated, $contacts, $slaOverrides) {
             $customer->update($validated);
             $this->syncContacts($customer, $contacts);
+            $this->syncSlaOverrides($customer, $slaOverrides);
         });
 
         return back()->with('success', 'Customer updated.');
@@ -118,6 +124,33 @@ class CustomerController extends Controller
 
         foreach ($contacts as $contact) {
             $customer->contacts()->create($contact);
+        }
+    }
+
+    private function validatedSlaOverrides(Request $request): array
+    {
+        $validated = $request->validate([
+            'priority_slas' => ['array'],
+            'priority_slas.*.priority_id' => ['required', 'exists:priorities,id'],
+            'priority_slas.*.time_to_resolve' => ['nullable', 'integer', 'min:1', 'max:8760'],
+        ]);
+
+        return $validated['priority_slas'] ?? [];
+    }
+
+    private function syncSlaOverrides(Customer $customer, array $overrides): void
+    {
+        $customer->prioritySlas()->delete();
+
+        foreach ($overrides as $override) {
+            if (! isset($override['time_to_resolve'])) {
+                continue;
+            }
+
+            $customer->prioritySlas()->create([
+                'priority_id' => $override['priority_id'],
+                'time_to_resolve' => $override['time_to_resolve'],
+            ]);
         }
     }
 }

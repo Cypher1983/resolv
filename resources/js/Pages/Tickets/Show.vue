@@ -30,8 +30,7 @@ const deleteForm = useForm({});
 const showEditModal = ref(false);
 
 const linkableCustomers = computed(() => {
-    const linkedIds = props.ticket.customers.map((c) => c.id);
-    return props.customers.filter((c) => !linkedIds.includes(c.id));
+    return props.customers.filter((c) => c.id !== props.ticket.customer?.id);
 });
 
 const visibleReplies = computed(() => {
@@ -80,8 +79,8 @@ watch(
     },
 );
 
-const unlinkCustomer = (customerId) => {
-    router.delete(route('tickets.customer.unlink', [props.ticket.id, customerId]), { preserveScroll: true });
+const unlinkCustomer = () => {
+    router.delete(route('tickets.customer.unlink', props.ticket.id), { preserveScroll: true });
 };
 
 const statusTone = (status) => ({
@@ -114,8 +113,8 @@ const statusTone = (status) => ({
                         <span class="rounded-full px-2.5 py-1 text-xs font-medium" :style="{ backgroundColor: `${ticket.priority_setting?.color || '#CBD5E1'}20`, color: ticket.priority_setting?.color || '#334155' }">
                             {{ ticket.priority_setting?.name || ticket.priority }}
                         </span>
-                        <span v-if="ticket.priority_setting?.time_to_resolve" class="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-700">
-                            SLA {{ ticket.priority_setting.time_to_resolve }}h
+                        <span v-if="ticket.effective_sla_hours" class="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-700">
+                            SLA {{ ticket.effective_sla_hours }}h
                         </span>
                         <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{{ ticket.category?.name || 'Uncategorized' }}</span>
                         <span v-if="ticket.application?.name" class="rounded-full bg-cyan-100 px-2.5 py-1 text-xs text-cyan-700">{{ ticket.application.name }}</span>
@@ -258,21 +257,17 @@ const statusTone = (status) => ({
                     <p v-if="ticket.csat_comment" class="mt-2 text-sm text-slate-600">{{ ticket.csat_comment }}</p>
                 </section>
 
-                <section v-if="canLinkCustomer || ticket.customers.length" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Linked Customers</h3>
-                    <div v-if="ticket.customers.length" class="space-y-2">
-                        <div
-                            v-for="customer in ticket.customers"
-                            :key="customer.id"
-                            class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                        >
+                <section v-if="canLinkCustomer || ticket.customer" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Customer</h3>
+                    <div v-if="ticket.customer" class="space-y-2">
+                        <div class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm">
                             <div>
-                                <p class="font-medium text-slate-800">{{ customer.name }}</p>
-                                <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase" :class="customer.type === 'company' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-100 text-sky-700'">
-                                    {{ customer.type }}
+                                <p class="font-medium text-slate-800">{{ ticket.customer.name }}</p>
+                                <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase" :class="ticket.customer.type === 'company' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-100 text-sky-700'">
+                                    {{ ticket.customer.type }}
                                 </span>
                             </div>
-                            <button v-if="canLinkCustomer" @click="unlinkCustomer(customer.id)" class="text-xs font-medium text-red-600 hover:text-red-700">
+                            <button v-if="canLinkCustomer" @click="unlinkCustomer" class="text-xs font-medium text-red-600 hover:text-red-700">
                                 Unlink
                             </button>
                         </div>
@@ -285,7 +280,7 @@ const statusTone = (status) => ({
                             <option v-for="customer in linkableCustomers" :key="customer.id" :value="customer.id">{{ customer.name }}</option>
                         </select>
                         <button :disabled="!linkCustomerForm.customer_id || linkCustomerForm.processing" class="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
-                            Link
+                            {{ ticket.customer ? 'Change' : 'Link' }}
                         </button>
                     </form>
                 </section>

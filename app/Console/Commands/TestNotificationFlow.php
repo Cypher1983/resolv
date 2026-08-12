@@ -109,7 +109,7 @@ class TestNotificationFlow extends Command
             if ($team && ! $customer->teams()->where('teams.id', $team->id)->exists()) {
                 $customer->teams()->attach($team->id);
             }
-            $ticket->customers()->syncWithoutDetaching([$customer->id]);
+            $ticket->update(['customer_id' => $customer->id]);
             $teamUsers = $customer->teams()->with('users')->get()->flatMap(fn ($t) => $t->users)->unique('id');
             if ($teamUsers->isNotEmpty()) {
                 Notification::send($teamUsers, new TicketLinkedToCustomer($ticket, $customer));

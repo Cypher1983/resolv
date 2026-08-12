@@ -20,7 +20,7 @@ class CheckTicketSlaBreaches extends Command
 
     public function handle(): void
     {
-        $tickets = Ticket::with('assignedAgent', 'prioritySetting')
+        $tickets = Ticket::with('assignedAgent', 'prioritySetting', 'customer.prioritySlas')
             ->whereNotIn('status', ['resolved', 'closed'])
             ->whereNull('sla_breached_at')
             ->get();
@@ -29,7 +29,7 @@ class CheckTicketSlaBreaches extends Command
         $warned = 0;
 
         foreach ($tickets as $ticket) {
-            $hours = $ticket->prioritySetting?->time_to_resolve;
+            $hours = $ticket->effectiveSlaHours();
 
             if (! $hours) {
                 continue;

@@ -6,6 +6,7 @@ import { Head, router } from '@inertiajs/vue3';
 
 defineProps({
     customers: { type: Array, required: true },
+    priorities: { type: Array, default: () => [] },
 });
 
 const showModal = ref(false);
@@ -93,6 +94,6 @@ const deleteCustomer = (id) => {
             </section>
         </div>
 
-        <CustomerFormModal :show="showModal" :customer="editingCustomer" @close="closeModal" />
+        <CustomerFormModal :show="showModal" :customer="editingCustomer" :priorities="priorities" @close="closeModal" />
     </AuthenticatedLayout>
 </template>

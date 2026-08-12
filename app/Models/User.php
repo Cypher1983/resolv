@@ -101,8 +101,8 @@ class User extends Authenticatable implements MustVerifyEmail
         Ticket::whereIn('id', $tickets->pluck('id'))->update(['user_id' => $this->id]);
 
         $tickets->each(function (Ticket $ticket) {
-            if ($customer = $ticket->resolveCustomer($this->email)) {
-                $ticket->customers()->syncWithoutDetaching([$customer->id]);
+            if (! $ticket->customer_id && $customer = $ticket->resolveCustomer($this->email)) {
+                $ticket->update(['customer_id' => $customer->id]);
             }
         });
 

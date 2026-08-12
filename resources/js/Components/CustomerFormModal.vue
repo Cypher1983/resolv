@@ -7,6 +7,7 @@ import { useForm } from '@inertiajs/vue3';
 const props = defineProps({
     show: { type: Boolean, default: false },
     customer: { type: Object, default: null },
+    priorities: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['close']);
@@ -26,15 +27,29 @@ const emptyForm = {
     id_number: '',
     is_active: true,
     contacts: [],
+    priority_slas: [],
 };
 
 const form = useForm({ ...emptyForm });
 
 const activeTab = ref('information');
 
+const buildPrioritySlas = (customer) => {
+    const overrides = customer?.priority_slas || [];
+
+    return props.priorities.map((priority) => {
+        const override = overrides.find((o) => o.priority_id === priority.id);
+
+        return {
+            priority_id: priority.id,
+            time_to_resolve: override ? override.time_to_resolve : null,
+        };
+    });
+};
+
 const fillFrom = (customer) => {
     if (!customer) {
-        form.defaults({ ...emptyForm, contacts: [emptyContact()] });
+        form.defaults({ ...emptyForm, contacts: [emptyContact()], priority_slas: buildPrioritySlas(null) });
         form.reset();
         return;
     }
@@ -61,6 +76,7 @@ const fillFrom = (customer) => {
         id_number: customer.id_number || '',
         is_active: !!customer.is_active,
         contacts: contacts.length ? contacts : [emptyContact()],
+        priority_slas: buildPrioritySlas(customer),
     });
     form.reset();
 };
@@ -117,6 +133,14 @@ const close = () => {
 };
 
 const submit = () => {
+    form.transform((data) => ({
+        ...data,
+        priority_slas: data.priority_slas.map((row) => ({
+            ...row,
+            time_to_resolve: row.time_to_resolve === '' ? null : row.time_to_resolve,
+        })),
+    }));
+
     if (props.customer) {
         form.put(route('admin.customers.update', props.customer.id), {
             onSuccess: () => close(),
@@ -153,6 +177,14 @@ const submit = () => {
                     :class="activeTab === 'contacts' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                 >
                     Contacts
+                </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'sla'"
+                    class="border-b-2 px-1 pb-2 text-sm font-medium"
+                    :class="activeTab === 'sla' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                >
+                    SLA
                 </button>
                 <button
                     type="button"
@@ -288,6 +320,29 @@ const submit = () => {
                 >
                     + Add contact
                 </button>
+            </div>
+
+            <div v-show="activeTab === 'sla'" class="mt-4 space-y-3">
+                <p class="text-xs text-slate-500">Leave blank to inherit the priority's default SLA.</p>
+                <div
+                    v-for="(slaRow, index) in form.priority_slas"
+                    :key="slaRow.priority_id"
+                    class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2"
+                >
+                    <span class="text-sm font-medium text-slate-700">{{ priorities[index]?.name }}</span>
+                    <div class="flex items-center gap-2">
+                        <input
+                            v-model.number="slaRow.time_to_resolve"
+                            type="number"
+                            min="1"
+                            max="8760"
+                            :placeholder="`Default: ${priorities[index]?.time_to_resolve}h`"
+                            class="w-36 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        />
+                        <span class="text-xs text-slate-500">hours</span>
+                    </div>
+                    <InputError :message="form.errors[`priority_slas.${index}.time_to_resolve`]" />
+                </div>
             </div>
 
             <div v-show="activeTab === 'notes'" class="mt-4">

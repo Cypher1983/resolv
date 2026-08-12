@@ -63,7 +63,6 @@ const priorityTone = (priority) => {
 };
 
 const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priority;
-const prioritySla = (priority) => priorityMeta.value[priority]?.time_to_resolve ?? null;
 </script>
 
 <template>
@@ -159,8 +158,8 @@ const prioritySla = (priority) => priorityMeta.value[priority]?.time_to_resolve 
                                     <div>
                                         <p>{{ ticket.requester_name }}</p>
                                         <p v-if="ticket.requester_email" class="text-xs text-slate-500">{{ ticket.requester_email }}</p>
-                                        <p v-if="ticket.customers?.length" class="text-xs font-medium text-indigo-700">
-                                            {{ ticket.customers.map((c) => c.name).join(', ') }}
+                                        <p v-if="ticket.customer" class="text-xs font-medium text-indigo-700">
+                                            {{ ticket.customer.name }}
                                         </p>
                                     </div>
                                 </td>
@@ -170,7 +169,7 @@ const prioritySla = (priority) => priorityMeta.value[priority]?.time_to_resolve 
                                 <td class="px-4 py-3">
                                     <div class="space-y-1">
                                         <span class="rounded-full px-2.5 py-1 text-xs font-medium" :style="priorityTone(ticket.priority)">{{ priorityLabel(ticket.priority) }}</span>
-                                        <p v-if="prioritySla(ticket.priority)" class="text-[11px] text-slate-500">SLA {{ prioritySla(ticket.priority) }}h</p>
+                                        <p v-if="ticket.effective_sla_hours" class="text-[11px] text-slate-500">SLA {{ ticket.effective_sla_hours }}h</p>
                                     </div>
                                 </td>
                                 <td class="px-4 py-3">

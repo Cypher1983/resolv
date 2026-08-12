@@ -57,7 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/tickets/{ticket}/assign', [TicketController::class, 'assign'])->name('tickets.assign');
     Route::post('/tickets/{ticket}/replies', [TicketReplyController::class, 'store'])->name('tickets.replies.store');
     Route::post('/tickets/{ticket}/customer', [TicketController::class, 'linkCustomer'])->name('tickets.customer.link')->middleware('permission:tickets.link-customer');
-    Route::delete('/tickets/{ticket}/customer/{customer}', [TicketController::class, 'unlinkCustomer'])->name('tickets.customer.unlink')->middleware('permission:tickets.link-customer');
+    Route::delete('/tickets/{ticket}/customer', [TicketController::class, 'unlinkCustomer'])->name('tickets.customer.unlink')->middleware('permission:tickets.link-customer');
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

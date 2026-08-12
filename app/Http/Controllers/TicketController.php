@@ -40,7 +40,8 @@ class TicketController extends Controller
             'prioritySetting:id,name,slug,color,time_to_resolve',
             'assignedAgent:id,name',
             'tags:id,name,color',
-            'customers:id,name',
+            'customer:id,name',
+            'customer.prioritySlas',
         ])->forUser($user);
 
         if ($request->filled('status') && $request->status !== 'all') {
@@ -64,7 +65,7 @@ class TicketController extends Controller
         }
 
         if ($request->filled('customer_id') && $user->isStaff()) {
-            $query->whereHas('customers', fn($q) => $q->where('customers.id', $request->customer_id));
+            $query->where('customer_id', $request->customer_id);
         }
 
         if ($request->filled('search')) {
@@ -204,7 +205,8 @@ class TicketController extends Controller
             'prioritySetting:id,name,slug,color,time_to_resolve',
             'assignedAgent:id,name,email',
             'tags:id,name,color',
-            'customers:id,name,type',
+            'customer:id,name,type',
+            'customer.prioritySlas',
             'attachments:id,ticket_id,original_name,path,mime_type,size,uploaded_by,created_at',
             'attachments.uploader:id,name',
             'replies.user:id,name,email',
@@ -358,7 +360,7 @@ class TicketController extends Controller
             $contact->update(['customer_id' => $customer->id]);
         }
 
-        $ticket->customers()->syncWithoutDetaching([$customer->id]);
+        $ticket->update(['customer_id' => $customer->id]);
 
         if ($ticket->requester_email) {
             $this->addCustomerContact($customer, $ticket->requester_email, $ticket->requester_name);
@@ -369,9 +371,9 @@ class TicketController extends Controller
         return back()->with('success', 'Customer linked to ticket.');
     }
 
-    public function unlinkCustomer(Request $request, Ticket $ticket, Customer $customer): RedirectResponse
+    public function unlinkCustomer(Request $request, Ticket $ticket): RedirectResponse
     {
-        $ticket->customers()->detach($customer->id);
+        $ticket->update(['customer_id' => null]);
 
         return back()->with('success', 'Customer unlinked from ticket.');
     }
@@ -413,10 +415,14 @@ class TicketController extends Controller
             return;
         }
 
+        if ($ticket->customer_id) {
+            return;
+        }
+
         $customer = $ticket->resolveCustomer($email);
 
         if ($customer) {
-            $ticket->customers()->syncWithoutDetaching([$customer->id]);
+            $ticket->update(['customer_id' => $customer->id]);
             $this->addCustomerContact($customer, $email, $name);
             $this->notifyCustomerTeams($ticket, $customer);
         }

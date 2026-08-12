@@ -25,6 +25,7 @@ class Ticket extends Model
         'category_id',
         'application_id',
         'user_id',
+        'customer_id',
         'guest_name',
         'guest_email',
         'assigned_to',
@@ -41,6 +42,7 @@ class Ticket extends Model
     protected $appends = [
         'requester_name',
         'requester_email',
+        'effective_sla_hours',
     ];
 
     protected $casts = [
@@ -117,9 +119,28 @@ class Ticket extends Model
         return $this->belongsToMany(Tag::class, 'ticket_tag');
     }
 
-    public function customers(): BelongsToMany
+    public function customer(): BelongsTo
     {
-        return $this->belongsToMany(Customer::class, 'ticket_customer');
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function effectiveSlaHours(): ?int
+    {
+        if ($this->customer_id && $this->prioritySetting) {
+            $override = $this->customer->prioritySlas
+                ->firstWhere('priority_id', $this->prioritySetting->id);
+
+            if ($override) {
+                return $override->time_to_resolve;
+            }
+        }
+
+        return $this->prioritySetting?->time_to_resolve;
+    }
+
+    public function getEffectiveSlaHoursAttribute(): ?int
+    {
+        return $this->effectiveSlaHours();
     }
 
     public function resolveCustomer(string $email): ?Customer
@@ -148,7 +169,7 @@ class Ticket extends Model
         $contact = $user->contact;
 
         if ($contact && $contact->can_view_all_tickets) {
-            return $query->whereHas('customers', fn ($q) => $q->where('customers.id', $contact->customer_id));
+            return $query->where('customer_id', $contact->customer_id);
         }
 
         return $query->where('user_id', $user->id);
@@ -168,7 +189,7 @@ class Ticket extends Model
 
         return $contact
             && $contact->can_view_all_tickets
-            && $this->customers->contains('id', $contact->customer_id);
+            && $this->customer_id === $contact->customer_id;
     }
 
     public function scopeWithStatus($query, ?string $status)

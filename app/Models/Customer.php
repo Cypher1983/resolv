@@ -34,13 +34,18 @@ class Customer extends Model
         return $this->hasMany(CustomerContact::class);
     }
 
-    public function tickets(): BelongsToMany
+    public function tickets(): HasMany
     {
-        return $this->belongsToMany(Ticket::class, 'ticket_customer');
+        return $this->hasMany(Ticket::class);
     }
 
     public function teams(): BelongsToMany
     {
         return $this->belongsToMany(Team::class, 'team_customer');
+    }
+
+    public function prioritySlas(): HasMany
+    {
+        return $this->hasMany(CustomerPrioritySla::class);
     }
 }

@@ -33,8 +33,6 @@ class CustomerContact extends Model
                 return;
             }
 
-            $previousCustomerId = $contact->getOriginal('customer_id');
-
             Ticket::query()
                 ->where(function ($query) use ($contact) {
                     $query->whereRaw('LOWER(guest_email) = ?', [strtolower($contact->email)]);
@@ -43,14 +41,7 @@ class CustomerContact extends Model
                         $query->orWhere('user_id', $contact->user_id);
                     }
                 })
-                ->get()
-                ->each(function (Ticket $ticket) use ($previousCustomerId, $contact) {
-                    if ($previousCustomerId) {
-                        $ticket->customers()->detach($previousCustomerId);
-                    }
-
-                    $ticket->customers()->syncWithoutDetaching([$contact->customer_id]);
-                });
+                ->update(['customer_id' => $contact->customer_id]);
         });
     }
 
