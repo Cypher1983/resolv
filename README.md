@@ -9,9 +9,10 @@ Resolv is a modern support ticket and help desk platform built with Laravel, Ine
 - Ticket lifecycle management: open, pending, resolved, and closed
 - Replies, internal notes, and attachment uploads
 - Categories, tags, and application-based ticket organization
-- Priority levels with configurable SLA targets
+- Priority levels with configurable SLA targets, plus per-customer SLA overrides
+- Each ticket links to a single customer, with linked systems ("applications") per customer
 - Agent assignment and team-aware support workflows
-- Admin modules for users, teams, categories, priorities, applications, and automations
+- Admin modules for users, teams, categories, priorities, applications, customers, and automations
 - Seeded demo data for local development and testing
 
 ## Tech Stack
@@ -118,6 +119,7 @@ Admins can manage the following sections from the application:
 - Categories
 - Priorities
 - Applications
+- Customers (contacts, linked systems, and per-priority SLA overrides)
 - Automations
 
 ## Notes

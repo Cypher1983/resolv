@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -17,7 +16,9 @@ return new class extends Migration
             $table->string('guest_email')->nullable()->after('guest_name');
         });
 
-        DB::statement('ALTER TABLE ticket_replies MODIFY user_id BIGINT UNSIGNED NULL');
+        Schema::table('ticket_replies', function (Blueprint $table) {
+            $table->foreignId('user_id')->nullable()->change();
+        });
     }
 
     /**
@@ -25,7 +26,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement('ALTER TABLE ticket_replies MODIFY user_id BIGINT UNSIGNED NOT NULL');
+        Schema::table('ticket_replies', function (Blueprint $table) {
+            $table->foreignId('user_id')->nullable(false)->change();
+        });
 
         Schema::table('ticket_replies', function (Blueprint $table) {
             $table->dropColumn(['guest_name', 'guest_email']);
