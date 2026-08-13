@@ -118,12 +118,12 @@ const submit = () => {
             </button>
         </form>
 
-        <p class="mt-6 text-center text-xs text-slate-400">
+        <p class="mt-6 text-center text-xs text-slate-400 lg:hidden">
             Already submitted a ticket?
             <Link :href="route('track.create')" class="font-medium text-blue-600 hover:underline">Track its status</Link>
         </p>
 
-        <p class="mt-2 text-center text-xs text-slate-400">
+        <p class="mt-2 text-center text-xs text-slate-400 lg:hidden">
             Already have an account?
             <Link :href="route('login')" class="font-medium text-blue-600 hover:underline">Sign in</Link>
         </p>

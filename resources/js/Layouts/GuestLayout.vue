@@ -42,6 +42,23 @@ import { Link } from '@inertiajs/vue3';
                         {{ item }}
                     </li>
                 </ul>
+
+                <div class="flex items-center justify-center gap-3">
+                    <Link
+                        v-if="!route().current('track.create')"
+                        :href="route('track.create')"
+                        class="rounded-lg border border-white/20 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10"
+                    >
+                        Track ticket
+                    </Link>
+                    <Link
+                        v-if="!route().current('login')"
+                        :href="route('login')"
+                        class="rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-900 shadow-sm transition hover:bg-slate-100"
+                    >
+                        Sign in
+                    </Link>
+                </div>
             </div>
 
             <!-- Stat badges -->
@@ -87,8 +104,8 @@ export default {
     data() {
         return {
             features: [
-                'Role-based access for agents and customers',
-                'Real-time ticket tracking and updates',
+                'SLA tracking with automatic escalations',
+                'Detailed reporting and analytics',
             ],
         };
     },
