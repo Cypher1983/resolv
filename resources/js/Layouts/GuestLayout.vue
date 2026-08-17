@@ -3,7 +3,32 @@ import { Link } from '@inertiajs/vue3';
 </script>
 
 <template>
-    <div class="flex min-h-screen bg-slate-50">
+    <div class="relative flex min-h-screen bg-slate-50">
+        <!-- Persistent nav (all breakpoints, pinned top-right) -->
+        <nav class="absolute right-6 top-6 z-20 flex items-center gap-4 text-sm font-medium lg:right-10 lg:top-8">
+            <Link
+                v-if="!route().current('home')"
+                :href="route('home')"
+                class="hidden text-slate-600 transition hover:text-slate-900 sm:inline"
+            >
+                Submit a ticket
+            </Link>
+            <Link
+                v-if="!route().current('track.create')"
+                :href="route('track.create')"
+                class="text-slate-600 transition hover:text-slate-900"
+            >
+                Track ticket
+            </Link>
+            <Link
+                v-if="!route().current('login')"
+                :href="route('login')"
+                class="rounded-lg bg-slate-900 px-3 py-1.5 text-white shadow-sm transition hover:bg-slate-800"
+            >
+                Sign in
+            </Link>
+        </nav>
+
         <!-- Left brand panel (hidden on mobile) -->
         <div class="hidden lg:flex lg:w-1/2 xl:w-[45%] flex-col justify-between bg-slate-900 p-12 relative overflow-hidden">
             <!-- Decorative gradient blobs -->
@@ -66,41 +91,15 @@ import { Link } from '@inertiajs/vue3';
         <!-- Right form panel -->
         <div class="flex flex-1 flex-col items-center px-6 py-8 lg:justify-center lg:px-16 lg:py-12 xl:px-24">
             <div class="w-full max-w-md">
-                <!-- Persistent nav header (all breakpoints) -->
-                <header class="mb-8 flex items-center justify-between gap-3">
-                    <Link href="/" class="flex items-center gap-2">
-                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600">
-                            <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5">
-                                <path d="M4 5h8a3 3 0 0 1 0 6H10.5l3.5 4.5H11L8 11H6.5v4.5H4V5z" fill="white"/>
-                            </svg>
-                        </div>
-                        <span class="text-lg font-bold text-slate-800">Resolv</span>
-                    </Link>
-
-                    <nav class="flex items-center gap-4 text-sm font-medium">
-                        <Link
-                            v-if="!route().current('home')"
-                            :href="route('home')"
-                            class="hidden text-slate-600 transition hover:text-slate-900 sm:inline"
-                        >
-                            Submit a ticket
-                        </Link>
-                        <Link
-                            v-if="!route().current('track.create')"
-                            :href="route('track.create')"
-                            class="text-slate-600 transition hover:text-slate-900"
-                        >
-                            Track ticket
-                        </Link>
-                        <Link
-                            v-if="!route().current('login')"
-                            :href="route('login')"
-                            class="rounded-lg bg-slate-900 px-3 py-1.5 text-white shadow-sm transition hover:bg-slate-800"
-                        >
-                            Sign in
-                        </Link>
-                    </nav>
-                </header>
+                <!-- Mobile-only logo (desktop shows it in the brand panel instead) -->
+                <Link href="/" class="mb-8 flex items-center gap-2 lg:hidden">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600">
+                        <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5">
+                            <path d="M4 5h8a3 3 0 0 1 0 6H10.5l3.5 4.5H11L8 11H6.5v4.5H4V5z" fill="white"/>
+                        </svg>
+                    </div>
+                    <span class="text-lg font-bold text-slate-800">Resolv</span>
+                </Link>
 
                 <slot />
             </div>

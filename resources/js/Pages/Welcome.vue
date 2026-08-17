@@ -31,9 +31,6 @@ const submit = () => {
         <Head title="Support" />
 
         <div class="mb-8">
-            <div class="mb-3 inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-                Public support portal
-            </div>
             <h2 class="text-2xl font-bold text-slate-900">Submit a support ticket</h2>
             <p class="mt-1 text-sm text-slate-500">
                 No account is required. Share your issue and the team will pick it up.
