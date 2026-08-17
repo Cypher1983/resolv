@@ -34,6 +34,8 @@ class Ticket extends Model
         'closed_at',
         'sla_breached_at',
         'sla_warning_sent_at',
+        'agent_reminder_sent_at',
+        'customer_reminder_sent_at',
         'csat_rating',
         'csat_comment',
         'csat_submitted_at',
@@ -51,6 +53,8 @@ class Ticket extends Model
         'closed_at' => 'datetime',
         'sla_breached_at' => 'datetime',
         'sla_warning_sent_at' => 'datetime',
+        'agent_reminder_sent_at' => 'datetime',
+        'customer_reminder_sent_at' => 'datetime',
         'csat_submitted_at' => 'datetime',
     ];
 

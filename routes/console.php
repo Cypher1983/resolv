@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('tickets:check-sla-breaches')->hourly();
+Schedule::command('tickets:send-reminders')->dailyAt('08:00');

@@ -62,6 +62,14 @@ class TicketReplyController extends Controller
             $ticket->update(['status' => 'pending']);
         }
 
+        if ($user->isStaff()) {
+            $ticket->update(['agent_reminder_sent_at' => null]);
+        }
+
+        if ($user->isCustomer()) {
+            $ticket->update(['customer_reminder_sent_at' => null]);
+        }
+
         return back()->with('success', 'Reply added.');
     }
 
@@ -89,6 +97,8 @@ class TicketReplyController extends Controller
 
             $this->notifyTicketReopened($ticket);
         }
+
+        $ticket->update(['customer_reminder_sent_at' => null]);
 
         return back()->with('success', 'Reply added.');
     }
