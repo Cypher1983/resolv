@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Category;
+use App\Models\Team;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketClosed;
 use App\Notifications\TicketCreated;
@@ -357,5 +358,59 @@ class TicketNotificationTest extends TestCase
         ])->assertRedirect('/');
 
         Notification::assertSentTo($admin, TicketCreated::class);
+    }
+
+    public function test_creating_a_ticket_notifies_the_categorys_responsible_team(): void
+    {
+        Notification::fake();
+
+        $team = Team::create(['name' => 'Platform Team', 'color' => '#2563EB']);
+        $teamMember = $this->makeAgent();
+        $teamMember->update(['team_id' => $team->id]);
+
+        $customer = $this->makeCustomer();
+        $category = Category::create([
+            'name' => 'Bug',
+            'color' => '#DC2626',
+            'description' => 'Bug reports',
+            'team_id' => $team->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('tickets.store'), [
+                'subject'     => 'Something is broken',
+                'description' => 'The dashboard throws an error.',
+                'category_id' => $category->id,
+            ])
+            ->assertRedirect();
+
+        Notification::assertSentTo($teamMember, TicketCreated::class);
+    }
+
+    public function test_creating_a_ticket_does_not_double_notify_a_team_member_who_is_also_an_admin(): void
+    {
+        Notification::fake();
+
+        $team = Team::create(['name' => 'Platform Team', 'color' => '#2563EB']);
+        $admin = $this->makeAdmin();
+        $admin->update(['team_id' => $team->id]);
+
+        $customer = $this->makeCustomer();
+        $category = Category::create([
+            'name' => 'Bug',
+            'color' => '#DC2626',
+            'description' => 'Bug reports',
+            'team_id' => $team->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('tickets.store'), [
+                'subject'     => 'Something is broken',
+                'description' => 'The dashboard throws an error.',
+                'category_id' => $category->id,
+            ])
+            ->assertRedirect();
+
+        Notification::assertSentToTimes($admin, TicketCreated::class, 1);
     }
 }

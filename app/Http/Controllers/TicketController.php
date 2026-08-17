@@ -20,6 +20,7 @@ use App\Notifications\TicketSubmitted;
 use App\Notifications\TicketUnassigned;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -139,7 +140,8 @@ class TicketController extends Controller
 
         $this->storeAttachments($request, $ticket);
 
-        $this->notifyAdminsOfNewTicket($ticket);
+        $admins = $this->notifyAdminsOfNewTicket($ticket);
+        $this->notifyResponsibleTeam($ticket, $admins);
         $ticket->notifyRequester(new TicketSubmitted($ticket));
 
         return redirect()->route('home')
@@ -182,7 +184,8 @@ class TicketController extends Controller
 
         $this->storeAttachments($request, $ticket, $asGuest ? null : $request->user()->id);
 
-        $this->notifyAdminsOfNewTicket($ticket);
+        $admins = $this->notifyAdminsOfNewTicket($ticket);
+        $this->notifyResponsibleTeam($ticket, $admins);
         $ticket->notifyRequester(new TicketSubmitted($ticket));
 
         return redirect()->route('tickets.show', $ticket)
@@ -440,12 +443,31 @@ class TicketController extends Controller
         }
     }
 
-    private function notifyAdminsOfNewTicket(Ticket $ticket): void
+    private function notifyAdminsOfNewTicket(Ticket $ticket): Collection
     {
         $admins = User::whereHas('roles', fn($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get();
 
         if ($admins->isNotEmpty()) {
             Notification::send($admins, new TicketCreated($ticket));
+        }
+
+        return $admins;
+    }
+
+    private function notifyResponsibleTeam(Ticket $ticket, Collection $alreadyNotified): void
+    {
+        $team = $ticket->category?->team ?? $ticket->application?->team;
+
+        if (! $team) {
+            return;
+        }
+
+        $users = $team->users()->get()->reject(
+            fn(User $user) => $alreadyNotified->contains('id', $user->id)
+        );
+
+        if ($users->isNotEmpty()) {
+            Notification::send($users, new TicketCreated($ticket));
         }
     }
 
