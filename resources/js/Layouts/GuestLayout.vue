@@ -42,23 +42,6 @@ import { Link } from '@inertiajs/vue3';
                         {{ item }}
                     </li>
                 </ul>
-
-                <div class="flex items-center justify-center gap-3">
-                    <Link
-                        v-if="!route().current('track.create')"
-                        :href="route('track.create')"
-                        class="rounded-lg border border-white/20 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10"
-                    >
-                        Track ticket
-                    </Link>
-                    <Link
-                        v-if="!route().current('login')"
-                        :href="route('login')"
-                        class="rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-900 shadow-sm transition hover:bg-slate-100"
-                    >
-                        Sign in
-                    </Link>
-                </div>
             </div>
 
             <!-- Stat badges -->
@@ -81,18 +64,44 @@ import { Link } from '@inertiajs/vue3';
         </div>
 
         <!-- Right form panel -->
-        <div class="flex flex-1 flex-col items-center justify-center px-6 py-12 lg:px-16 xl:px-24">
-            <!-- Mobile logo -->
-            <div class="lg:hidden mb-8 flex items-center gap-2">
-                <div class="flex items-center justify-center w-9 h-9 rounded-xl bg-blue-600">
-                    <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5">
-                        <path d="M4 5h8a3 3 0 0 1 0 6H10.5l3.5 4.5H11L8 11H6.5v4.5H4V5z" fill="white"/>
-                    </svg>
-                </div>
-                <span class="text-xl font-bold text-slate-800">Resolv</span>
-            </div>
-
+        <div class="flex flex-1 flex-col items-center px-6 py-8 lg:justify-center lg:px-16 lg:py-12 xl:px-24">
             <div class="w-full max-w-md">
+                <!-- Persistent nav header (all breakpoints) -->
+                <header class="mb-8 flex items-center justify-between gap-3">
+                    <Link href="/" class="flex items-center gap-2">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600">
+                            <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5">
+                                <path d="M4 5h8a3 3 0 0 1 0 6H10.5l3.5 4.5H11L8 11H6.5v4.5H4V5z" fill="white"/>
+                            </svg>
+                        </div>
+                        <span class="text-lg font-bold text-slate-800">Resolv</span>
+                    </Link>
+
+                    <nav class="flex items-center gap-4 text-sm font-medium">
+                        <Link
+                            v-if="!route().current('home')"
+                            :href="route('home')"
+                            class="hidden text-slate-600 transition hover:text-slate-900 sm:inline"
+                        >
+                            Submit a ticket
+                        </Link>
+                        <Link
+                            v-if="!route().current('track.create')"
+                            :href="route('track.create')"
+                            class="text-slate-600 transition hover:text-slate-900"
+                        >
+                            Track ticket
+                        </Link>
+                        <Link
+                            v-if="!route().current('login')"
+                            :href="route('login')"
+                            class="rounded-lg bg-slate-900 px-3 py-1.5 text-white shadow-sm transition hover:bg-slate-800"
+                        >
+                            Sign in
+                        </Link>
+                    </nav>
+                </header>
+
                 <slot />
             </div>
         </div>

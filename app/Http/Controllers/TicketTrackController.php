@@ -41,7 +41,7 @@ class TicketTrackController extends Controller
                         'size' => $attachment->size,
                         'download_url' => URL::temporarySignedRoute(
                             'tickets.track.attachments.download',
-                            now()->addHours(24),
+                            now()->addDays(90),
                             ['ticket' => $ticket->id, 'attachment' => $attachment->id],
                         ),
                     ]),
@@ -57,7 +57,7 @@ class TicketTrackController extends Controller
                     ),
                 ]),
             ],
-            'replyUrl' => URL::temporarySignedRoute('tickets.track.replies.store', now()->addHours(24), ['ticket' => $ticket->id]),
+            'replyUrl' => URL::temporarySignedRoute('tickets.track.replies.store', now()->addDays(90), ['ticket' => $ticket->id]),
             'feedbackUrl' => in_array($ticket->status, ['resolved', 'closed'])
                 ? URL::temporarySignedRoute('tickets.feedback.show', now()->addDays(14), ['ticket' => $ticket->id])
                 : null,

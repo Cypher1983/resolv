@@ -33,8 +33,10 @@ Route::post('/guest/tickets', [TicketController::class, 'storeGuest'])->name('gu
 
 Route::get('/track', [TrackTicketController::class, 'create'])->name('track.create');
 Route::post('/track', [TrackTicketController::class, 'lookup'])->name('track.lookup');
+Route::post('/track/resend', [TrackTicketController::class, 'resend'])->name('track.resend');
 
 Route::middleware('signed')->group(function () {
+    Route::get('/tickets/{ticket}/submitted', [TicketController::class, 'guestSubmitted'])->name('guest.tickets.submitted');
     Route::get('/tickets/{ticket}/feedback', [TicketFeedbackController::class, 'show'])->name('tickets.feedback.show');
     Route::post('/tickets/{ticket}/feedback', [TicketFeedbackController::class, 'store'])->name('tickets.feedback.store');
     Route::get('/tickets/{ticket}/track', [TicketTrackController::class, 'show'])->name('tickets.track.show');

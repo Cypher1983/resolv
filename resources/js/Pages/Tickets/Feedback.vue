@@ -6,6 +6,7 @@ const props = defineProps({
     ticket: { type: Object, required: true },
     submitted: { type: Boolean, default: false },
     rating: { type: Number, default: null },
+    trackUrl: { type: String, required: true },
 });
 
 const form = useForm({
@@ -37,6 +38,9 @@ const submit = () => {
                 You rated ticket {{ ticket.reference_id }}
                 <span v-if="rating">{{ rating }} out of 5 stars</span>.
             </p>
+            <a :href="trackUrl" class="mt-4 inline-block text-sm font-medium text-blue-600 hover:underline">
+                Back to your ticket
+            </a>
         </template>
 
         <template v-else>
@@ -93,6 +97,10 @@ const submit = () => {
                     {{ form.processing ? 'Submitting…' : 'Submit feedback' }}
                 </button>
             </form>
+
+            <a :href="trackUrl" class="mt-4 inline-block text-sm font-medium text-slate-500 hover:text-slate-700 hover:underline">
+                ← Back to your ticket
+            </a>
         </template>
     </GuestLayout>
 </template>

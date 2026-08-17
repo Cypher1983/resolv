@@ -1,16 +1,10 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
-
+import { Head, useForm } from '@inertiajs/vue3';
 const props = defineProps({
     categories: { type: Array, default: () => [] },
 });
-
-const page = usePage();
-const flash = computed(() => page.props.flash ?? {});
-const attachmentInput = ref(null);
 
 const form = useForm({
     name: '',
@@ -28,13 +22,6 @@ const handleAttachmentsChange = (event) => {
 const submit = () => {
     form.post(route('guest.tickets.store'), {
         forceFormData: true,
-        onSuccess: () => {
-            form.reset('subject', 'description', 'category_id', 'attachments');
-
-            if (attachmentInput.value) {
-                attachmentInput.value.value = null;
-            }
-        },
     });
 };
 </script>
@@ -51,13 +38,6 @@ const submit = () => {
             <p class="mt-1 text-sm text-slate-500">
                 No account is required. Share your issue and the team will pick it up.
             </p>
-        </div>
-
-        <div
-            v-if="flash.success"
-            class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
-        >
-            {{ flash.success }}
         </div>
 
         <form @submit.prevent="submit" class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -99,7 +79,6 @@ const submit = () => {
                 <label for="attachments" class="mb-1.5 block text-sm font-medium text-slate-700">Attachments</label>
                 <input
                     id="attachments"
-                    ref="attachmentInput"
                     type="file"
                     multiple
                     accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
@@ -117,15 +96,5 @@ const submit = () => {
                 {{ form.processing ? 'Submitting...' : 'Submit ticket' }}
             </button>
         </form>
-
-        <p class="mt-6 text-center text-xs text-slate-400 lg:hidden">
-            Already submitted a ticket?
-            <Link :href="route('track.create')" class="font-medium text-blue-600 hover:underline">Track its status</Link>
-        </p>
-
-        <p class="mt-2 text-center text-xs text-slate-400 lg:hidden">
-            Already have an account?
-            <Link :href="route('login')" class="font-medium text-blue-600 hover:underline">Sign in</Link>
-        </p>
     </GuestLayout>
 </template>

@@ -1,7 +1,11 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+
+const page = usePage();
+const flash = computed(() => page.props.flash ?? {});
 
 const form = useForm({
     reference_id: '',
@@ -10,6 +14,19 @@ const form = useForm({
 
 const submit = () => {
     form.post(route('track.lookup'));
+};
+
+const showResend = ref(false);
+
+const resendForm = useForm({
+    email: '',
+});
+
+const submitResend = () => {
+    resendForm.post(route('track.resend'), {
+        preserveScroll: true,
+        onSuccess: () => resendForm.reset(),
+    });
 };
 </script>
 
@@ -20,6 +37,13 @@ const submit = () => {
         <div class="mb-8">
             <h2 class="text-2xl font-bold text-slate-900">Track your ticket</h2>
             <p class="mt-1 text-slate-500 text-sm">Enter your ticket reference and email to check its status</p>
+        </div>
+
+        <div
+            v-if="flash.success"
+            class="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+        >
+            {{ flash.success }}
         </div>
 
         <form @submit.prevent="submit" class="space-y-5">
@@ -64,5 +88,43 @@ const submit = () => {
                 {{ form.processing ? 'Looking up…' : 'View ticket' }}
             </button>
         </form>
+
+        <div class="mt-6 text-center">
+            <button
+                v-if="!showResend"
+                type="button"
+                class="text-sm font-medium text-blue-600 hover:underline"
+                @click="showResend = true"
+            >
+                Forgot your reference number?
+            </button>
+
+            <form v-else @submit.prevent="submitResend" class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-left">
+                <label for="resend_email" class="block text-sm font-medium text-slate-700 mb-1.5">
+                    Email us your reference number
+                </label>
+                <p class="mb-2 text-xs text-slate-500">
+                    Enter the email you used when submitting the ticket and we'll send you the reference.
+                </p>
+                <div class="flex gap-2">
+                    <input
+                        id="resend_email"
+                        v-model="resendForm.email"
+                        type="email"
+                        required
+                        placeholder="you@example.com"
+                        class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    />
+                    <button
+                        type="submit"
+                        :disabled="resendForm.processing"
+                        class="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                    >
+                        Send
+                    </button>
+                </div>
+                <InputError :message="resendForm.errors.email" class="mt-1.5" />
+            </form>
+        </div>
     </GuestLayout>
 </template>

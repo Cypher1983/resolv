@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -144,8 +145,20 @@ class TicketController extends Controller
         $this->notifyResponsibleTeam($ticket, $admins);
         $ticket->notifyRequester(new TicketSubmitted($ticket));
 
-        return redirect()->route('home')
-            ->with('success', 'Your ticket has been received. Reference: ' . $ticket->reference_id);
+        return redirect(
+            URL::temporarySignedRoute('guest.tickets.submitted', now()->addDays(90), ['ticket' => $ticket->id])
+        );
+    }
+
+    public function guestSubmitted(Ticket $ticket): Response
+    {
+        return Inertia::render('Tickets/Submitted', [
+            'ticket' => [
+                'reference_id' => $ticket->reference_id,
+                'subject' => $ticket->subject,
+            ],
+            'trackUrl' => $ticket->guestTrackUrl(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

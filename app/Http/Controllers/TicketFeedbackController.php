@@ -19,6 +19,7 @@ class TicketFeedbackController extends Controller
             ],
             'submitted' => (bool) $ticket->csat_submitted_at,
             'rating' => $ticket->csat_rating,
+            'trackUrl' => $ticket->guestTrackUrl(),
         ]);
     }
 
