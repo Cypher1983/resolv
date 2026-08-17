@@ -214,6 +214,8 @@ class TicketController extends Controller
             'attachments.uploader:id,name',
             'replies.user:id,name,email',
             'replies.user.roles:id,name',
+            'replies.attachments:id,ticket_id,ticket_reply_id,original_name,path,mime_type,size,uploaded_by,created_at',
+            'replies.attachments.uploader:id,name',
         ]);
 
         $canLinkCustomer = $user->can('tickets.link-customer');
@@ -244,6 +246,11 @@ class TicketController extends Controller
         }
 
         abort_unless($attachment->ticket_id === $ticket->id, 404);
+
+        if ($attachment->ticket_reply_id && $attachment->reply?->is_internal && ! $user->isStaff()) {
+            abort(403);
+        }
+
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
         return Storage::disk('local')->download($attachment->path, $attachment->original_name);

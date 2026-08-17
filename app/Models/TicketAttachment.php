@@ -12,6 +12,7 @@ class TicketAttachment extends Model
 
     protected $fillable = [
         'ticket_id',
+        'ticket_reply_id',
         'original_name',
         'path',
         'mime_type',
@@ -22,6 +23,11 @@ class TicketAttachment extends Model
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class);
+    }
+
+    public function reply(): BelongsTo
+    {
+        return $this->belongsTo(TicketReply::class, 'ticket_reply_id');
     }
 
     public function uploader(): BelongsTo

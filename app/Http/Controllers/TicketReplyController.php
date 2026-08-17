@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\Notification;
 
 class TicketReplyController extends Controller
 {
+    private const ATTACHMENT_RULES = [
+        'attachments'   => ['nullable', 'array', 'max:5'],
+        'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,webp', 'max:10240'],
+    ];
+
     public function store(Request $request, Ticket $ticket): RedirectResponse
     {
         $user = $request->user();
@@ -25,9 +30,9 @@ class TicketReplyController extends Controller
         // Only staff can post internal notes
         $isInternal = $request->boolean('is_internal') && $user->isStaff();
 
-        $request->validate([
+        $request->validate(array_merge([
             'body' => ['required', 'string'],
-        ]);
+        ], self::ATTACHMENT_RULES));
 
         $reply = TicketReply::create([
             'ticket_id'   => $ticket->id,
@@ -35,6 +40,8 @@ class TicketReplyController extends Controller
             'body'        => $request->body,
             'is_internal' => $isInternal,
         ]);
+
+        $this->storeReplyAttachments($request, $ticket, $reply, $user->id);
 
         $this->notifyReplyRecipients($ticket, $reply, $user);
 
@@ -60,9 +67,9 @@ class TicketReplyController extends Controller
 
     public function storeGuest(Request $request, Ticket $ticket): RedirectResponse
     {
-        $request->validate([
+        $request->validate(array_merge([
             'body' => ['required', 'string'],
-        ]);
+        ], self::ATTACHMENT_RULES));
 
         $reply = TicketReply::create([
             'ticket_id'   => $ticket->id,
@@ -72,6 +79,8 @@ class TicketReplyController extends Controller
             'body'        => $request->body,
             'is_internal' => false,
         ]);
+
+        $this->storeReplyAttachments($request, $ticket, $reply);
 
         $this->notifyReplyRecipients($ticket, $reply, null);
 
@@ -119,6 +128,22 @@ class TicketReplyController extends Controller
 
         if ($ticket->assigned_to && (! $author || $ticket->assigned_to !== $author->id)) {
             $ticket->assignedAgent?->notify($notification);
+        }
+    }
+
+    private function storeReplyAttachments(Request $request, Ticket $ticket, TicketReply $reply, ?int $uploadedBy = null): void
+    {
+        foreach ($request->file('attachments', []) as $file) {
+            $path = $file->store('ticket-attachments/' . $ticket->id);
+
+            $reply->attachments()->create([
+                'ticket_id'   => $ticket->id,
+                'original_name' => $file->getClientOriginalName(),
+                'path' => $path,
+                'mime_type' => $file->getClientMimeType(),
+                'size' => $file->getSize(),
+                'uploaded_by' => $uploadedBy,
+            ]);
         }
     }
 }

@@ -15,6 +15,7 @@ class TicketTrackController extends Controller
     {
         $ticket->load([
             'replies' => fn($query) => $query->where('is_internal', false)->orderBy('created_at'),
+            'replies.attachments',
             'attachments',
         ]);
 
@@ -34,6 +35,16 @@ class TicketTrackController extends Controller
                     'is_staff' => (bool) $reply->user_id,
                     'body' => $reply->body,
                     'created_at' => $reply->created_at,
+                    'attachments' => $reply->attachments->map(fn($attachment) => [
+                        'id' => $attachment->id,
+                        'original_name' => $attachment->original_name,
+                        'size' => $attachment->size,
+                        'download_url' => URL::temporarySignedRoute(
+                            'tickets.track.attachments.download',
+                            now()->addHours(24),
+                            ['ticket' => $ticket->id, 'attachment' => $attachment->id],
+                        ),
+                    ]),
                 ]),
                 'attachments' => $ticket->attachments->map(fn($attachment) => [
                     'id' => $attachment->id,

@@ -23,7 +23,7 @@ const isAdmin = computed(() => user.value?.role === 'admin');
 
 const statusForm = useForm({ status: props.ticket.status });
 const assignForm = useForm({ assigned_to: props.ticket.assigned_to ?? '' });
-const replyForm = useForm({ body: '', is_internal: false });
+const replyForm = useForm({ body: '', is_internal: false, attachments: [] });
 const linkCustomerForm = useForm({ customer_id: '' });
 const deleteForm = useForm({});
 
@@ -48,10 +48,14 @@ const formatFileSize = (size = 0) => {
 
 const updateStatus = () => statusForm.patch(route('tickets.status', props.ticket.id));
 const updateAssignment = () => assignForm.patch(route('tickets.assign', props.ticket.id));
+const handleReplyAttachmentsChange = (event) => {
+    replyForm.attachments = Array.from(event.target.files ?? []);
+};
 const sendReply = () => {
     replyForm.post(route('tickets.replies.store', props.ticket.id), {
+        forceFormData: true,
         onSuccess: () => {
-            replyForm.reset('body', 'is_internal');
+            replyForm.reset('body', 'is_internal', 'attachments');
         },
     });
 };
@@ -156,6 +160,17 @@ const statusTone = (status) => ({
                                 <p>{{ new Date(reply.created_at).toLocaleString() }}</p>
                             </div>
                             <p class="whitespace-pre-line text-sm text-slate-700">{{ reply.body }}</p>
+                            <div v-if="reply.attachments?.length" class="mt-3 space-y-2">
+                                <a
+                                    v-for="attachment in reply.attachments"
+                                    :key="attachment.id"
+                                    :href="route('tickets.attachments.download', [ticket.id, attachment.id])"
+                                    class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm text-blue-700 hover:bg-slate-50"
+                                >
+                                    <span class="truncate pr-3">{{ attachment.original_name }}</span>
+                                    <span class="shrink-0 text-xs text-slate-500">{{ formatFileSize(attachment.size) }}</span>
+                                </a>
+                            </div>
                         </div>
                         <p v-if="!visibleReplies.length" class="text-sm text-slate-500">No replies yet.</p>
                     </div>
@@ -164,6 +179,22 @@ const statusTone = (status) => ({
                         <label class="block text-sm font-medium text-slate-700">Reply</label>
                         <textarea v-model="replyForm.body" rows="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Write your response..."></textarea>
                         <InputError :message="replyForm.errors.body" class="mt-1" />
+                        <div>
+                            <label for="reply_attachments" class="mb-1.5 block text-sm font-medium text-slate-700">Attachments</label>
+                            <input
+                                id="reply_attachments"
+                                type="file"
+                                multiple
+                                accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                @change="handleReplyAttachmentsChange"
+                            />
+                            <p class="mt-1 text-xs text-slate-500">Attach up to 5 files, 10MB each.</p>
+                            <ul v-if="replyForm.attachments.length" class="mt-2 list-inside list-disc text-xs text-slate-600">
+                                <li v-for="file in replyForm.attachments" :key="`${file.name}-${file.size}`">{{ file.name }}</li>
+                            </ul>
+                            <InputError :message="replyForm.errors.attachments || replyForm.errors['attachments.0']" class="mt-1.5" />
+                        </div>
                         <label v-if="isStaff" class="flex items-center gap-2 text-sm text-slate-600">
                             <input v-model="replyForm.is_internal" type="checkbox" class="rounded border-slate-300 text-amber-600" />
                             Internal note (hidden from customers)

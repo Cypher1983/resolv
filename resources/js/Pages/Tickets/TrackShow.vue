@@ -8,10 +8,15 @@ const props = defineProps({
     feedbackUrl: { type: String, default: null },
 });
 
-const replyForm = useForm({ body: '' });
+const replyForm = useForm({ body: '', attachments: [] });
+
+const handleReplyAttachmentsChange = (event) => {
+    replyForm.attachments = Array.from(event.target.files ?? []);
+};
 
 const submitReply = () => {
     replyForm.post(props.replyUrl, {
+        forceFormData: true,
         onSuccess: () => replyForm.reset(),
     });
 };
@@ -101,6 +106,20 @@ const formatFileSize = (size = 0) => {
                     <span>{{ new Date(reply.created_at).toLocaleString() }}</span>
                 </div>
                 <p class="whitespace-pre-line text-sm text-slate-700">{{ reply.body }}</p>
+                <div v-if="reply.attachments?.length" class="mt-2 space-y-1.5">
+                    <a
+                        v-for="attachment in reply.attachments"
+                        :key="attachment.id"
+                        :href="attachment.download_url"
+                        class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    >
+                        <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 0119.5 7.372L8.552 18.32m.009-.01l-.01.01" />
+                        </svg>
+                        <span class="flex-1 truncate">{{ attachment.original_name }}</span>
+                        <span class="shrink-0 text-xs text-slate-400">{{ formatFileSize(attachment.size) }}</span>
+                    </a>
+                </div>
             </div>
             <p v-if="!ticket.replies.length" class="text-sm text-slate-500">No replies yet.</p>
         </div>
@@ -116,6 +135,24 @@ const formatFileSize = (size = 0) => {
                 class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             ></textarea>
             <p v-if="replyForm.errors.body" class="text-sm text-rose-600">{{ replyForm.errors.body }}</p>
+            <div>
+                <label for="reply_attachments" class="block text-sm font-medium text-slate-700">Attachments</label>
+                <input
+                    id="reply_attachments"
+                    type="file"
+                    multiple
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
+                    class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    @change="handleReplyAttachmentsChange"
+                />
+                <p class="mt-1 text-xs text-slate-500">Attach up to 5 files, 10MB each.</p>
+                <ul v-if="replyForm.attachments.length" class="mt-2 list-inside list-disc text-xs text-slate-600">
+                    <li v-for="file in replyForm.attachments" :key="`${file.name}-${file.size}`">{{ file.name }}</li>
+                </ul>
+                <p v-if="replyForm.errors.attachments || replyForm.errors['attachments.0']" class="text-sm text-rose-600">
+                    {{ replyForm.errors.attachments || replyForm.errors['attachments.0'] }}
+                </p>
+            </div>
             <button
                 type="submit"
                 :disabled="replyForm.processing"
