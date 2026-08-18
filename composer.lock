@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3c1faf8f6786189119c811c7a691943c",
+    "content-hash": "6b3175d25a9cc6fdd9da67592f30debc",
     "packages": [
         {
             "name": "brick/math",
@@ -6351,6 +6351,49 @@
                 }
             ],
             "time": "2026-04-26T05:33:54+00:00"
+        },
+        {
+            "name": "watchtowerx/beaconx",
+            "version": "v8.4.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Cypher1983/beaconx.git",
+                "reference": "c15c9cbf9a394a03b6367fd75723a3fbb3805261"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Cypher1983/beaconx/zipball/c15c9cbf9a394a03b6367fd75723a3fbb3805261",
+                "reference": "c15c9cbf9a394a03b6367fd75723a3fbb3805261",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/console": "^10.0|^11.0|^12.0|^13.0",
+                "illuminate/http": "^10.0|^11.0|^12.0|^13.0",
+                "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
+                "php": "^8.1"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "WatchTowerX\\BeaconX\\BeaconServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "WatchTowerX\\BeaconX\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "The official monitoring beacon for WatchTowerX",
+            "support": {
+                "source": "https://github.com/Cypher1983/beaconx/tree/v8.4.0",
+                "issues": "https://github.com/Cypher1983/beaconx/issues"
+            },
+            "time": "2026-08-18T20:34:45+00:00"
         }
     ],
     "packages-dev": [
