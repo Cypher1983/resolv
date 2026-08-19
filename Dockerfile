@@ -47,9 +47,10 @@ RUN apk add --no-cache \
     libxml2-dev \
     oniguruma-dev \
     icu-dev \
+    postgresql-dev \
     && docker-php-ext-configure intl \
     && docker-php-ext-install -j"$(nproc)" \
-    pdo_mysql \
+    pdo_pgsql \
     mbstring \
     exif \
     pcntl \
@@ -58,7 +59,7 @@ RUN apk add --no-cache \
     zip \
     intl \
     opcache \
-    && apk del --no-cache libpng-dev libzip-dev libxml2-dev oniguruma-dev icu-dev
+    && apk del --no-cache libpng-dev libzip-dev libxml2-dev oniguruma-dev icu-dev postgresql-dev
 
 WORKDIR /var/www/html
 
