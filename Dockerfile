@@ -39,25 +39,25 @@ RUN npm run build
 FROM php:8.4-fpm-alpine AS runtime
 
 RUN apk add --no-cache \
-        nginx \
-        supervisor \
-        curl \
-        libpng-dev \
-        libzip-dev \
-        libxml2-dev \
-        oniguruma-dev \
-        icu-dev \
+    nginx \
+    supervisor \
+    curl \
+    libpng-dev \
+    libzip-dev \
+    libxml2-dev \
+    oniguruma-dev \
+    icu-dev \
     && docker-php-ext-configure intl \
     && docker-php-ext-install -j"$(nproc)" \
-        pdo_mysql \
-        mbstring \
-        exif \
-        pcntl \
-        bcmath \
-        gd \
-        zip \
-        intl \
-        opcache \
+    pdo_mysql \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    gd \
+    zip \
+    intl \
+    opcache \
     && apk del --no-cache libpng-dev libzip-dev libxml2-dev oniguruma-dev icu-dev
 
 WORKDIR /var/www/html
@@ -75,7 +75,7 @@ COPY docker/php.ini /usr/local/etc/php/conf.d/99-app.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-EXPOSE 80
+EXPOSE 8000
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf", "-n"]
