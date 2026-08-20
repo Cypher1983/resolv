@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import TicketFormModal from '@/Components/TicketFormModal.vue';
+import CustomerFormModal from '@/Components/CustomerFormModal.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
@@ -28,6 +29,16 @@ const linkCustomerForm = useForm({ customer_id: '' });
 const deleteForm = useForm({});
 
 const showEditModal = ref(false);
+const showCreateCustomerModal = ref(false);
+
+const CREATE_CUSTOMER_OPTION = '__create_customer__';
+
+const handleCustomerSelect = () => {
+    if (linkCustomerForm.customer_id === CREATE_CUSTOMER_OPTION) {
+        linkCustomerForm.customer_id = '';
+        showCreateCustomerModal.value = true;
+    }
+};
 
 const linkableCustomers = computed(() => {
     return props.customers.filter((c) => c.id !== props.ticket.customer?.id);
@@ -306,7 +317,8 @@ const statusTone = (status) => ({
                     <p v-else class="text-sm text-slate-500">No customer linked yet.</p>
 
                     <form v-if="canLinkCustomer" @submit.prevent="linkCustomer" class="mt-3 flex gap-2">
-                        <select v-model="linkCustomerForm.customer_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <select v-model="linkCustomerForm.customer_id" @change="handleCustomerSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option :value="CREATE_CUSTOMER_OPTION">+ Create Customer</option>
                             <option value="" disabled>Select a customer</option>
                             <option v-for="customer in linkableCustomers" :key="customer.id" :value="customer.id">{{ customer.name }}</option>
                         </select>
@@ -325,6 +337,14 @@ const statusTone = (status) => ({
             :applications="applications"
             :priorities="priorities"
             @close="showEditModal = false"
+        />
+
+        <CustomerFormModal
+            :show="showCreateCustomerModal"
+            :customer="null"
+            :priorities="priorities"
+            :applications="applications"
+            @close="showCreateCustomerModal = false"
         />
     </AuthenticatedLayout>
 </template>
