@@ -150,9 +150,22 @@ class CustomerController extends Controller
             return;
         }
 
-        $exists = CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($ticket->requester_email)])->exists();
+        $contacts = CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($ticket->requester_email)])->get();
 
-        if (! $exists) {
+        $newContact = $contacts->firstWhere('customer_id', $customer->id);
+        $oldContact = $contacts->first(fn (CustomerContact $c) => $c->customer_id !== $customer->id);
+
+        if ($oldContact) {
+            // Requester is already linked elsewhere: move that contact (and, via the
+            // CustomerContact model's updated hook, all of their tickets) here instead
+            // of leaving a stale duplicate behind.
+            $newContact?->delete();
+            $oldContact->update(['customer_id' => $customer->id]);
+
+            return;
+        }
+
+        if (! $newContact) {
             $customer->contacts()->create([
                 'name' => $ticket->requester_name,
                 'email' => $ticket->requester_email,
