@@ -33,7 +33,9 @@ class CustomerController extends Controller
         $contacts = $this->validatedContacts($request, $validated['type']);
         $slaOverrides = $this->validatedSlaOverrides($request);
         $applicationIds = $this->validatedApplicationIds($request);
-        $ticketId = $request->validate(['ticket_id' => ['nullable', 'exists:tickets,id']])['ticket_id'] ?? null;
+        $ticketId = $request->user()->can('tickets.link-customer')
+            ? $request->validate(['ticket_id' => ['nullable', 'exists:tickets,id']])['ticket_id'] ?? null
+            : null;
 
         DB::transaction(function () use ($validated, $contacts, $slaOverrides, $applicationIds, $ticketId) {
             $customer = Customer::create($validated);
@@ -42,7 +44,9 @@ class CustomerController extends Controller
             $customer->applications()->sync($applicationIds);
 
             if ($ticketId) {
-                $this->addRequesterAsContact($customer, Ticket::find($ticketId));
+                $ticket = Ticket::find($ticketId);
+                $this->addRequesterAsContact($customer, $ticket);
+                $ticket?->update(['customer_id' => $customer->id]);
             }
         });
 
