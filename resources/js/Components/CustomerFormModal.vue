@@ -10,11 +10,20 @@ const props = defineProps({
     priorities: { type: Array, default: () => [] },
     applications: { type: Array, default: () => [] },
     ticketId: { type: [Number, String], default: null },
+    requesterName: { type: String, default: '' },
+    requesterEmail: { type: String, default: '' },
 });
 
 const emit = defineEmits(['close']);
 
-const emptyContact = () => ({ name: '', email: '', phone: '', role: '', is_default: true, can_view_all_tickets: false });
+const emptyContact = () => ({
+    name: props.requesterName || '',
+    email: props.requesterEmail || '',
+    phone: '',
+    role: '',
+    is_default: true,
+    can_view_all_tickets: false,
+});
 
 const emptyForm = {
     type: 'company',
