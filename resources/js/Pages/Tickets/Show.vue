@@ -344,6 +344,7 @@ const statusTone = (status) => ({
             :customer="null"
             :priorities="priorities"
             :applications="applications"
+            :ticket-id="ticket.id"
             @close="showCreateCustomerModal = false"
         />
     </AuthenticatedLayout>

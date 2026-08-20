@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\Customer;
+use App\Models\CustomerContact;
 use App\Models\Priority;
+use App\Models\Ticket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,12 +33,17 @@ class CustomerController extends Controller
         $contacts = $this->validatedContacts($request, $validated['type']);
         $slaOverrides = $this->validatedSlaOverrides($request);
         $applicationIds = $this->validatedApplicationIds($request);
+        $ticketId = $request->validate(['ticket_id' => ['nullable', 'exists:tickets,id']])['ticket_id'] ?? null;
 
-        DB::transaction(function () use ($validated, $contacts, $slaOverrides, $applicationIds) {
+        DB::transaction(function () use ($validated, $contacts, $slaOverrides, $applicationIds, $ticketId) {
             $customer = Customer::create($validated);
             $this->syncContacts($customer, $contacts);
             $this->syncSlaOverrides($customer, $slaOverrides);
             $customer->applications()->sync($applicationIds);
+
+            if ($ticketId) {
+                $this->addRequesterAsContact($customer, Ticket::find($ticketId));
+            }
         });
 
         return back()->with('success', 'Customer created.');
@@ -130,6 +137,27 @@ class CustomerController extends Controller
 
         foreach ($contacts as $contact) {
             $customer->contacts()->create($contact);
+        }
+    }
+
+    private function addRequesterAsContact(Customer $customer, ?Ticket $ticket): void
+    {
+        if (! $ticket || ! $ticket->requester_email) {
+            return;
+        }
+
+        if ($ticket->user && $ticket->user->isStaff()) {
+            return;
+        }
+
+        $exists = CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($ticket->requester_email)])->exists();
+
+        if (! $exists) {
+            $customer->contacts()->create([
+                'name' => $ticket->requester_name,
+                'email' => $ticket->requester_email,
+                'user_id' => $ticket->user_id,
+            ]);
         }
     }
 

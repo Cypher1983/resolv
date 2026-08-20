@@ -9,6 +9,7 @@ const props = defineProps({
     customer: { type: Object, default: null },
     priorities: { type: Array, default: () => [] },
     applications: { type: Array, default: () => [] },
+    ticketId: { type: [Number, String], default: null },
 });
 
 const emit = defineEmits(['close']);
@@ -152,6 +153,7 @@ const submit = () => {
             ...row,
             time_to_resolve: row.time_to_resolve === '' ? null : row.time_to_resolve,
         })),
+        ...(props.customer ? {} : { ticket_id: props.ticketId }),
     }));
 
     if (props.customer) {
