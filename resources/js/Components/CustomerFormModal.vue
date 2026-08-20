@@ -12,6 +12,7 @@ const props = defineProps({
     ticketId: { type: [Number, String], default: null },
     requesterName: { type: String, default: '' },
     requesterEmail: { type: String, default: '' },
+    linkedCustomer: { type: Object, default: null },
 });
 
 const emit = defineEmits(['close']);
@@ -183,6 +184,10 @@ const submit = () => {
             <h3 class="text-lg font-semibold text-slate-800">
                 {{ customer ? 'Edit Customer' : 'Add Customer' }}
             </h3>
+
+            <p v-if="!customer && linkedCustomer" class="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                {{ requesterName || 'This requester' }} is already linked to customer <strong>{{ linkedCustomer.name }}</strong>. Creating a new customer will not merge these records.
+            </p>
 
             <div class="mt-4 flex gap-4 border-b border-slate-200">
                 <button

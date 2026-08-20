@@ -15,6 +15,7 @@ const props = defineProps({
     priorities: { type: Array, required: true },
     canLinkCustomer: { type: Boolean, default: false },
     customers: { type: Array, default: () => [] },
+    requesterLinkedCustomer: { type: Object, default: null },
 });
 
 const page = usePage();
@@ -347,6 +348,7 @@ const statusTone = (status) => ({
             :ticket-id="ticket.id"
             :requester-name="ticket.requester_name"
             :requester-email="ticket.requester_email"
+            :linked-customer="requesterLinkedCustomer"
             @close="showCreateCustomerModal = false"
         />
     </AuthenticatedLayout>

@@ -233,6 +233,12 @@ class TicketController extends Controller
 
         $canLinkCustomer = $user->can('tickets.link-customer');
 
+        $requesterContact = $canLinkCustomer && $ticket->requester_email
+            ? CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($ticket->requester_email)])
+                ->with('customer:id,name')
+                ->first()
+            : null;
+
         return Inertia::render('Tickets/Show', [
             'ticket'     => $ticket,
             'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
@@ -247,6 +253,7 @@ class TicketController extends Controller
             'priorities' => $this->priorities(),
             'canLinkCustomer' => $canLinkCustomer,
             'customers'  => $canLinkCustomer ? Customer::orderBy('name')->get(['id', 'name', 'type']) : [],
+            'requesterLinkedCustomer' => $requesterContact?->customer,
         ]);
     }
 
