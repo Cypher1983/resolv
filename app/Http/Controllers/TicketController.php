@@ -80,8 +80,37 @@ class TicketController extends Controller
 
         $tickets = $query->latest()->paginate(20)->withQueryString();
 
-        // Status counts for tabs
+        // Status counts for tabs, scoped to the currently active non-status filters
         $countBase = Ticket::forUser($user);
+
+        if ($request->filled('priority')) {
+            $countBase->where('priority', $request->priority);
+        }
+
+        if ($request->filled('category_id')) {
+            $countBase->where('category_id', $request->category_id);
+        }
+
+        if ($request->filled('application_id')) {
+            $countBase->where('application_id', $request->application_id);
+        }
+
+        if ($request->filled('assigned_to') && $user->isStaff()) {
+            $countBase->where('assigned_to', $request->assigned_to);
+        }
+
+        if ($request->filled('customer_id') && $user->isStaff()) {
+            $countBase->where('customer_id', $request->customer_id);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $countBase->where(function ($q) use ($search) {
+                $q->where('subject', 'like', "%{$search}%")
+                    ->orWhere('reference_id', 'like', "%{$search}%");
+            });
+        }
+
         $counts = [
             'all'      => (clone $countBase)->count(),
             'open'     => (clone $countBase)->where('status', 'open')->count(),
