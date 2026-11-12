@@ -1,7 +1,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 const props = defineProps({
     hours: { type: Array, required: true },
@@ -38,6 +39,45 @@ const setAllDay = (day) => {
 const hoursError = (index) => hoursForm.errors[`hours.${index}.opens_at`] || hoursForm.errors[`hours.${index}.closes_at`];
 
 const saveHours = () => hoursForm.put(route('admin.sla-settings.update'), { preserveScroll: true });
+
+const dateOnly = (value) => String(value ?? '').slice(0, 10);
+
+const formatHoliday = (holiday) => {
+    const date = new Date(`${dateOnly(holiday.date)}T00:00:00`);
+
+    return holiday.repeats_annually
+        ? date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+        : date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+const newHoliday = useForm({ date: '', name: '', repeats_annually: false });
+
+const addHoliday = () => newHoliday.post(route('admin.holidays.store'), {
+    preserveScroll: true,
+    onSuccess: () => newHoliday.reset(),
+});
+
+const editingId = ref(null);
+const editHoliday = useForm({ date: '', name: '', repeats_annually: false });
+
+const startEdit = (holiday) => {
+    editingId.value = holiday.id;
+    editHoliday.clearErrors();
+    editHoliday.date = dateOnly(holiday.date);
+    editHoliday.name = holiday.name;
+    editHoliday.repeats_annually = holiday.repeats_annually;
+};
+
+const saveEdit = () => editHoliday.patch(route('admin.holidays.update', editingId.value), {
+    preserveScroll: true,
+    onSuccess: () => (editingId.value = null),
+});
+
+const removeHoliday = (holiday) => {
+    if (confirm(`Remove ${holiday.name}?`)) {
+        router.delete(route('admin.holidays.destroy', holiday.id), { preserveScroll: true });
+    }
+};
 </script>
 
 <template>
@@ -105,6 +145,83 @@ const saveHours = () => hoursForm.put(route('admin.sla-settings.update'), { pres
                         </button>
                     </div>
                 </form>
+            </section>
+
+            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-800">Public holidays</h3>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Holidays marked "Every year" fall on the same day each year. Holidays that move, like Easter, need a date for each year.
+                    </p>
+                </div>
+
+                <form @submit.prevent="addHoliday" class="flex flex-wrap items-start gap-2">
+                    <div>
+                        <input v-model="newHoliday.date" type="date" aria-label="Holiday date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <InputError :message="newHoliday.errors.date" />
+                    </div>
+                    <div class="min-w-48 flex-1">
+                        <input v-model="newHoliday.name" type="text" placeholder="Holiday name" aria-label="Holiday name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <InputError :message="newHoliday.errors.name" />
+                    </div>
+                    <label class="flex items-center gap-2 py-2 text-sm text-slate-700">
+                        <input v-model="newHoliday.repeats_annually" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                        Every year
+                    </label>
+                    <button :disabled="newHoliday.processing" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                        Add holiday
+                    </button>
+                </form>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead>
+                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                                <th class="px-3 py-2">Date</th>
+                                <th class="px-3 py-2">Name</th>
+                                <th class="px-3 py-2">Repeats</th>
+                                <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr v-for="holiday in holidays" :key="holiday.id" class="text-slate-700">
+                                <template v-if="editingId === holiday.id">
+                                    <td class="px-3 py-2">
+                                        <input v-model="editHoliday.date" type="date" aria-label="Holiday date" class="rounded-lg border border-slate-300 px-2 py-1 text-sm" />
+                                        <InputError :message="editHoliday.errors.date" />
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <input v-model="editHoliday.name" type="text" aria-label="Holiday name" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm" />
+                                        <InputError :message="editHoliday.errors.name" />
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <input v-model="editHoliday.repeats_annually" type="checkbox" aria-label="Every year" class="rounded border-slate-300 text-blue-600" />
+                                    </td>
+                                    <td class="w-px whitespace-nowrap px-3 py-2">
+                                        <div class="flex justify-end gap-2">
+                                            <button @click="saveEdit" :disabled="editHoliday.processing" class="rounded border border-blue-300 px-2 py-1 text-xs text-blue-700 hover:bg-blue-50">Save</button>
+                                            <button @click="editingId = null" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Cancel</button>
+                                        </div>
+                                    </td>
+                                </template>
+                                <template v-else>
+                                    <td class="whitespace-nowrap px-3 py-2">{{ formatHoliday(holiday) }}</td>
+                                    <td class="px-3 py-2 font-medium text-slate-900">{{ holiday.name }}</td>
+                                    <td class="px-3 py-2">{{ holiday.repeats_annually ? 'Every year' : 'Once' }}</td>
+                                    <td class="w-px whitespace-nowrap px-3 py-2">
+                                        <div class="flex justify-end gap-2">
+                                            <button @click="startEdit(holiday)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
+                                            <button @click="removeHoliday(holiday)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                        </div>
+                                    </td>
+                                </template>
+                            </tr>
+                            <tr v-if="!holidays.length">
+                                <td colspan="4" class="px-3 py-6 text-center text-slate-500">No holidays yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </section>
         </div>
     </AuthenticatedLayout>
