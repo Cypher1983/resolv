@@ -13,10 +13,13 @@ Artisan::command('inspire', function () {
 $businessTimezone = rescue(fn () => ReportFilters::timezone(), 'Africa/Johannesburg', false);
 
 Schedule::command('tickets:check-sla-breaches')->hourly();
-Schedule::command('tickets:send-reminders')->dailyAt('08:00');
 Schedule::command('tickets:escalate')->hourly();
 
 // Start of the working day in the business timezone.
+Schedule::command('tickets:send-reminders')
+    ->dailyAt('08:00')
+    ->timezone($businessTimezone);
+
 Schedule::command('tickets:auto-close')
     ->dailyAt('08:00')
     ->timezone($businessTimezone);
