@@ -20,6 +20,7 @@ use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketSubmitted;
 use App\Notifications\TicketUnassigned;
 use App\Services\TicketRouter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -54,6 +55,41 @@ class TicketController extends Controller
             $query->where('status', $request->status);
         }
 
+        $this->applyListFilters($query, $request, $user);
+
+        $tickets = $query->latest()->paginate(20)->withQueryString();
+
+        // Status counts for tabs, scoped to the currently active non-status filters
+        $countBase = Ticket::forUser($user);
+        $this->applyListFilters($countBase, $request, $user);
+
+        $counts = [
+            'all'      => (clone $countBase)->count(),
+            'open'     => (clone $countBase)->where('status', 'open')->count(),
+            'pending'  => (clone $countBase)->where('status', 'pending')->count(),
+            'resolved' => (clone $countBase)->where('status', 'resolved')->count(),
+            'closed'   => (clone $countBase)->where('status', 'closed')->count(),
+        ];
+
+        return Inertia::render('Tickets/Index', [
+            'tickets'    => $tickets,
+            'counts'     => $counts,
+            'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
+            'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name', 'color']),
+            'agents'     => $user->isStaff()
+                ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['agent', 'admin'])->where('guard_name', 'web'))->get(['id', 'name'])
+                : [],
+            'customers'  => $user->isStaff() ? Customer::orderBy('name')->get(['id', 'name']) : [],
+            'priorities' => $this->priorities(),
+            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'search']),
+        ]);
+    }
+
+    /**
+     * Filters shared by the ticket list and its status tab counts (everything except status).
+     */
+    private function applyListFilters(Builder $query, Request $request, User $user): void
+    {
         if ($request->filled('priority')) {
             $query->where('priority', $request->priority);
         }
@@ -81,60 +117,6 @@ class TicketController extends Controller
                     ->orWhere('reference_id', 'like', "%{$search}%");
             });
         }
-
-        $tickets = $query->latest()->paginate(20)->withQueryString();
-
-        // Status counts for tabs, scoped to the currently active non-status filters
-        $countBase = Ticket::forUser($user);
-
-        if ($request->filled('priority')) {
-            $countBase->where('priority', $request->priority);
-        }
-
-        if ($request->filled('category_id')) {
-            $countBase->where('category_id', $request->category_id);
-        }
-
-        if ($request->filled('application_id')) {
-            $countBase->where('application_id', $request->application_id);
-        }
-
-        if ($request->filled('assigned_to') && $user->isStaff()) {
-            $countBase->where('assigned_to', $request->assigned_to);
-        }
-
-        if ($request->filled('customer_id') && $user->isStaff()) {
-            $countBase->where('customer_id', $request->customer_id);
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $countBase->where(function ($q) use ($search) {
-                $q->where('subject', 'like', "%{$search}%")
-                    ->orWhere('reference_id', 'like', "%{$search}%");
-            });
-        }
-
-        $counts = [
-            'all'      => (clone $countBase)->count(),
-            'open'     => (clone $countBase)->where('status', 'open')->count(),
-            'pending'  => (clone $countBase)->where('status', 'pending')->count(),
-            'resolved' => (clone $countBase)->where('status', 'resolved')->count(),
-            'closed'   => (clone $countBase)->where('status', 'closed')->count(),
-        ];
-
-        return Inertia::render('Tickets/Index', [
-            'tickets'    => $tickets,
-            'counts'     => $counts,
-            'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
-            'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name', 'color']),
-            'agents'     => $user->isStaff()
-                ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['agent', 'admin'])->where('guard_name', 'web'))->get(['id', 'name'])
-                : [],
-            'customers'  => $user->isStaff() ? Customer::orderBy('name')->get(['id', 'name']) : [],
-            'priorities' => $this->priorities(),
-            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'search']),
-        ]);
     }
 
     public function create(Request $request): Response
