@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class PermissionSeeder extends Seeder
 {
@@ -28,6 +29,10 @@ class PermissionSeeder extends Seeder
             ->concat(self::EXTRA_PERMISSIONS);
 
         $permissions->each(fn($name) => Permission::findOrCreate($name, 'web'));
+
+        // Model events (which normally flush this cache) are muted when called from
+        // a seeder using WithoutModelEvents, so clear it before syncing to roles.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $admin = Role::findOrCreate('admin', 'web');
         $admin->syncPermissions($permissions->all());
