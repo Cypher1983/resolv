@@ -26,6 +26,7 @@ class Ticket extends Model
         'priority',
         'category_id',
         'application_id',
+        'team_id',
         'user_id',
         'customer_id',
         'guest_name',
@@ -113,6 +114,11 @@ class Ticket extends Model
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class);
+    }
+
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(Team::class);
     }
 
     public function prioritySetting(): BelongsTo
