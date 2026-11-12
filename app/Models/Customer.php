@@ -53,6 +53,22 @@ class Customer extends Model
         return $this->hasMany(CustomerPrioritySla::class);
     }
 
+    /**
+     * Who receives the monthly report: the default contact, else the customer's own email.
+     *
+     * @return array{email: string, name: string}|null
+     */
+    public function reportRecipient(): ?array
+    {
+        $contact = $this->contacts()->where('is_default', true)->whereNotNull('email')->where('email', '!=', '')->first();
+
+        if ($contact) {
+            return ['email' => $contact->email, 'name' => $contact->name ?: $this->name];
+        }
+
+        return $this->email ? ['email' => $this->email, 'name' => $this->name] : null;
+    }
+
     public function monthlyReports(): HasMany
     {
         return $this->hasMany(MonthlyReport::class);
