@@ -11,6 +11,7 @@ Artisan::command('inspire', function () {
 
 Schedule::command('tickets:check-sla-breaches')->hourly();
 Schedule::command('tickets:send-reminders')->dailyAt('08:00');
+Schedule::command('tickets:escalate')->hourly();
 
 // 07:00 in the business timezone (falls back if settings are unavailable, e.g. before migrating).
 Schedule::command('reports:send-monthly')
