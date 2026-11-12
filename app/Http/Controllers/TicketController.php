@@ -283,6 +283,7 @@ class TicketController extends Controller
             'canLinkCustomer' => $canLinkCustomer,
             'customers'  => $canLinkCustomer ? Customer::orderBy('name')->get(['id', 'name', 'type']) : [],
             'requesterLinkedCustomer' => $requesterContact?->customer,
+            'activity'   => $user->isStaff() ? $this->activityTimeline($ticket) : [],
         ]);
     }
 
@@ -457,6 +458,69 @@ class TicketController extends Controller
         $ticket->delete();
 
         return redirect()->route('tickets.index')->with('success', 'Ticket deleted.');
+    }
+
+    private function activityTimeline(Ticket $ticket): Collection
+    {
+        $activities = $ticket->activitiesAsSubject()
+            ->with(['causer' => fn($q) => $q->withTrashed()])
+            ->latest()
+            ->latest('id')
+            ->get();
+
+        $changed = fn(string $key) => $activities
+            ->flatMap(fn($a) => [$a->attribute_changes?->get('old')[$key] ?? null, $a->attribute_changes?->get('attributes')[$key] ?? null])
+            ->filter()
+            ->unique();
+
+        // Resolve stored IDs/slugs to display names, including records deleted since.
+        $lookups = [
+            'assigned_to'    => User::withTrashed()->whereIn('id', $changed('assigned_to'))->pluck('name', 'id'),
+            'category_id'    => Category::withTrashed()->whereIn('id', $changed('category_id'))->pluck('name', 'id'),
+            'application_id' => Application::withTrashed()->whereIn('id', $changed('application_id'))->pluck('name', 'id'),
+            'customer_id'    => Customer::withTrashed()->whereIn('id', $changed('customer_id'))->pluck('name', 'id'),
+            'priority'       => Priority::withTrashed()->whereIn('slug', $changed('priority'))->pluck('name', 'slug'),
+        ];
+
+        $labels = [
+            'subject'        => 'Subject',
+            'status'         => 'Status',
+            'priority'       => 'Priority',
+            'category_id'    => 'Category',
+            'application_id' => 'System/Application',
+            'assigned_to'    => 'Assignee',
+            'customer_id'    => 'Customer',
+        ];
+
+        $display = fn(string $field, $value) => $value === null
+            ? null
+            : (isset($lookups[$field]) ? ($lookups[$field][$value] ?? "#{$value}") : ($field === 'status' ? ucfirst($value) : $value));
+
+        return $activities->map(function ($activity) use ($labels, $display) {
+            $changes = [];
+
+            if ($activity->event === 'updated') {
+                $old = $activity->attribute_changes?->get('old') ?? [];
+
+                foreach ($activity->attribute_changes?->get('attributes') ?? [] as $field => $new) {
+                    $changes[] = [
+                        'field' => $labels[$field] ?? $field,
+                        'old'   => $display($field, $old[$field] ?? null),
+                        'new'   => $display($field, $new),
+                    ];
+                }
+            }
+
+            return [
+                'id'         => $activity->id,
+                'event'      => $activity->event,
+                'causer'     => $activity->causer?->name,
+                'changes'    => $changes,
+                'added'      => $activity->getProperty('added', []),
+                'removed'    => $activity->getProperty('removed', []),
+                'created_at' => $activity->created_at,
+            ];
+        });
     }
 
     private function priorities()
