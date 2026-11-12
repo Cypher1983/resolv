@@ -8,6 +8,7 @@ const props = defineProps({
     show: { type: Boolean, default: false },
     user: { type: Object, default: null },
     teams: { type: Array, required: true },
+    applications: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['close']);
@@ -17,6 +18,7 @@ const emptyForm = {
     email: '',
     role: 'customer',
     team_ids: [],
+    application_ids: [],
     password: '',
 };
 
@@ -34,6 +36,7 @@ const fillFrom = (user) => {
         email: user.email,
         role: user.role,
         team_ids: (user.teams ?? []).map((team) => team.id),
+        application_ids: (user.supported_applications ?? []).map((app) => app.id),
         password: '',
     });
     form.reset();
@@ -107,6 +110,19 @@ const submit = () => {
                     <p v-if="!teams.length" class="text-sm text-slate-500">No teams yet.</p>
                 </div>
                 <InputError :message="form.errors.team_ids" />
+            </div>
+
+            <div v-if="form.role !== 'customer'">
+                <label class="mb-1 block text-sm font-medium text-slate-700">Supported applications</label>
+                <p class="mb-2 text-xs text-slate-500">New tickets for these systems are routed to this user ahead of other team members.</p>
+                <div class="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-300 p-2">
+                    <label v-for="app in applications" :key="app.id" class="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="checkbox" :value="app.id" v-model="form.application_ids" class="rounded border-slate-300 text-blue-600" />
+                        {{ app.name }}
+                    </label>
+                    <p v-if="!applications.length" class="text-sm text-slate-500">No active applications yet.</p>
+                </div>
+                <InputError :message="form.errors.application_ids" />
             </div>
 
             <div>

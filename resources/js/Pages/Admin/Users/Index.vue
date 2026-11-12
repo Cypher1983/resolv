@@ -7,6 +7,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 const props = defineProps({
     users: { type: Object, required: true },
     teams: { type: Array, required: true },
+    applications: { type: Array, default: () => [] },
     filters: { type: Object, required: true },
 });
 
@@ -128,6 +129,6 @@ const deleteUser = (id) => {
             </section>
         </div>
 
-        <UserFormModal :show="showModal" :user="editingUser" :teams="teams" @close="closeModal" />
+        <UserFormModal :show="showModal" :user="editingUser" :teams="teams" :applications="applications" @close="closeModal" />
     </AuthenticatedLayout>
 </template>
