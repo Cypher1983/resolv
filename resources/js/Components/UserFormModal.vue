@@ -16,7 +16,7 @@ const emptyForm = {
     name: '',
     email: '',
     role: 'customer',
-    team_id: null,
+    team_ids: [],
     password: '',
 };
 
@@ -33,7 +33,7 @@ const fillFrom = (user) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        team_id: user.team_id ?? null,
+        team_ids: (user.teams ?? []).map((team) => team.id),
         password: '',
     });
     form.reset();
@@ -98,12 +98,15 @@ const submit = () => {
             </div>
 
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Team</label>
-                <select v-model="form.team_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    <option :value="null">No team</option>
-                    <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
-                </select>
-                <InputError :message="form.errors.team_id" />
+                <label class="mb-1 block text-sm font-medium text-slate-700">Teams</label>
+                <div class="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-300 p-2">
+                    <label v-for="team in teams" :key="team.id" class="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="checkbox" :value="team.id" v-model="form.team_ids" class="rounded border-slate-300 text-blue-600" />
+                        {{ team.name }}
+                    </label>
+                    <p v-if="!teams.length" class="text-sm text-slate-500">No teams yet.</p>
+                </div>
+                <InputError :message="form.errors.team_ids" />
             </div>
 
             <div>

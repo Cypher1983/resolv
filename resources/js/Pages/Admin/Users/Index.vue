@@ -81,7 +81,7 @@ const deleteUser = (id) => {
                                 <th class="px-3 py-2">Name</th>
                                 <th class="px-3 py-2">Email</th>
                                 <th class="px-3 py-2">Role</th>
-                                <th class="px-3 py-2">Team</th>
+                                <th class="px-3 py-2">Teams</th>
                                 <th class="px-3 py-2">Customer Tickets</th>
                                 <th class="px-3 py-2">Assigned Tickets</th>
                                 <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
@@ -93,10 +93,12 @@ const deleteUser = (id) => {
                                 <td class="px-3 py-2">{{ u.email }}</td>
                                 <td class="px-3 py-2"><span class="rounded bg-slate-100 px-2 py-1 text-xs capitalize">{{ u.role }}</span></td>
                                 <td class="px-3 py-2">
-                                    <span v-if="u.team" class="inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-xs text-slate-700">
-                                        <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: u.team.color }"></span>
-                                        {{ u.team.name }}
-                                    </span>
+                                    <div v-if="u.teams?.length" class="flex flex-wrap gap-1">
+                                        <span v-for="team in u.teams" :key="team.id" class="inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-xs text-slate-700">
+                                            <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: team.color }"></span>
+                                            {{ team.name }}
+                                        </span>
+                                    </div>
                                     <span v-else class="text-slate-400">—</span>
                                 </td>
                                 <td class="px-3 py-2">{{ u.customer_tickets_count }}</td>
