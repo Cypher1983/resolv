@@ -6,6 +6,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketAgentReminder;
 use App\Notifications\TicketCustomerReminder;
+use App\Services\ReminderSettings;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,11 +20,12 @@ class SendTicketReminders extends Command
 {
     public function handle(): void
     {
-        $agentDays = (int) config('tickets.reminders.agent_after_days');
-        $customerDays = (int) config('tickets.reminders.customer_after_days');
+        $agentDays = ReminderSettings::get('agent_reminder_days');
+        $customerDays = ReminderSettings::get('customer_reminder_days');
 
-        $agentReminders = $this->sendAgentReminders($agentDays);
-        $customerReminders = $this->sendCustomerReminders($customerDays);
+        // A threshold of 0 turns that reminder off.
+        $agentReminders = $agentDays ? $this->sendAgentReminders($agentDays) : 0;
+        $customerReminders = $customerDays ? $this->sendCustomerReminders($customerDays) : 0;
 
         $this->info("Sent {$agentReminders} agent reminder(s), {$customerReminders} customer reminder(s).");
     }
