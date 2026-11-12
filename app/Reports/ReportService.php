@@ -2,8 +2,13 @@
 
 namespace App\Reports;
 
+use App\Models\Customer;
+use App\Models\Priority;
+use App\Models\Team;
 use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 /**
@@ -151,6 +156,64 @@ class ReportService
                     'csat_responses' => (int) ($row->csat_responses ?? 0),
                 ]];
             });
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function byPriority(): array
+    {
+        $priorities = Priority::withTrashed()->orderBy('position')->get(['slug', 'name', 'color']);
+        $rows = $this->groupedBy('priority');
+
+        // Keep the configured priority order rather than sorting by volume.
+        return $priorities
+            ->filter(fn (Priority $priority) => $rows->has($priority->slug))
+            ->map(fn (Priority $priority) => ['name' => $priority->name, 'color' => $priority->color] + $rows[$priority->slug])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function byCustomer(): array
+    {
+        return $this->named('customer_id', Customer::class, 'No customer');
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function byTeam(): array
+    {
+        return $this->named('team_id', Team::class, 'No team');
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function byAgent(): array
+    {
+        return $this->named('assigned_to', User::class, 'Unassigned');
+    }
+
+    /**
+     * Grouped figures labelled with model names (including soft-deleted ones), busiest first.
+     *
+     * @param  class-string<Model>  $model
+     * @return array<int, array<string, mixed>>
+     */
+    private function named(string $column, string $model, string $emptyLabel): array
+    {
+        $rows = $this->groupedBy($column);
+        $names = $model::withTrashed()->whereKey($rows->keys()->filter()->all())->pluck('name', 'id');
+
+        return $rows
+            ->map(fn (array $row, string $key) => ['name' => $key === '' ? $emptyLabel : ($names[$key] ?? "#{$key}")] + $row)
+            ->sortBy([['resolved', 'desc'], ['open', 'desc'], ['name', 'asc']])
+            ->values()
+            ->all();
     }
 
     /**
