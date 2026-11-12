@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\CustomerContact;
 use App\Models\Priority;
 use App\Models\Tag;
+use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\User;
@@ -478,6 +479,7 @@ class TicketController extends Controller
             'assigned_to'    => User::withTrashed()->whereIn('id', $changed('assigned_to'))->pluck('name', 'id'),
             'category_id'    => Category::withTrashed()->whereIn('id', $changed('category_id'))->pluck('name', 'id'),
             'application_id' => Application::withTrashed()->whereIn('id', $changed('application_id'))->pluck('name', 'id'),
+            'team_id'        => Team::withTrashed()->whereIn('id', $changed('team_id'))->pluck('name', 'id'),
             'customer_id'    => Customer::withTrashed()->whereIn('id', $changed('customer_id'))->pluck('name', 'id'),
             'priority'       => Priority::withTrashed()->whereIn('slug', $changed('priority'))->pluck('name', 'slug'),
         ];
@@ -488,6 +490,7 @@ class TicketController extends Controller
             'priority'       => 'Priority',
             'category_id'    => 'Category',
             'application_id' => 'System/Application',
+            'team_id'        => 'Team',
             'assigned_to'    => 'Assignee',
             'customer_id'    => 'Customer',
         ];

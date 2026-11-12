@@ -66,7 +66,7 @@ class Ticket extends Model
         // Only user-facing fields; system timestamps, guest details and CSAT data stay out of the log.
         return LogOptions::defaults()
             ->useLogName('ticket')
-            ->logOnly(['subject', 'status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id'])
+            ->logOnly(['subject', 'status', 'priority', 'category_id', 'application_id', 'team_id', 'assigned_to', 'customer_id'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
