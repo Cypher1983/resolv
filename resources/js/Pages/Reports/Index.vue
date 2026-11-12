@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import GroupedBarChart from '@/Components/Charts/GroupedBarChart.vue';
 import PercentLineChart from '@/Components/Charts/PercentLineChart.vue';
+import ReportBreakdownTable from '@/Components/ReportBreakdownTable.vue';
 import { Head, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 
@@ -66,6 +67,11 @@ const complianceRows = computed(() => props.trend.map((bucket) => ({
 })));
 
 const showTrendTable = ref(false);
+
+const exportHref = (section) => route('reports.export', { section, ...activeFilters() });
+
+// Drill down into the ticket list; "no customer/team/agent" rows have no filter to link to.
+const ticketsLink = (param) => (row) => (row.key === null ? null : route('tickets.index', { [param]: row.key }));
 
 const hours = (minutes) => (minutes === null || minutes === undefined ? '—' : `${(minutes / 60).toFixed(1)} h`);
 const percent = (value) => (value === null || value === undefined ? '—' : `${value}%`);
@@ -193,6 +199,15 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
                     </table>
                 </div>
             </section>
+
+            <ReportBreakdownTable title="SLA by priority" :rows="byPriority" :export-href="exportHref('priorities')" :link-for="ticketsLink('priority')" />
+
+            <ReportBreakdownTable title="By customer" :rows="byCustomer" :export-href="exportHref('customers')" :link-for="ticketsLink('customer_id')" />
+
+            <div class="grid gap-5 2xl:grid-cols-2">
+                <ReportBreakdownTable title="By team" :rows="byTeam" :export-href="exportHref('teams')" :link-for="ticketsLink('team_id')" />
+                <ReportBreakdownTable title="By agent" :rows="byAgent" :export-href="exportHref('agents')" :link-for="ticketsLink('assigned_to')" />
+            </div>
         </div>
     </AuthenticatedLayout>
 </template>
