@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\PriorityController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SlaSettingsController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
@@ -109,6 +110,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->middlewareFor('store', 'permission:applications.create')
             ->middlewareFor('update', 'permission:applications.update')
             ->middlewareFor('destroy', 'permission:applications.delete');
+
+        Route::get('sla-settings', [SlaSettingsController::class, 'index'])->name('sla-settings.index')->middleware('permission:sla-settings.view');
+        Route::put('sla-settings', [SlaSettingsController::class, 'update'])->name('sla-settings.update')->middleware('permission:sla-settings.update');
 
         Route::get('roles', [RoleController::class, 'index'])->name('roles.index')->middleware('permission:roles.view');
         Route::patch('roles/{role}', [RoleController::class, 'update'])->name('roles.update')->middleware('permission:roles.update');
