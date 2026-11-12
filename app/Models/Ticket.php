@@ -11,10 +11,12 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Ticket extends Model
 {
-    use SoftDeletes;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'reference_id',
@@ -57,6 +59,16 @@ class Ticket extends Model
         'customer_reminder_sent_at' => 'datetime',
         'csat_submitted_at' => 'datetime',
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        // Only user-facing fields; system timestamps, guest details and CSAT data stay out of the log.
+        return LogOptions::defaults()
+            ->useLogName('ticket')
+            ->logOnly(['subject', 'status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
 
     protected static function booted(): void
     {
