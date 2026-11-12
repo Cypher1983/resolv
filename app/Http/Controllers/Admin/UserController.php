@@ -53,6 +53,7 @@ class UserController extends Controller
             'role' => ['required', 'in:admin,agent,customer'],
             'team_ids' => ['array'],
             'team_ids.*' => ['integer', 'exists:teams,id'],
+            'is_available' => ['boolean'],
             'application_ids' => ['array'],
             'application_ids.*' => ['integer', 'exists:applications,id'],
             'password' => ['required', Rules\Password::defaults()],
@@ -62,6 +63,7 @@ class UserController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'role' => $validated['role'],
+            'is_available' => $validated['is_available'] ?? true,
             'password' => Hash::make($validated['password']),
         ]);
 
@@ -82,6 +84,7 @@ class UserController extends Controller
             'role' => ['sometimes', 'in:admin,agent,customer'],
             'team_ids' => ['sometimes', 'array'],
             'team_ids.*' => ['integer', 'exists:teams,id'],
+            'is_available' => ['sometimes', 'boolean'],
             'application_ids' => ['sometimes', 'array'],
             'application_ids.*' => ['integer', 'exists:applications,id'],
             'password' => ['sometimes', 'nullable', Rules\Password::defaults()],
