@@ -91,9 +91,13 @@ class CustomerController extends Controller
             'vat_number' => ['nullable', 'string', 'max:255'],
             'id_number' => ['nullable', 'string', 'max:255'],
             'is_active' => ['nullable', 'boolean'],
+            'monthly_report_enabled' => ['nullable', 'boolean'],
+            'monthly_report_day' => ['nullable', 'integer', 'between:1,28'],
         ]);
 
         $validated['is_active'] = $request->boolean('is_active', true);
+        $validated['monthly_report_enabled'] = $request->boolean('monthly_report_enabled', true);
+        $validated['monthly_report_day'] = $validated['monthly_report_day'] ?? 1;
 
         if ($validated['type'] === 'individual') {
             $validated['contact_person'] = null;
