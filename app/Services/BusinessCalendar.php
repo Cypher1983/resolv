@@ -92,6 +92,46 @@ class BusinessCalendar
         return [[$this->at($date, $opens), $this->at($date, $closes)]];
     }
 
+    /**
+     * The moment that is $minutes of business time after $from, in the app timezone.
+     */
+    public function addBusinessMinutes(CarbonInterface $from, int $minutes): CarbonImmutable
+    {
+        $remaining = max(0, $minutes) * 60;
+        $cursor = $this->local($from);
+
+        if ($remaining === 0) {
+            return $this->toAppTimezone($cursor);
+        }
+
+        if (! $this->hasBusinessHours()) {
+            return $this->toAppTimezone($cursor->addSeconds($remaining));
+        }
+
+        // Ten years of days is far beyond any SLA; it only guards against a calendar with no usable time.
+        for ($day = 0; $day < 3660; $day++) {
+            foreach ($this->windowsOn($cursor) as [$start, $end]) {
+                $start = $start->greaterThan($cursor) ? $start : $cursor;
+
+                if ($start->greaterThanOrEqualTo($end)) {
+                    continue;
+                }
+
+                $available = $end->getTimestamp() - $start->getTimestamp();
+
+                if ($remaining <= $available) {
+                    return $this->toAppTimezone($start->addSeconds($remaining));
+                }
+
+                $remaining -= $available;
+            }
+
+            $cursor = $cursor->addDay()->startOfDay();
+        }
+
+        throw new \RuntimeException('No business time available within ten years; check business hours and holidays.');
+    }
+
     private function local(CarbonInterface $moment): CarbonImmutable
     {
         return CarbonImmutable::instance($moment)->setTimezone($this->timezone);
