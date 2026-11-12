@@ -82,8 +82,9 @@ class TicketController extends Controller
                 : [],
             'customers'  => $user->isStaff() ? Customer::orderBy('name')->get(['id', 'name']) : [],
             'teams'      => $user->isStaff() ? Team::orderBy('name')->get(['id', 'name', 'color']) : [],
+            'queueCounts' => $user->isStaff() ? $this->queueCounts($user) : [],
             'priorities' => $this->priorities(),
-            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'team_id', 'search']),
+            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'team_id', 'queue', 'search']),
         ]);
     }
 
@@ -116,6 +117,10 @@ class TicketController extends Controller
             $query->where('team_id', $request->team_id);
         }
 
+        if ($user->isStaff()) {
+            $this->applyQueue($query, $request->string('queue')->value(), $user);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -123,6 +128,34 @@ class TicketController extends Controller
                     ->orWhere('reference_id', 'like', "%{$search}%");
             });
         }
+    }
+
+    /**
+     * Staff work queues: tickets assigned to me, owned by any of my teams, or not yet assigned.
+     */
+    private function applyQueue(Builder $query, ?string $queue, User $user): void
+    {
+        match ($queue) {
+            'mine'       => $query->where('assigned_to', $user->id),
+            'team'       => $query->whereIn('team_id', $user->teams()->pluck('teams.id')),
+            'unassigned' => $query->whereNull('assigned_to'),
+            default      => null,
+        };
+    }
+
+    /**
+     * Active (open/pending) ticket totals per staff queue, for the queue tab badges.
+     */
+    private function queueCounts(User $user): array
+    {
+        return collect(['mine', 'team', 'unassigned'])
+            ->mapWithKeys(function (string $queue) use ($user) {
+                $query = Ticket::whereIn('status', ['open', 'pending']);
+                $this->applyQueue($query, $queue, $user);
+
+                return [$queue => $query->count()];
+            })
+            ->all();
     }
 
     public function create(Request $request): Response
