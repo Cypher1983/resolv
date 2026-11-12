@@ -132,6 +132,38 @@ class BusinessCalendar
         throw new \RuntimeException('No business time available within ten years; check business hours and holidays.');
     }
 
+    /**
+     * Whole minutes of business time between two moments (0 when $to is not after $from).
+     */
+    public function businessMinutesBetween(CarbonInterface $from, CarbonInterface $to): int
+    {
+        $start = $this->local($from);
+        $end = $this->local($to);
+
+        if ($end->lessThanOrEqualTo($start)) {
+            return 0;
+        }
+
+        if (! $this->hasBusinessHours()) {
+            return intdiv($end->getTimestamp() - $start->getTimestamp(), 60);
+        }
+
+        $seconds = 0;
+
+        for ($cursor = $start; $cursor->lessThan($end); $cursor = $cursor->addDay()->startOfDay()) {
+            foreach ($this->windowsOn($cursor) as [$windowStart, $windowEnd]) {
+                $overlapStart = $windowStart->greaterThan($start) ? $windowStart : $start;
+                $overlapEnd = $windowEnd->lessThan($end) ? $windowEnd : $end;
+
+                if ($overlapEnd->greaterThan($overlapStart)) {
+                    $seconds += $overlapEnd->getTimestamp() - $overlapStart->getTimestamp();
+                }
+            }
+        }
+
+        return intdiv($seconds, 60);
+    }
+
     private function local(CarbonInterface $moment): CarbonImmutable
     {
         return CarbonImmutable::instance($moment)->setTimezone($this->timezone);
