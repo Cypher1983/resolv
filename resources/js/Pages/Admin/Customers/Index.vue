@@ -1,10 +1,11 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import CustomerFormModal from '@/Components/CustomerFormModal.vue';
+import MonthlyReportModal from '@/Components/MonthlyReportModal.vue';
 import { Head, router } from '@inertiajs/vue3';
 
-defineProps({
+const props = defineProps({
     customers: { type: Array, required: true },
     priorities: { type: Array, default: () => [] },
     applications: { type: Array, default: () => [] },
@@ -26,6 +27,13 @@ const openEdit = (customer) => {
 const closeModal = () => {
     showModal.value = false;
 };
+
+// Track by id so the modal shows fresh history after a send reloads the page props.
+const reportingId = ref(null);
+const reportingCustomer = computed(() => props.customers.find((c) => c.id === reportingId.value) ?? null);
+
+const lastReport = (customer) => customer.monthly_reports?.[0] ?? null;
+const shortDate = (value) => new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 const deleteCustomer = (id) => {
     if (confirm('Delete this customer?')) {
@@ -59,6 +67,7 @@ const deleteCustomer = (id) => {
                                 <th class="px-3 py-2">Contact</th>
                                 <th class="px-3 py-2">Details</th>
                                 <th class="px-3 py-2">Systems</th>
+                                <th class="px-3 py-2">Monthly report</th>
                                 <th class="px-3 py-2">Status</th>
                                 <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
                             </tr>
@@ -81,6 +90,13 @@ const deleteCustomer = (id) => {
                                 <td class="px-3 py-2 text-xs text-slate-500">
                                     {{ customer.applications?.length ? customer.applications.map((a) => a.name).join(', ') : 'None' }}
                                 </td>
+                                <td class="px-3 py-2 text-xs">
+                                    <p :class="customer.monthly_report_enabled ? 'text-slate-700' : 'text-slate-400'">
+                                        {{ customer.monthly_report_enabled ? `Day ${customer.monthly_report_day}` : 'Off' }}
+                                    </p>
+                                    <p v-if="lastReport(customer)?.sent_at" class="text-slate-500">Last sent {{ shortDate(lastReport(customer).sent_at) }}</p>
+                                    <p v-else-if="lastReport(customer)?.failed_at" class="text-rose-700">Last send failed</p>
+                                </td>
                                 <td class="px-3 py-2">
                                     <span class="rounded px-2 py-1 text-xs" :class="customer.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
                                         {{ customer.is_active ? 'Active' : 'Inactive' }}
@@ -88,6 +104,7 @@ const deleteCustomer = (id) => {
                                 </td>
                                 <td class="w-px whitespace-nowrap px-3 py-2">
                                     <div class="flex justify-end gap-2">
+                                        <button @click="reportingId = customer.id" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Report</button>
                                         <button @click="openEdit(customer)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
                                         <button @click="deleteCustomer(customer.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
                                     </div>
@@ -100,5 +117,6 @@ const deleteCustomer = (id) => {
         </div>
 
         <CustomerFormModal :show="showModal" :customer="editingCustomer" :priorities="priorities" :applications="applications" @close="closeModal" />
+        <MonthlyReportModal :show="reportingId !== null" :customer="reportingCustomer" @close="reportingId = null" />
     </AuthenticatedLayout>
 </template>
