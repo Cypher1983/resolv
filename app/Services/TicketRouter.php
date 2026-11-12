@@ -10,6 +10,32 @@ use Illuminate\Support\Collection;
 class TicketRouter
 {
     /**
+     * Set the ticket's owning team and, when auto-assignment is enabled, its
+     * assignee. Returns the assigned user, or null when the ticket is left in
+     * its team's queue (or has no team at all).
+     */
+    public function route(Ticket $ticket): ?User
+    {
+        $team = $this->resolveTeam($ticket);
+
+        if (! $team) {
+            return null;
+        }
+
+        $agent = config('tickets.auto_assign.enabled')
+            ? $this->pickAgent($team, $ticket->application_id)
+            : null;
+
+        // Quiet update: routing is recorded as its own activity entry, not as an edit by the requester.
+        $ticket->updateQuietly(['team_id' => $team->id, 'assigned_to' => $agent?->id]);
+        $ticket->setRelation('team', $team);
+
+        $agent?->forceFill(['last_assigned_at' => now()])->save();
+
+        return $agent;
+    }
+
+    /**
      * The team responsible for a ticket: the application's team, then the
      * category's team, then the first team linked to the ticket's customer.
      */
