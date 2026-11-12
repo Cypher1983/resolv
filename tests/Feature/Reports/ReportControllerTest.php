@@ -17,6 +17,7 @@ class ReportControllerTest extends TestCase
     use RefreshDatabase, ReportTestHelpers;
 
     private Team $platform;
+
     private Team $billing;
 
     protected function setUp(): void
