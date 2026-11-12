@@ -63,7 +63,8 @@ class MonthlyCustomerReport
             'from' => $this->filters->dates()['from'],
             'to' => $this->filters->dates()['to'],
             'summary' => $this->service->summary(),
-            'by_priority' => $this->service->byPriority(),
+            // Only priorities with SLA results this month; open-ticket counts belong to the staff view.
+            'by_priority' => array_values(array_filter($this->service->byPriority(), fn (array $row) => $row['resolved'] > 0)),
             'trend' => $this->service->trend(),
             'resolved_tickets' => $this->service->finishedQuery()
                 ->orderByRaw('COALESCE(tickets.resolved_at, tickets.closed_at)')
