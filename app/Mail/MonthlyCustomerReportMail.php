@@ -16,8 +16,8 @@ class MonthlyCustomerReportMail extends Mailable
     use Queueable, SerializesModels;
 
     public function __construct(
-        public readonly MonthlyCustomerReport $report,
-        public readonly string $recipientName,
+        private readonly MonthlyCustomerReport $report,
+        private readonly string $recipientName,
     ) {}
 
     public function envelope(): Envelope
