@@ -131,6 +131,25 @@ class TicketController extends Controller
     }
 
     /**
+     * Staff who can be assigned tickets, with their current workload for the assign picker.
+     */
+    private function assignableStaff(): Collection
+    {
+        return User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'agent'])->where('guard_name', 'web'))
+            ->withCount(['assignedTickets as open_tickets_count' => fn($q) => $q->whereIn('status', config('tickets.auto_assign.open_statuses'))])
+            ->with('teams:id')
+            ->orderBy('name')
+            ->get(['id', 'name', 'is_available'])
+            ->map(fn(User $agent) => [
+                'id'                 => $agent->id,
+                'name'               => $agent->name,
+                'is_available'       => $agent->is_available,
+                'open_tickets_count' => $agent->open_tickets_count,
+                'team_ids'           => $agent->teams->pluck('id'),
+            ]);
+    }
+
+    /**
      * Staff work queues: tickets assigned to me, owned by any of my teams, or not yet assigned.
      */
     private function applyQueue(Builder $query, ?string $queue, User $user): void
@@ -299,9 +318,7 @@ class TicketController extends Controller
                 ->orWhere('id', $ticket->application_id)
                 ->orderBy('name')
                 ->get(['id', 'name', 'color']),
-            'agents'     => $user->isStaff()
-                ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'agent'])->where('guard_name', 'web'))->get(['id', 'name'])
-                : [],
+            'agents'     => $user->isStaff() ? $this->assignableStaff() : [],
             'tags'       => Tag::orderBy('name')->get(['id', 'name', 'color']),
             'priorities' => $this->priorities(),
             'canLinkCustomer' => $canLinkCustomer,
