@@ -400,6 +400,12 @@ class TicketController extends Controller
             $updates['closed_at'] = now();
         }
 
+        // Reopening clears the resolved date (as a customer reply does), so resolving again
+        // records the new date: reports and auto-close both go by it.
+        if (in_array($request->status, ['open', 'pending'], true)) {
+            $updates['resolved_at'] = null;
+        }
+
         $ticket->update($updates);
 
         if ($request->status === 'closed' && ! $wasClosed) {
