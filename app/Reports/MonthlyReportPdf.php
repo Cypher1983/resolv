@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Reports;
+
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Str;
+
+class MonthlyReportPdf
+{
+    public function __construct(private readonly MonthlyCustomerReport $report) {}
+
+    public function output(): string
+    {
+        return Pdf::loadView('reports.monthly-customer', $this->report->data())
+            ->setPaper('a4')
+            ->output();
+    }
+
+    public function filename(): string
+    {
+        return Str::slug($this->report->customer->name).'-support-report-'.$this->report->period()->format('Y-m').'.pdf';
+    }
+}
