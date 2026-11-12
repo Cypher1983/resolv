@@ -602,6 +602,9 @@ class TicketController extends Controller
                 'routing'    => $activity->event === 'routed'
                     ? $activity->properties->only(['team', 'assignee', 'reason'])
                     : null,
+                'escalation' => $activity->event === 'escalated'
+                    ? $activity->properties->only(['reason', 'recipients'])
+                    : null,
                 'created_at' => $activity->created_at,
             ];
         });

@@ -27,7 +27,14 @@ const activityTitle = (entry) => {
     if (entry.event === 'restored') return 'restored the ticket';
     if (entry.event === 'tags_updated') return 'updated tags';
     if (entry.event === 'routed') return entry.routing?.assignee ? 'auto-assigned the ticket' : 'routed the ticket to a team queue';
+    if (entry.event === 'escalated') return 'escalated the ticket';
     return 'updated the ticket';
+};
+
+const ESCALATION_REASONS = {
+    sla_breached: 'The ticket breached its SLA.',
+    reminder_ignored: 'No reply from support after the agent reminder.',
+    unassigned: 'Nobody picked the ticket up.',
 };
 
 const page = usePage();
@@ -276,7 +283,7 @@ const statusTone = (status) => ({
                     <h3 class="mb-4 text-sm font-semibold text-slate-800">Activity</h3>
                     <ol v-if="activity.length" class="space-y-3 border-l border-slate-200 pl-4">
                         <li v-for="entry in activity" :key="entry.id" class="relative">
-                            <span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-slate-400"></span>
+                            <span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full" :class="entry.event === 'escalated' ? 'bg-amber-500' : 'bg-slate-400'"></span>
                             <div class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                                 <p class="text-slate-700">
                                     <span class="font-medium text-slate-800">{{ entry.causer || 'System' }}</span>
@@ -306,6 +313,13 @@ const statusTone = (status) => ({
                                     </template>
                                 </p>
                                 <p class="text-slate-500">{{ entry.routing.reason }}</p>
+                            </div>
+                            <div v-if="entry.escalation" class="mt-1 space-y-0.5 text-xs text-slate-600">
+                                <p>{{ ESCALATION_REASONS[entry.escalation.reason] ?? 'The ticket needs attention.' }}</p>
+                                <p class="text-slate-500">
+                                    <span class="font-medium">Told:</span>
+                                    {{ entry.escalation.recipients?.length ? entry.escalation.recipients.join(', ') : 'Nobody (no team leads or admins)' }}
+                                </p>
                             </div>
                         </li>
                     </ol>
