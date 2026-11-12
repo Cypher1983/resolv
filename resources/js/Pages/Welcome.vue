@@ -4,6 +4,7 @@ import InputError from '@/Components/InputError.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 const props = defineProps({
     categories: { type: Array, default: () => [] },
+    applications: { type: Array, default: () => [] },
 });
 
 const form = useForm({
@@ -12,6 +13,7 @@ const form = useForm({
     subject: '',
     description: '',
     category_id: '',
+    application_id: '',
     attachments: [],
 });
 
@@ -64,6 +66,16 @@ const submit = () => {
                     <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
                 </select>
                 <InputError :message="form.errors.category_id" class="mt-1.5" />
+            </div>
+
+            <div v-if="applications.length">
+                <label for="application_id" class="mb-1.5 block text-sm font-medium text-slate-700">System / Application <span class="font-normal text-slate-400">(optional)</span></label>
+                <select id="application_id" v-model="form.application_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Not sure / not listed</option>
+                    <option v-for="application in applications" :key="application.id" :value="application.id">{{ application.name }}</option>
+                </select>
+                <p class="mt-1 text-xs text-slate-500">Choosing the affected system gets your ticket to the right specialist faster.</p>
+                <InputError :message="form.errors.application_id" class="mt-1.5" />
             </div>
 
             <div>
