@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Application;
 use App\Models\Team;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -87,5 +88,22 @@ class TeamMembershipTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('users.data', 1)
                 ->where('users.data.0.id', $member->id));
+    }
+
+    public function test_teams_admin_lists_members_and_applications(): void
+    {
+        $admin = $this->makeUser('admin');
+        $team = Team::create(['name' => 'Platform', 'color' => '#2563EB']);
+        $away = $this->makeUser('agent');
+        $away->update(['name' => 'Away Agent', 'is_available' => false]);
+        $team->users()->attach($away);
+        Application::create(['name' => 'CRM', 'slug' => 'crm', 'is_active' => true, 'team_id' => $team->id]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.teams.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('teams.0.users.0.name', 'Away Agent')
+                ->where('teams.0.users.0.is_available', false)
+                ->where('teams.0.applications.0.name', 'CRM'));
     }
 }
