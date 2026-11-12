@@ -16,6 +16,7 @@ class ReplySlaFlowTest extends TestCase
     use RefreshDatabase;
 
     private User $agent;
+
     private User $customer;
 
     protected function setUp(): void
