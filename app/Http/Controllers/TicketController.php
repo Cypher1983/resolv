@@ -131,6 +131,25 @@ class TicketController extends Controller
     }
 
     /**
+     * Active applications a user may log a ticket against. Customers linked to a
+     * company with its own systems only see those; everyone else sees them all.
+     */
+    private function selectableApplications(User $user): Builder
+    {
+        $query = Application::where('is_active', true)->orderBy('name');
+
+        if (! $user->isCustomer()) {
+            return $query;
+        }
+
+        $customerAppIds = $user->customer?->applications()->pluck('applications.id');
+
+        return $customerAppIds?->isNotEmpty()
+            ? $query->whereIn('id', $customerAppIds)
+            : $query;
+    }
+
+    /**
      * Staff who can be assigned tickets, with their current workload for the assign picker.
      */
     private function assignableStaff(): Collection
@@ -181,7 +200,7 @@ class TicketController extends Controller
     {
         return Inertia::render('Tickets/Create', [
             'categories' => Category::orderBy('name')->get(['id', 'name', 'color']),
-            'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name', 'color']),
+            'applications' => $this->selectableApplications($request->user())->get(['id', 'name', 'color']),
             'priorities' => $this->priorities(),
             'canSubmitAsGuest' => $request->user()->isStaff(),
         ]);
@@ -241,7 +260,7 @@ class TicketController extends Controller
             'subject'       => ['required', 'string', 'max:255'],
             'description'   => ['required', 'string'],
             'category_id'   => ['nullable', 'exists:categories,id'],
-            'application_id' => ['nullable', 'exists:applications,id'],
+            'application_id' => ['nullable', Rule::in($this->selectableApplications($request->user())->pluck('id'))],
             'priority'      => ['nullable', Rule::in($this->prioritySlugs())],
             'guest_name'    => [$asGuest ? 'required' : 'nullable', 'string', 'max:255'],
             'guest_email'   => [$asGuest ? 'required' : 'nullable', 'email', 'max:255'],
