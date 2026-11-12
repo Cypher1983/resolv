@@ -10,6 +10,7 @@ const props = defineProps({
     applications: { type: Array, required: true },
     agents: { type: Array, required: true },
     customers: { type: Array, default: () => [] },
+    teams: { type: Array, default: () => [] },
     priorities: { type: Array, required: true },
     filters: { type: Object, required: true },
 });
@@ -25,6 +26,7 @@ const filterForm = reactive({
     application_id: props.filters.application_id ?? '',
     assigned_to: props.filters.assigned_to ?? '',
     customer_id: props.filters.customer_id ?? '',
+    team_id: props.filters.team_id ?? '',
     search: props.filters.search ?? '',
 });
 
@@ -43,6 +45,7 @@ const clearFilters = () => {
     filterForm.application_id = '';
     filterForm.assigned_to = '';
     filterForm.customer_id = '';
+    filterForm.team_id = '';
     filterForm.search = '';
     applyFilters();
 };
@@ -103,7 +106,7 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
             </section>
 
             <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-8">
+                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-9">
                     <input v-model="filterForm.search" type="text" placeholder="Search by subject or reference..." class="xl:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" @keyup.enter="applyFilters" />
                     <select v-model="filterForm.priority" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All priorities</option>
@@ -124,6 +127,10 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                     <select v-if="isStaff" v-model="filterForm.customer_id" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All customers</option>
                         <option v-for="customer in customers" :key="customer.id" :value="customer.id">{{ customer.name }}</option>
+                    </select>
+                    <select v-if="isStaff" v-model="filterForm.team_id" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">All teams</option>
+                        <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
                     </select>
                     <div class="flex gap-2">
                         <button @click="applyFilters" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Apply</button>
@@ -176,7 +183,10 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                                     <div>
                                         <p>{{ ticket.category?.name || 'Uncategorized' }}</p>
                                         <p v-if="ticket.application?.name" class="text-xs text-cyan-700">{{ ticket.application.name }}</p>
-                                        <p v-if="ticket.category?.team?.name" class="text-xs text-slate-500">{{ ticket.category.team.name }}</p>
+                                        <p v-if="ticket.team?.name" class="flex items-center gap-1 text-xs text-slate-500">
+                                            <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: ticket.team.color }"></span>
+                                            {{ ticket.team.name }}
+                                        </p>
                                     </div>
                                 </td>
                                 <td class="px-4 py-3">{{ new Date(ticket.updated_at).toLocaleString() }}</td>
