@@ -4,6 +4,7 @@ namespace App\Reports;
 
 use App\Models\Ticket;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Ticket and SLA figures for a report period. SLA results count in the period a
@@ -100,6 +101,68 @@ class ReportService
         }
 
         return $buckets;
+    }
+
+    /**
+     * Period figures grouped by a ticket column (customer_id, team_id, assigned_to, priority).
+     * Tickets without a value are grouped under the key "" (e.g. unassigned).
+     *
+     * @return Collection<string, array<string, int|float|null>>
+     */
+    public function groupedBy(string $column): Collection
+    {
+        $qualified = "tickets.{$column}";
+
+        $finished = $this->finishedQuery()
+            ->selectRaw("{$qualified} as group_key")
+            ->selectRaw('COUNT(*) as resolved')
+            ->selectRaw('SUM(CASE WHEN sla_met = 1 THEN 1 ELSE 0 END) as met')
+            ->selectRaw('SUM(CASE WHEN sla_met = 0 THEN 1 ELSE 0 END) as missed')
+            ->selectRaw('AVG(resolution_business_minutes) as avg_resolution_minutes')
+            ->selectRaw('AVG(csat_rating) as csat_average')
+            ->selectRaw('COUNT(csat_rating) as csat_responses')
+            ->groupBy($qualified)
+            ->toBase()
+            ->get()
+            ->keyBy(fn ($row) => (string) $row->group_key);
+
+        $created = $this->countBy($this->createdQuery(), $qualified);
+        $open = $this->countBy($this->openQuery(), $qualified);
+
+        return $finished->keys()
+            ->merge($created->keys())
+            ->merge($open->keys())
+            ->unique()
+            ->mapWithKeys(function (string $key) use ($finished, $created, $open) {
+                $row = $finished->get($key);
+                $met = (int) ($row->met ?? 0);
+                $missed = (int) ($row->missed ?? 0);
+
+                return [$key => [
+                    'key' => $key === '' ? null : $key,
+                    'created' => (int) $created->get($key, 0),
+                    'resolved' => (int) ($row->resolved ?? 0),
+                    'open' => (int) $open->get($key, 0),
+                    'met' => $met,
+                    'missed' => $missed,
+                    'compliance' => self::compliance($met, $missed),
+                    'avg_resolution_minutes' => self::roundOrNull($row->avg_resolution_minutes ?? null, 0),
+                    'csat_average' => self::roundOrNull($row->csat_average ?? null, 2),
+                    'csat_responses' => (int) ($row->csat_responses ?? 0),
+                ]];
+            });
+    }
+
+    /**
+     * @return Collection<string, int>
+     */
+    private function countBy(Builder $query, string $qualified): Collection
+    {
+        return $query->selectRaw("{$qualified} as group_key, COUNT(*) as total")
+            ->groupBy($qualified)
+            ->toBase()
+            ->get()
+            ->mapWithKeys(fn ($row) => [(string) $row->group_key => (int) $row->total]);
     }
 
     /**
