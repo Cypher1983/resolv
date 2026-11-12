@@ -380,7 +380,18 @@ class TicketController extends Controller
         $ticket->update($validated);
 
         if (array_key_exists('tag_ids', $validated)) {
-            $ticket->tags()->sync($validated['tag_ids'] ?? []);
+            $tagChanges = $ticket->tags()->sync($validated['tag_ids'] ?? []);
+
+            if ($tagChanges['attached'] || $tagChanges['detached']) {
+                activity('ticket')
+                    ->performedOn($ticket)
+                    ->event('tags_updated')
+                    ->withProperties([
+                        'added'   => Tag::whereIn('id', $tagChanges['attached'])->pluck('name'),
+                        'removed' => Tag::whereIn('id', $tagChanges['detached'])->pluck('name'),
+                    ])
+                    ->log('Tags updated');
+            }
         }
 
         if (array_key_exists('priority', $validated) && $validated['priority'] !== $previousPriority) {
