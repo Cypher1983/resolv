@@ -20,6 +20,7 @@ class CustomerMonthlyReportAdminTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private Customer $customer;
 
     protected function setUp(): void

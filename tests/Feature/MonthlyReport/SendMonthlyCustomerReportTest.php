@@ -7,6 +7,8 @@ use App\Mail\MonthlyCustomerReportMail;
 use App\Models\Customer;
 use App\Models\CustomerContact;
 use App\Models\MonthlyReport;
+use App\Models\User;
+use App\Reports\MonthlyCustomerReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -53,7 +55,7 @@ class SendMonthlyCustomerReportTest extends TestCase
     {
         $customer = $this->customer();
 
-        $html = (new MonthlyCustomerReportMail(new \App\Reports\MonthlyCustomerReport($customer, now()->setDate(2026, 10, 15)), 'Dana'))->render();
+        $html = (new MonthlyCustomerReportMail(new MonthlyCustomerReport($customer, now()->setDate(2026, 10, 15)), 'Dana'))->render();
 
         $this->assertStringContainsString('Hi Dana', $html);
         $this->assertStringContainsString('SLA compliance', $html);
@@ -88,7 +90,7 @@ class SendMonthlyCustomerReportTest extends TestCase
     public function test_the_admin_who_triggered_a_send_is_recorded(): void
     {
         Mail::fake();
-        $admin = \App\Models\User::factory()->create();
+        $admin = User::factory()->create();
         $customer = $this->customer();
 
         (new SendMonthlyCustomerReport($customer->id, '2026-10-01', $admin->id))->handle();
