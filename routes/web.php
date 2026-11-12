@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\PriorityController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SlaSettingsController;
@@ -113,6 +114,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('sla-settings', [SlaSettingsController::class, 'index'])->name('sla-settings.index')->middleware('permission:sla-settings.view');
         Route::put('sla-settings', [SlaSettingsController::class, 'update'])->name('sla-settings.update')->middleware('permission:sla-settings.update');
+        Route::post('holidays', [HolidayController::class, 'store'])->name('holidays.store')->middleware('permission:sla-settings.update');
+        Route::patch('holidays/{holiday}', [HolidayController::class, 'update'])->name('holidays.update')->middleware('permission:sla-settings.update');
+        Route::delete('holidays/{holiday}', [HolidayController::class, 'destroy'])->name('holidays.destroy')->middleware('permission:sla-settings.update');
 
         Route::get('roles', [RoleController::class, 'index'])->name('roles.index')->middleware('permission:roles.view');
         Route::patch('roles/{role}', [RoleController::class, 'update'])->name('roles.update')->middleware('permission:roles.update');
