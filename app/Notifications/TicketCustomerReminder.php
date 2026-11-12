@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\ReminderSettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -37,6 +38,10 @@ class TicketCustomerReminder extends Notification implements ShouldQueue
             $message->action('View Ticket', $this->ticket->guestTrackUrl());
         }
 
-        return $message->line("If your issue is resolved, no action is needed and it may be closed automatically.");
+        $resolveAfter = ReminderSettings::get('resolve_pending_days');
+
+        return $message->line($resolveAfter
+            ? "If we don't hear from you within {$resolveAfter} day(s), we'll mark the ticket as resolved. You can still reply afterwards to reopen it."
+            : 'If your issue is resolved, no action is needed.');
     }
 }
