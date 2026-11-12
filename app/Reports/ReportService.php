@@ -54,6 +54,55 @@ class ReportService
     }
 
     /**
+     * Created vs finished tickets and SLA compliance per week (per month for periods
+     * longer than 13 weeks), bucketed in the business timezone.
+     *
+     * @return array<int, array{label: string, start: string, created: int, resolved: int, met: int, missed: int, compliance: ?float}>
+     */
+    public function trend(): array
+    {
+        $timezone = ReportFilters::timezone();
+        $from = $this->filters->from->setTimezone($timezone);
+        $to = $this->filters->to->setTimezone($timezone);
+        $monthly = $from->diffInWeeks($to) > 13;
+        $cursor = $monthly ? $from->startOfMonth() : $from->startOfWeek();
+        $buckets = [];
+
+        while ($cursor->lessThanOrEqualTo($to)) {
+            $next = $monthly ? $cursor->addMonth() : $cursor->addWeek();
+            $start = $cursor->greaterThan($from) ? $cursor : $from;
+            $end = $next->subSecond()->lessThan($to) ? $next->subSecond() : $to;
+
+            $window = new self(new ReportFilters(
+                from: $start->utc(),
+                to: $end->utc(),
+                customerId: $this->filters->customerId,
+                teamId: $this->filters->teamId,
+                agentId: $this->filters->agentId,
+                priority: $this->filters->priority,
+                teamScope: $this->filters->teamScope,
+            ));
+
+            $met = (clone $window->finishedQuery())->where('sla_met', true)->count();
+            $missed = (clone $window->finishedQuery())->where('sla_met', false)->count();
+
+            $buckets[] = [
+                'label' => $monthly ? $cursor->format('M Y') : $cursor->format('j M'),
+                'start' => $cursor->toDateString(),
+                'created' => $window->createdQuery()->count(),
+                'resolved' => $window->finishedQuery()->count(),
+                'met' => $met,
+                'missed' => $missed,
+                'compliance' => self::compliance($met, $missed),
+            ];
+
+            $cursor = $next;
+        }
+
+        return $buckets;
+    }
+
+    /**
      * Tickets in scope, before any period is applied.
      */
     public function baseQuery(): Builder
