@@ -17,9 +17,9 @@ class PermissionSeeder extends Seeder
 
     private const AGENT_ACTIONS = ['view', 'create', 'update'];
 
-    private const EXTRA_PERMISSIONS = ['roles.view', 'roles.update', 'tickets.link-customer', 'sla-settings.view', 'sla-settings.update'];
+    private const EXTRA_PERMISSIONS = ['roles.view', 'roles.update', 'tickets.link-customer', 'sla-settings.view', 'sla-settings.update', 'reports.view'];
 
-    private const AGENT_EXTRA_PERMISSIONS = ['tickets.link-customer'];
+    private const AGENT_EXTRA_PERMISSIONS = ['tickets.link-customer', 'reports.view'];
 
     public function run(): void
     {
