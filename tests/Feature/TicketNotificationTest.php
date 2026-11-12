@@ -366,7 +366,7 @@ class TicketNotificationTest extends TestCase
 
         $team = Team::create(['name' => 'Platform Team', 'color' => '#2563EB']);
         $teamMember = $this->makeAgent();
-        $teamMember->update(['team_id' => $team->id]);
+        $teamMember->teams()->attach($team);
 
         $customer = $this->makeCustomer();
         $category = Category::create([
@@ -393,7 +393,7 @@ class TicketNotificationTest extends TestCase
 
         $team = Team::create(['name' => 'Platform Team', 'color' => '#2563EB']);
         $admin = $this->makeAdmin();
-        $admin->update(['team_id' => $team->id]);
+        $admin->teams()->attach($team);
 
         $customer = $this->makeCustomer();
         $category = Category::create([

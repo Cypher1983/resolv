@@ -31,7 +31,7 @@ class UserController extends Controller
                 });
             })
             ->when($request->filled('role'), fn($q) => $q->role($request->role))
-            ->when($request->filled('team'), fn($q) => $q->where('team_id', $request->integer('team')))
+            ->when($request->filled('team'), fn($q) => $q->whereHas('teams', fn($t) => $t->whereKey($request->integer('team'))))
             ->orderBy('created_at', 'desc')
             ->paginate(20)
             ->withQueryString();

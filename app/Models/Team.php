@@ -24,9 +24,9 @@ class Team extends Model
         return $this->hasMany(Application::class);
     }
 
-    public function users(): HasMany
+    public function users(): BelongsToMany
     {
-        return $this->hasMany(User::class);
+        return $this->belongsToMany(User::class);
     }
 
     public function customers(): BelongsToMany
