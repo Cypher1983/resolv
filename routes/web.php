@@ -6,8 +6,8 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerMonthlyReportController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\PriorityController;
-use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ReminderSettingsController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SlaSettingsController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\UserController;
@@ -20,18 +20,22 @@ use App\Http\Controllers\TicketFeedbackController;
 use App\Http\Controllers\TicketReplyController;
 use App\Http\Controllers\TicketTrackController;
 use App\Http\Controllers\TrackTicketController;
+use App\Models\Application;
+use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Inertia\Response;
 
-Route::get('/', function (Request $request): \Inertia\Response|RedirectResponse {
+Route::get('/', function (Request $request): Response|RedirectResponse {
     if ($request->user()) {
         return redirect()->route('dashboard');
     }
 
-    return \Inertia\Inertia::render('Welcome', [
-        'categories' => \App\Models\Category::orderBy('name')->get(['id', 'name', 'color', 'description']),
-        'applications' => \App\Models\Application::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+    return Inertia::render('Welcome', [
+        'categories' => Category::orderBy('name')->get(['id', 'name', 'color', 'description']),
+        'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name']),
     ]);
 })->name('home');
 
@@ -134,4 +138,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
