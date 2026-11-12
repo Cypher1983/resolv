@@ -19,6 +19,7 @@ const emptyForm = {
     role: 'customer',
     team_ids: [],
     application_ids: [],
+    is_available: true,
     password: '',
 };
 
@@ -37,6 +38,7 @@ const fillFrom = (user) => {
         role: user.role,
         team_ids: (user.teams ?? []).map((team) => team.id),
         application_ids: (user.supported_applications ?? []).map((app) => app.id),
+        is_available: user.is_available ?? true,
         password: '',
     });
     form.reset();
@@ -124,6 +126,11 @@ const submit = () => {
                 </div>
                 <InputError :message="form.errors.application_ids" />
             </div>
+
+            <label v-if="form.role !== 'customer'" class="flex items-center gap-2 text-sm text-slate-700">
+                <input v-model="form.is_available" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                Available for automatic ticket assignment
+            </label>
 
             <div>
                 <label class="mb-1 block text-sm font-medium text-slate-700">Password</label>

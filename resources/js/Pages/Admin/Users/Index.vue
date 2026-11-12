@@ -92,7 +92,10 @@ const deleteUser = (id) => {
                             <tr v-for="u in users.data" :key="u.id" class="text-slate-700">
                                 <td class="px-3 py-2 font-medium text-slate-900">{{ u.name }}</td>
                                 <td class="px-3 py-2">{{ u.email }}</td>
-                                <td class="px-3 py-2"><span class="rounded bg-slate-100 px-2 py-1 text-xs capitalize">{{ u.role }}</span></td>
+                                <td class="px-3 py-2">
+                                    <span class="rounded bg-slate-100 px-2 py-1 text-xs capitalize">{{ u.role }}</span>
+                                    <span v-if="u.role !== 'customer' && !u.is_available" class="ml-1 rounded bg-amber-100 px-2 py-1 text-xs text-amber-800">Away</span>
+                                </td>
                                 <td class="px-3 py-2">
                                     <div v-if="u.teams?.length" class="flex flex-wrap gap-1">
                                         <span v-for="team in u.teams" :key="team.id" class="inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-xs text-slate-700">
