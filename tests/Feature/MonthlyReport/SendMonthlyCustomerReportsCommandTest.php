@@ -26,6 +26,13 @@ class SendMonthlyCustomerReportsCommandTest extends TestCase
         return Customer::create(array_merge(['type' => 'company', 'name' => $name, 'is_active' => true], $attributes));
     }
 
+    private function reportedFrom(Customer $customer, string $month): Customer
+    {
+        $customer->forceFill(['monthly_report_from' => $month])->save();
+
+        return $customer;
+    }
+
     private function runOn(string $sastDate): void
     {
         $this->travelTo(CarbonImmutable::parse("{$sastDate} 07:00", 'Africa/Johannesburg'));
@@ -83,6 +90,29 @@ class SendMonthlyCustomerReportsCommandTest extends TestCase
 
         $this->assertFalse($this->queuedFor($optedOut));
         $this->assertFalse($this->queuedFor($inactive));
+    }
+
+    public function test_months_before_a_customers_first_report_month_are_skipped(): void
+    {
+        $startsNextMonth = $this->reportedFrom($this->customer('Starts December'), '2026-12-01');
+        $startedLastMonth = $this->reportedFrom($this->customer('Started November'), '2026-11-01');
+
+        $this->runOn('2026-12-01');
+
+        $this->assertFalse($this->queuedFor($startsNextMonth));
+        $this->assertTrue($this->queuedFor($startedLastMonth));
+    }
+
+    public function test_new_customers_are_first_reported_on_for_the_month_they_were_added(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-20 10:00', 'Africa/Johannesburg'));
+        $customer = $this->customer('Added in November');
+
+        $this->assertSame('2026-11-01', $customer->monthly_report_from->toDateString());
+
+        $this->runOn('2026-12-01');
+
+        $this->assertTrue($this->queuedFor($customer));
     }
 
     public function test_january_reports_on_december_of_the_previous_year(): void
