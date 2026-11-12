@@ -3,15 +3,19 @@
 namespace App\Console\Commands;
 
 use App\Models\Ticket;
+use App\Models\User;
+use App\Notifications\TicketEscalated;
 use App\Notifications\TicketSlaBreached;
 use App\Notifications\TicketSlaWarning;
 use App\Services\BusinessCalendar;
 use App\Services\SlaClock;
+use App\Services\TicketEscalator;
 use App\Services\TicketRecipients;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Notifications\Notification as NotificationContract;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
 #[Signature('tickets:check-sla-breaches')]
@@ -20,7 +24,7 @@ class CheckTicketSlaBreaches extends Command
 {
     private const WARNING_THRESHOLD = 0.8;
 
-    public function handle(): void
+    public function handle(TicketEscalator $escalator): void
     {
         $clock = new SlaClock(new BusinessCalendar);
 
@@ -37,7 +41,8 @@ class CheckTicketSlaBreaches extends Command
 
         foreach ($tickets as $ticket) {
             if ($ticket->sla_due_at->isPast()) {
-                $this->notifyResponders($ticket, new TicketSlaBreached($ticket));
+                $notified = $this->notifyResponders($ticket, new TicketSlaBreached($ticket));
+                $escalator->escalate($ticket, TicketEscalated::SLA_BREACHED, $notified);
                 $ticket->update(['sla_breached_at' => now()]);
                 $breached++;
 
@@ -58,12 +63,17 @@ class CheckTicketSlaBreaches extends Command
         $this->info("Checked SLA: {$warned} warning(s), {$breached} breach(es) notified.");
     }
 
-    private function notifyResponders(Ticket $ticket, NotificationContract $notification): void
+    /**
+     * @return Collection<int, User>
+     */
+    private function notifyResponders(Ticket $ticket, NotificationContract $notification): Collection
     {
         $recipients = TicketRecipients::responders($ticket);
 
         if ($recipients->isNotEmpty()) {
             Notification::send($recipients, $notification);
         }
+
+        return $recipients;
     }
 }
