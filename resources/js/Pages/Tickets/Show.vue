@@ -24,6 +24,7 @@ const activityTitle = (entry) => {
     if (entry.event === 'deleted') return 'deleted the ticket';
     if (entry.event === 'restored') return 'restored the ticket';
     if (entry.event === 'tags_updated') return 'updated tags';
+    if (entry.event === 'routed') return entry.routing?.assignee ? 'auto-assigned the ticket' : 'routed the ticket to a team queue';
     return 'updated the ticket';
 };
 
@@ -252,6 +253,15 @@ const statusTone = (status) => ({
                             <p v-if="entry.removed?.length" class="mt-1 text-xs text-slate-600">
                                 <span class="font-medium">Removed:</span> {{ entry.removed.join(', ') }}
                             </p>
+                            <div v-if="entry.routing" class="mt-1 space-y-0.5 text-xs text-slate-600">
+                                <p>
+                                    <span class="font-medium">Team:</span> {{ entry.routing.team }}
+                                    <template v-if="entry.routing.assignee">
+                                        &middot; <span class="font-medium">Assignee:</span> {{ entry.routing.assignee }}
+                                    </template>
+                                </p>
+                                <p class="text-slate-500">{{ entry.routing.reason }}</p>
+                            </div>
                         </li>
                     </ol>
                     <p v-else class="text-sm text-slate-500">No activity recorded yet.</p>
