@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\BusinessHour;
+use App\Models\Holiday;
+use App\Models\Setting;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
+
+/**
+ * System-wide working calendar for the SLA clock: weekly business hours,
+ * public holidays and the business timezone, all editable by admins.
+ */
+class BusinessCalendar
+{
+    /** @var array<int, BusinessHour> keyed by weekday (0 = Sunday) */
+    private array $hours;
+
+    /** @var Collection<int, Holiday> */
+    private Collection $holidays;
+
+    private string $timezone;
+
+    public function __construct()
+    {
+        $this->hours = BusinessHour::all()->keyBy('weekday')->all();
+        $this->holidays = Holiday::all();
+        $this->timezone = Setting::get('sla.timezone', config('app.timezone'));
+    }
+
+    public function timezone(): string
+    {
+        return $this->timezone;
+    }
+
+    /**
+     * Whether any weekday has working hours. Without any, the clock falls back to 24/7.
+     */
+    public function hasBusinessHours(): bool
+    {
+        return collect($this->hours)->contains(
+            fn (BusinessHour $day) => $day->opensAtMinutes() !== null
+                && $day->closesAtMinutes() > $day->opensAtMinutes()
+        );
+    }
+
+    public function isHoliday(CarbonInterface $day): bool
+    {
+        $local = $this->local($day);
+
+        return $this->holidays->contains(fn (Holiday $holiday) => $holiday->fallsOn($local));
+    }
+
+    public function isBusinessTime(CarbonInterface $moment): bool
+    {
+        if (! $this->hasBusinessHours()) {
+            return true;
+        }
+
+        foreach ($this->windowsOn($moment) as [$start, $end]) {
+            if ($moment->greaterThanOrEqualTo($start) && $moment->lessThan($end)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Working periods [start, end) on the local calendar day containing $day.
+     *
+     * @return array<int, array{0: CarbonImmutable, 1: CarbonImmutable}>
+     */
+    public function windowsOn(CarbonInterface $day): array
+    {
+        $date = $this->local($day)->startOfDay();
+
+        if ($this->isHoliday($date)) {
+            return [];
+        }
+
+        $hours = $this->hours[$date->dayOfWeek] ?? null;
+        $opens = $hours?->opensAtMinutes();
+        $closes = $hours?->closesAtMinutes();
+
+        if ($opens === null || $closes === null || $closes <= $opens) {
+            return [];
+        }
+
+        return [[$this->at($date, $opens), $this->at($date, $closes)]];
+    }
+
+    private function local(CarbonInterface $moment): CarbonImmutable
+    {
+        return CarbonImmutable::instance($moment)->setTimezone($this->timezone);
+    }
+
+    /**
+     * Wall-clock time on a local date, built with setTime so DST shifts are respected.
+     */
+    private function at(CarbonImmutable $date, int $minutes): CarbonImmutable
+    {
+        return $minutes >= 1440
+            ? $date->addDay()->startOfDay()
+            : $date->setTime(intdiv($minutes, 60), $minutes % 60);
+    }
+
+    private function toAppTimezone(CarbonImmutable $moment): CarbonImmutable
+    {
+        return $moment->setTimezone(config('app.timezone'));
+    }
+}
