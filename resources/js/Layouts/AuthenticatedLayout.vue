@@ -22,10 +22,12 @@ const navigation = computed(() => {
 		{ label: 'All Tickets', href: route('tickets.index'), active: route().current('tickets.*') && !route().current('tickets.create'), icon: 'ticket', staffOnly: true },
 		{ label: 'My Tickets', href: route('tickets.index'), active: route().current('tickets.*') && !route().current('tickets.create'), icon: 'ticket', customerOnly: true },
 		{ label: 'New Ticket', href: route('tickets.create'), active: route().current('tickets.create'), icon: 'plus' },
+		{ label: 'Reports', href: route('reports.index'), active: route().current('reports.*'), icon: 'chart', permission: 'reports.view' },
 	];
 	return items.filter((item) => {
 		if (item.staffOnly && !isStaff.value) return false;
 		if (item.customerOnly && isStaff.value) return false;
+		if (item.permission && !can(item.permission)) return false;
 		return true;
 	});
 });
@@ -82,6 +84,9 @@ const logout = () => router.post(route('logout'));
 					</svg>
 					<svg v-else-if="item.icon === 'plus'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 						<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+					</svg>
+					<svg v-else-if="item.icon === 'chart'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7.5 15.75v-4.5m4.5 4.5V8.25m4.5 7.5v-3"/>
 					</svg>
 					{{ item.label }}
 				</Link>
