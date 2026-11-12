@@ -23,10 +23,14 @@ class Customer extends Model
         'vat_number',
         'id_number',
         'is_active',
+        'monthly_report_enabled',
+        'monthly_report_day',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'monthly_report_enabled' => 'boolean',
+        'monthly_report_day' => 'integer',
     ];
 
     public function contacts(): HasMany
