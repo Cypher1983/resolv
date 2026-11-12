@@ -70,6 +70,11 @@ const formatFileSize = (size = 0) => {
 
 const updateStatus = () => statusForm.patch(route('tickets.status', props.ticket.id));
 const updateAssignment = () => assignForm.patch(route('tickets.assign', props.ticket.id));
+
+const assignToMe = () => {
+    assignForm.assigned_to = user.value.id;
+    updateAssignment();
+};
 const handleReplyAttachmentsChange = (event) => {
     replyForm.attachments = Array.from(event.target.files ?? []);
 };
@@ -323,7 +328,18 @@ const statusTone = (status) => ({
                     </form>
 
                     <form v-if="isStaff" @submit.prevent="updateAssignment" class="mt-4 space-y-2">
-                        <label class="text-xs font-medium uppercase text-slate-500">Assign to</label>
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-medium uppercase text-slate-500">Assign to</label>
+                            <button
+                                v-if="ticket.assigned_to !== user?.id"
+                                type="button"
+                                @click="assignToMe"
+                                :disabled="assignForm.processing"
+                                class="text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-50"
+                            >
+                                Assign to me
+                            </button>
+                        </div>
                         <select v-model="assignForm.assigned_to" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                             <option value="">Unassigned</option>
                             <option v-for="agent in agents" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
