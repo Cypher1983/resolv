@@ -36,6 +36,7 @@ const adminNavigation = computed(() => {
 		{ label: 'Teams', href: route('admin.teams.index'), active: route().current('admin.teams.*'), icon: 'team', permission: 'teams.view' },
 		{ label: 'Categories', href: route('admin.categories.index'), active: route().current('admin.categories.*'), icon: 'tag', permission: 'categories.view' },
 		{ label: 'Priorities', href: route('admin.priorities.index'), active: route().current('admin.priorities.*'), icon: 'clock', permission: 'priorities.view' },
+		{ label: 'Business Hours', href: route('admin.sla-settings.index'), active: route().current('admin.sla-settings.*'), icon: 'clock', permission: 'sla-settings.view' },
 		{ label: 'Customers', href: route('admin.customers.index'), active: route().current('admin.customers.*'), icon: 'briefcase', permission: 'customers.view' },
 		{ label: 'Systems', href: route('admin.applications.index'), active: route().current('admin.applications.*'), icon: 'stack', permission: 'applications.view' },
 		{ label: 'Roles & Permissions', href: route('admin.roles.index'), active: route().current('admin.roles.*'), icon: 'shield', permission: 'roles.view' },
