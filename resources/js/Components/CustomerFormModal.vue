@@ -38,6 +38,8 @@ const emptyForm = {
     vat_number: '',
     id_number: '',
     is_active: true,
+    monthly_report_enabled: true,
+    monthly_report_day: 1,
     contacts: [],
     priority_slas: [],
     application_ids: [],
@@ -88,6 +90,8 @@ const fillFrom = (customer) => {
         vat_number: customer.vat_number || '',
         id_number: customer.id_number || '',
         is_active: !!customer.is_active,
+        monthly_report_enabled: customer.monthly_report_enabled ?? true,
+        monthly_report_day: customer.monthly_report_day ?? 1,
         contacts: contacts.length ? contacts : [emptyContact()],
         priority_slas: buildPrioritySlas(customer),
         application_ids: (customer.applications || []).map((application) => application.id),
@@ -405,6 +409,25 @@ const submit = () => {
                 <label class="mb-1 block text-sm font-medium text-slate-700">Notes</label>
                 <textarea v-model="form.notes" rows="8" placeholder="Notes" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
                 <InputError :message="form.errors.notes" />
+            </div>
+
+            <div class="mt-4 rounded-lg border border-slate-200 p-3">
+                <p class="text-sm font-medium text-slate-700">Monthly report</p>
+                <p class="mb-2 text-xs text-slate-500">An SLA summary and PDF of the previous month, emailed to the default contact.</p>
+                <div class="flex flex-wrap items-center gap-4">
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                        <input v-model="form.monthly_report_enabled" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                        Send monthly report
+                    </label>
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                        Send on day
+                        <select v-model.number="form.monthly_report_day" :disabled="!form.monthly_report_enabled" class="rounded-lg border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-50 disabled:text-slate-400">
+                            <option v-for="day in 28" :key="day" :value="day">{{ day }}</option>
+                        </select>
+                        of each month
+                    </label>
+                </div>
+                <InputError :message="form.errors.monthly_report_day" />
             </div>
 
             <div class="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
