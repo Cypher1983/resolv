@@ -401,6 +401,11 @@ class TicketController extends Controller
             $ticket->assignedAgent?->notify(new TicketPriorityChanged($ticket, $previousPriority, $validated['priority']));
         }
 
+        // A ticket nobody has picked up yet follows its new category/application to the right team.
+        if (! $ticket->assigned_to && $ticket->wasChanged(['category_id', 'application_id'])) {
+            $this->router->route($ticket)?->notify(new TicketAssigned($ticket));
+        }
+
         return back()->with('success', 'Ticket updated.');
     }
 

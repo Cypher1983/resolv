@@ -41,7 +41,8 @@ class TicketRouter
      */
     public function resolveTeam(Ticket $ticket): ?Team
     {
-        $ticket->loadMissing(['application.team', 'category.team', 'customer.teams']);
+        // Always reload: the category/application/customer may have just changed.
+        $ticket->load(['application.team', 'category.team', 'customer.teams']);
 
         return $ticket->application?->team
             ?? $ticket->category?->team
