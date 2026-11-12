@@ -11,6 +11,7 @@ const props = defineProps({
     agents: { type: Array, required: true },
     customers: { type: Array, default: () => [] },
     teams: { type: Array, default: () => [] },
+    queueCounts: { type: Object, default: () => ({}) },
     priorities: { type: Array, required: true },
     filters: { type: Object, required: true },
 });
@@ -27,6 +28,7 @@ const filterForm = reactive({
     assigned_to: props.filters.assigned_to ?? '',
     customer_id: props.filters.customer_id ?? '',
     team_id: props.filters.team_id ?? '',
+    queue: props.filters.queue ?? '',
     search: props.filters.search ?? '',
 });
 
@@ -46,7 +48,20 @@ const clearFilters = () => {
     filterForm.assigned_to = '';
     filterForm.customer_id = '';
     filterForm.team_id = '';
+    filterForm.queue = '';
     filterForm.search = '';
+    applyFilters();
+};
+
+const queues = [
+    { key: '', label: 'All tickets' },
+    { key: 'mine', label: 'My tickets' },
+    { key: 'team', label: "My teams' queue" },
+    { key: 'unassigned', label: 'Unassigned' },
+];
+
+const selectQueue = (queue) => {
+    filterForm.queue = queue;
     applyFilters();
 };
 
@@ -82,6 +97,26 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
         </template>
 
         <div class="space-y-5 p-6">
+            <nav v-if="isStaff" class="flex flex-wrap gap-2" aria-label="Ticket queues">
+                <button
+                    v-for="queue in queues"
+                    :key="queue.key"
+                    type="button"
+                    @click="selectQueue(queue.key)"
+                    class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium"
+                    :class="filterForm.queue === queue.key ? 'border-blue-500 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+                    :aria-pressed="filterForm.queue === queue.key"
+                >
+                    {{ queue.label }}
+                    <span
+                        v-if="queue.key && queueCounts[queue.key] !== undefined"
+                        class="rounded-full px-1.5 text-xs"
+                        :class="filterForm.queue === queue.key ? 'bg-white/20' : 'bg-slate-100 text-slate-600'"
+                        :title="`${queueCounts[queue.key]} open or pending`"
+                    >{{ queueCounts[queue.key] }}</span>
+                </button>
+            </nav>
+
             <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                 <button @click="filterForm.status = 'all'; applyFilters();" class="rounded-xl border px-4 py-3 text-left" :class="filterForm.status === 'all' ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-white'">
                     <p class="text-xs uppercase text-slate-500">All</p>
