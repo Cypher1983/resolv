@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketFeedbackController;
 use App\Http\Controllers\TicketReplyController;
@@ -63,6 +64,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/tickets/{ticket}/replies', [TicketReplyController::class, 'store'])->name('tickets.replies.store');
     Route::post('/tickets/{ticket}/customer', [TicketController::class, 'linkCustomer'])->name('tickets.customer.link')->middleware('permission:tickets.link-customer');
     Route::delete('/tickets/{ticket}/customer', [TicketController::class, 'unlinkCustomer'])->name('tickets.customer.unlink')->middleware('permission:tickets.link-customer');
+
+    // Reports
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index')->middleware('permission:reports.view');
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
