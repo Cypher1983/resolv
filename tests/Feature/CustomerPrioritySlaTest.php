@@ -8,6 +8,7 @@ use App\Models\Priority;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketSlaBreached;
+use Carbon\CarbonImmutable;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -95,6 +96,9 @@ class CustomerPrioritySlaTest extends TestCase
 
         $admin = $this->makeAdmin();
 
+        // Logged Monday 09:00 SAST with a 1 business-hour override; checked at 11:00 the same morning.
+        $this->travelTo(CarbonImmutable::parse('2026-11-16 09:00', 'Africa/Johannesburg'));
+
         $ticket = Ticket::create([
             'subject' => 'Test ticket',
             'description' => 'Something is broken',
@@ -102,7 +106,8 @@ class CustomerPrioritySlaTest extends TestCase
             'status' => 'open',
             'customer_id' => $customer->id,
         ]);
-        $ticket->forceFill(['created_at' => now()->subHours(2)])->save();
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-16 11:00', 'Africa/Johannesburg'));
 
         Artisan::call('tickets:check-sla-breaches');
 

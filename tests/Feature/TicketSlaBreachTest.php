@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\BusinessHour;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketSlaBreached;
+use App\Services\SlaClock;
+use Carbon\CarbonImmutable;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -21,6 +24,10 @@ class TicketSlaBreachTest extends TestCase
         parent::setUp();
 
         $this->seed(PermissionSeeder::class);
+
+        // These scenarios are about breach handling, not business hours: run the clock 24/7 at a fixed time.
+        BusinessHour::query()->update(['is_open' => true, 'opens_at' => '00:00', 'closes_at' => '24:00']);
+        $this->travelTo(CarbonImmutable::parse('2026-11-16 12:00', 'Africa/Johannesburg'));
     }
 
     private function makeAgent(): User
@@ -64,7 +71,9 @@ class TicketSlaBreachTest extends TestCase
         ], $overrides));
 
         if (array_key_exists('created_at', $overrides)) {
-            $ticket->forceFill(['created_at' => $overrides['created_at']])->save();
+            $ticket->forceFill(['created_at' => $overrides['created_at']]);
+            (new SlaClock)->recalculate($ticket);
+            $ticket->save();
         }
 
         return $ticket;

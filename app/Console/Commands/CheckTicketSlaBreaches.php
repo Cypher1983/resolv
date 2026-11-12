@@ -6,6 +6,8 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketSlaBreached;
 use App\Notifications\TicketSlaWarning;
+use App\Services\BusinessCalendar;
+use App\Services\SlaClock;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -13,31 +15,28 @@ use Illuminate\Notifications\Notification as NotificationContract;
 use Illuminate\Support\Facades\Notification;
 
 #[Signature('tickets:check-sla-breaches')]
-#[Description('Notify agents/admins about tickets approaching or exceeding their priority SLA')]
+#[Description('Notify agents/admins about tickets approaching or exceeding their SLA (business time, paused while pending)')]
 class CheckTicketSlaBreaches extends Command
 {
     private const WARNING_THRESHOLD = 0.8;
 
     public function handle(): void
     {
+        $clock = new SlaClock(new BusinessCalendar);
+
+        // Paused tickets are waiting on the customer, so their clock is not running.
         $tickets = Ticket::with('assignedAgent', 'prioritySetting', 'customer.prioritySlas')
             ->whereNotIn('status', ['resolved', 'closed'])
             ->whereNull('sla_breached_at')
+            ->whereNull('sla_paused_at')
+            ->whereNotNull('sla_due_at')
             ->get();
 
         $breached = 0;
         $warned = 0;
 
         foreach ($tickets as $ticket) {
-            $hours = $ticket->effectiveSlaHours();
-
-            if (! $hours) {
-                continue;
-            }
-
-            $deadline = $ticket->created_at->clone()->addHours($hours);
-
-            if ($deadline->isPast()) {
+            if ($ticket->sla_due_at->isPast()) {
                 $this->notifyAgentOrAdmins($ticket, new TicketSlaBreached($ticket));
                 $ticket->update(['sla_breached_at' => now()]);
                 $breached++;
@@ -49,9 +48,7 @@ class CheckTicketSlaBreaches extends Command
                 continue;
             }
 
-            $warningAt = $ticket->created_at->clone()->addMinutes((int) round($hours * 60 * self::WARNING_THRESHOLD));
-
-            if ($warningAt->isPast()) {
+            if ($clock->thresholdAt($ticket, self::WARNING_THRESHOLD)?->isPast()) {
                 $this->notifyAgentOrAdmins($ticket, new TicketSlaWarning($ticket));
                 $ticket->update(['sla_warning_sent_at' => now()]);
                 $warned++;
