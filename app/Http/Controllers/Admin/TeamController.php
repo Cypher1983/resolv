@@ -15,7 +15,11 @@ class TeamController extends Controller
     public function index(): Response
     {
         $teams = Team::withCount(['users', 'categories', 'customers'])
-            ->with('customers:id,name')
+            ->with([
+                'customers:id,name',
+                'users' => fn ($q) => $q->select('users.id', 'users.name', 'users.is_available')->orderBy('users.name'),
+                'applications:id,name,team_id',
+            ])
             ->orderBy('name')
             ->get();
 
