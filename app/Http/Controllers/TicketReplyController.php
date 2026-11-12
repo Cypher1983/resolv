@@ -57,6 +57,11 @@ class TicketReplyController extends Controller
             $this->notifyTicketReopened($ticket);
         }
 
+        // The customer has answered: the ticket is no longer waiting on them, so the SLA clock resumes.
+        if ($user->isCustomer() && $ticket->status === 'pending') {
+            $ticket->update(['status' => 'open']);
+        }
+
         // Move to pending when agent replies to open ticket
         if ($user->isStaff() && $ticket->status === 'open') {
             $ticket->update(['status' => 'pending']);
@@ -96,6 +101,10 @@ class TicketReplyController extends Controller
             $ticket->update(['status' => 'open', 'resolved_at' => null]);
 
             $this->notifyTicketReopened($ticket);
+        }
+
+        if ($ticket->status === 'pending') {
+            $ticket->update(['status' => 'open']);
         }
 
         $ticket->update(['customer_reminder_sent_at' => null]);
