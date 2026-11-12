@@ -527,6 +527,9 @@ class TicketController extends Controller
                 'changes'    => $changes,
                 'added'      => $activity->getProperty('added', []),
                 'removed'    => $activity->getProperty('removed', []),
+                'routing'    => $activity->event === 'routed'
+                    ? $activity->properties->only(['team', 'assignee', 'reason'])
+                    : null,
                 'created_at' => $activity->created_at,
             ];
         });
