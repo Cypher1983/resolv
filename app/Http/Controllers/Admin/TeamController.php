@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Team;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -61,7 +60,6 @@ class TeamController extends Controller
     public function destroy(Team $team): RedirectResponse
     {
         $team->users()->detach();
-        User::where('team_id', $team->id)->update(['team_id' => null]);
         $team->categories()->update(['team_id' => null]);
         $team->delete();
 

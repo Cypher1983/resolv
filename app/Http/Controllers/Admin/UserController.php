@@ -21,7 +21,7 @@ class UserController extends Controller
             'tickets as customer_tickets_count',
             'assignedTickets as assigned_tickets_count',
         ])
-            ->with(['roles:id,name', 'team:id,name,color', 'teams:id,name,color'])
+            ->with(['roles:id,name', 'teams:id,name,color'])
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = $request->string('search')->value();
 
@@ -49,7 +49,6 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'role' => ['required', 'in:admin,agent,customer'],
-            'team_id' => ['nullable', 'exists:teams,id'],
             'team_ids' => ['array'],
             'team_ids.*' => ['integer', 'exists:teams,id'],
             'password' => ['required', Rules\Password::defaults()],
@@ -59,7 +58,6 @@ class UserController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'role' => $validated['role'],
-            'team_id' => $validated['team_id'] ?? null,
             'password' => Hash::make($validated['password']),
         ]);
 
@@ -77,7 +75,6 @@ class UserController extends Controller
             'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'email', 'unique:users,email,' . $user->id],
             'role' => ['sometimes', 'in:admin,agent,customer'],
-            'team_id' => ['sometimes', 'nullable', 'exists:teams,id'],
             'team_ids' => ['sometimes', 'array'],
             'team_ids.*' => ['integer', 'exists:teams,id'],
             'password' => ['sometimes', 'nullable', Rules\Password::defaults()],
