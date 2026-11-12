@@ -19,6 +19,7 @@ use App\Notifications\TicketLinkedToCustomer;
 use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketSubmitted;
 use App\Notifications\TicketUnassigned;
+use App\Services\SlaClock;
 use App\Services\TicketRouter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -58,7 +59,16 @@ class TicketController extends Controller
 
         $this->applyListFilters($query, $request, $user);
 
-        $tickets = $query->latest()->paginate(20)->withQueryString();
+        if ($request->input('sort') === 'due') {
+            // Soonest deadline first; tickets without an SLA go last.
+            $query->orderByRaw('sla_due_at IS NULL')->orderBy('sla_due_at');
+        } else {
+            $query->latest();
+        }
+
+        $clock = new SlaClock;
+        $tickets = $query->paginate(20)->withQueryString()
+            ->through(fn (Ticket $ticket) => $ticket->setAttribute('sla', $clock->status($ticket)));
 
         // Status counts for tabs, scoped to the currently active non-status filters
         $countBase = Ticket::forUser($user);
@@ -84,7 +94,7 @@ class TicketController extends Controller
             'teams'      => $user->isStaff() ? Team::orderBy('name')->get(['id', 'name', 'color']) : [],
             'queueCounts' => $user->isStaff() ? $this->queueCounts($user) : [],
             'priorities' => $this->priorities(),
-            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'team_id', 'queue', 'search']),
+            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'team_id', 'queue', 'sort', 'search']),
         ]);
     }
 
@@ -346,6 +356,7 @@ class TicketController extends Controller
             'customers'  => $canLinkCustomer ? Customer::orderBy('name')->get(['id', 'name', 'type']) : [],
             'requesterLinkedCustomer' => $requesterContact?->customer,
             'activity'   => $user->isStaff() ? $this->activityTimeline($ticket) : [],
+            'sla'        => (new SlaClock)->status($ticket),
         ]);
     }
 
