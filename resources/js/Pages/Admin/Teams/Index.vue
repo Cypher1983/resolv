@@ -56,6 +56,7 @@ const deleteTeam = (id) => {
                                 <th class="px-3 py-2">Name</th>
                                 <th class="px-3 py-2">Description</th>
                                 <th class="px-3 py-2">Members</th>
+                                <th class="px-3 py-2">Applications</th>
                                 <th class="px-3 py-2">Categories</th>
                                 <th class="px-3 py-2">Customers</th>
                                 <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
@@ -70,7 +71,28 @@ const deleteTeam = (id) => {
                                     </span>
                                 </td>
                                 <td class="px-3 py-2">{{ team.description || 'No description' }}</td>
-                                <td class="px-3 py-2">{{ team.users_count }}</td>
+                                <td class="px-3 py-2">
+                                    <div v-if="team.users?.length" class="flex max-w-xs flex-wrap gap-1">
+                                        <span
+                                            v-for="member in team.users"
+                                            :key="member.id"
+                                            class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
+                                            :class="{ 'bg-amber-100 text-amber-800': !member.is_available }"
+                                            :title="member.is_available ? 'Available' : 'Away'"
+                                        >
+                                            {{ member.name }}<span v-if="!member.is_available"> · away</span>
+                                        </span>
+                                    </div>
+                                    <span v-else class="text-xs text-rose-600">No members: tickets will wait in the queue</span>
+                                </td>
+                                <td class="px-3 py-2">
+                                    <div v-if="team.applications?.length" class="flex max-w-xs flex-wrap gap-1">
+                                        <span v-for="application in team.applications" :key="application.id" class="rounded bg-cyan-50 px-2 py-0.5 text-xs text-cyan-700">
+                                            {{ application.name }}
+                                        </span>
+                                    </div>
+                                    <span v-else class="text-slate-400">—</span>
+                                </td>
                                 <td class="px-3 py-2">{{ team.categories_count ?? 0 }}</td>
                                 <td class="px-3 py-2">{{ team.customers_count ?? 0 }}</td>
                                 <td class="w-px whitespace-nowrap px-3 py-2">
