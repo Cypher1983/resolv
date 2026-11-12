@@ -71,6 +71,24 @@ const formatFileSize = (size = 0) => {
 const updateStatus = () => statusForm.patch(route('tickets.status', props.ticket.id));
 const updateAssignment = () => assignForm.patch(route('tickets.assign', props.ticket.id));
 
+// Ticket's own team first, then everyone else; each option shows current workload.
+const assigneeGroups = computed(() => {
+    const teamId = props.ticket.team_id;
+    const inTeam = props.agents.filter((agent) => teamId && agent.team_ids?.includes(teamId));
+    const others = props.agents.filter((agent) => !inTeam.includes(agent));
+
+    return [
+        { label: props.ticket.team?.name ? `${props.ticket.team.name} team` : null, agents: inTeam },
+        { label: inTeam.length ? 'Other staff' : null, agents: others },
+    ].filter((group) => group.agents.length);
+});
+
+const assigneeLabel = (agent) => {
+    const load = `${agent.open_tickets_count ?? 0} open`;
+
+    return `${agent.name} · ${load}${agent.is_available === false ? ' · away' : ''}`;
+};
+
 const assignToMe = () => {
     assignForm.assigned_to = user.value.id;
     updateAssignment();
@@ -342,7 +360,14 @@ const statusTone = (status) => ({
                         </div>
                         <select v-model="assignForm.assigned_to" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                             <option value="">Unassigned</option>
-                            <option v-for="agent in agents" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
+                            <template v-for="group in assigneeGroups" :key="group.label ?? 'all'">
+                                <optgroup v-if="group.label" :label="group.label">
+                                    <option v-for="agent in group.agents" :key="agent.id" :value="agent.id">{{ assigneeLabel(agent) }}</option>
+                                </optgroup>
+                                <template v-else>
+                                    <option v-for="agent in group.agents" :key="agent.id" :value="agent.id">{{ assigneeLabel(agent) }}</option>
+                                </template>
+                            </template>
                         </select>
                         <button class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Save Assignee</button>
                     </form>
