@@ -62,8 +62,8 @@ class TicketReplyController extends Controller
             $ticket->update(['status' => 'open']);
         }
 
-        // Move to pending when agent replies to open ticket
-        if ($user->isStaff() && $ticket->status === 'open') {
+        // Move to pending when an agent replies to the customer (internal notes don't wait on anyone)
+        if ($user->isStaff() && ! $isInternal && $ticket->status === 'open') {
             $ticket->update(['status' => 'pending']);
         }
 
