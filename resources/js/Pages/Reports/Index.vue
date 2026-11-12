@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import GroupedBarChart from '@/Components/Charts/GroupedBarChart.vue';
 import PercentLineChart from '@/Components/Charts/PercentLineChart.vue';
 import ReportBreakdownTable from '@/Components/ReportBreakdownTable.vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 
 const props = defineProps({
@@ -208,6 +208,41 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
                 <ReportBreakdownTable title="By team" :rows="byTeam" :export-href="exportHref('teams')" :link-for="ticketsLink('team_id')" />
                 <ReportBreakdownTable title="By agent" :rows="byAgent" :export-href="exportHref('agents')" :link-for="ticketsLink('assigned_to')" />
             </div>
+
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="mb-3 flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-slate-800">Open tickets past their deadline</h3>
+                    <a :href="exportHref('breached')" class="text-xs font-medium text-blue-600 hover:text-blue-700">Export CSV</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead>
+                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                                <th class="px-3 py-2">Ticket</th>
+                                <th class="px-3 py-2">Customer</th>
+                                <th class="px-3 py-2">Team</th>
+                                <th class="px-3 py-2">Assignee</th>
+                                <th class="px-3 py-2">Was due</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr v-for="ticket in breachedOpen" :key="ticket.id">
+                                <td class="px-3 py-2">
+                                    <Link :href="route('tickets.show', ticket.id)" class="font-medium text-slate-900 hover:text-blue-700 hover:underline">{{ ticket.reference_id }}</Link>
+                                    <p class="text-xs text-slate-500">{{ ticket.subject }}</p>
+                                </td>
+                                <td class="px-3 py-2">{{ ticket.customer || '—' }}</td>
+                                <td class="px-3 py-2">{{ ticket.team || '—' }}</td>
+                                <td class="px-3 py-2">{{ ticket.assignee || 'Unassigned' }}</td>
+                                <td class="whitespace-nowrap px-3 py-2">{{ ticket.due_at ? new Date(ticket.due_at).toLocaleString() : '—' }}</td>
+                            </tr>
+                            <tr v-if="!breachedOpen.length">
+                                <td colspan="5" class="px-3 py-6 text-center text-slate-500">No open tickets are past their deadline.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
     </AuthenticatedLayout>
 </template>
