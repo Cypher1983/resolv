@@ -1,0 +1,137 @@
+<script setup>
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head, router } from '@inertiajs/vue3';
+import { reactive } from 'vue';
+
+const props = defineProps({
+    summary: { type: Object, required: true },
+    trend: { type: Array, required: true },
+    byPriority: { type: Array, required: true },
+    byCustomer: { type: Array, required: true },
+    byTeam: { type: Array, required: true },
+    byAgent: { type: Array, required: true },
+    breachedOpen: { type: Array, required: true },
+    filters: { type: Object, required: true },
+    options: { type: Object, required: true },
+    isTeamScoped: { type: Boolean, default: false },
+});
+
+const filterForm = reactive({
+    from: props.filters.from ?? '',
+    to: props.filters.to ?? '',
+    customer_id: props.filters.customer_id ?? '',
+    team_id: props.filters.team_id ?? '',
+    agent_id: props.filters.agent_id ?? '',
+    priority: props.filters.priority ?? '',
+});
+
+const activeFilters = () => Object.fromEntries(Object.entries(filterForm).filter(([, value]) => value !== '' && value !== null));
+
+const applyFilters = () => {
+    router.get(route('reports.index'), activeFilters(), { preserveState: true, preserveScroll: true, replace: true });
+};
+
+const isoDate = (date) => date.toISOString().slice(0, 10);
+
+const setPeriod = (period) => {
+    const today = new Date();
+    const start = new Date(today);
+
+    if (period === 'this-month') {
+        start.setDate(1);
+    } else if (period === 'last-month') {
+        start.setMonth(start.getMonth() - 1, 1);
+        today.setDate(0);
+    } else if (period === 'last-90') {
+        start.setDate(start.getDate() - 89);
+    }
+
+    filterForm.from = isoDate(start);
+    filterForm.to = isoDate(today);
+    applyFilters();
+};
+
+const hours = (minutes) => (minutes === null || minutes === undefined ? '—' : `${(minutes / 60).toFixed(1)} h`);
+const percent = (value) => (value === null || value === undefined ? '—' : `${value}%`);
+const rating = (value) => (value === null || value === undefined ? '—' : `${Number(value).toFixed(1)} / 5`);
+</script>
+
+<template>
+    <Head title="Reports" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xl font-semibold text-slate-800">Reports</h2>
+                <p v-if="isTeamScoped" class="text-sm text-slate-500">Showing tickets owned by your teams.</p>
+            </div>
+        </template>
+
+        <div class="space-y-5 p-6">
+            <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="flex flex-wrap items-end gap-3">
+                    <div>
+                        <label for="from" class="mb-1 block text-xs font-medium uppercase text-slate-500">From</label>
+                        <input id="from" v-model="filterForm.from" type="date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters" />
+                    </div>
+                    <div>
+                        <label for="to" class="mb-1 block text-xs font-medium uppercase text-slate-500">To</label>
+                        <input id="to" v-model="filterForm.to" type="date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters" />
+                    </div>
+                    <div class="flex gap-1">
+                        <button type="button" @click="setPeriod('this-month')" class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50">This month</button>
+                        <button type="button" @click="setPeriod('last-month')" class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50">Last month</button>
+                        <button type="button" @click="setPeriod('last-90')" class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50">Last 90 days</button>
+                    </div>
+                    <select v-model="filterForm.customer_id" aria-label="Customer" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">All customers</option>
+                        <option v-for="customer in options.customers" :key="customer.id" :value="customer.id">{{ customer.name }}</option>
+                    </select>
+                    <select v-model="filterForm.team_id" aria-label="Team" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">{{ isTeamScoped ? 'All my teams' : 'All teams' }}</option>
+                        <option v-for="team in options.teams" :key="team.id" :value="team.id">{{ team.name }}</option>
+                    </select>
+                    <select v-model="filterForm.agent_id" aria-label="Agent" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">All agents</option>
+                        <option v-for="agent in options.agents" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
+                    </select>
+                    <select v-model="filterForm.priority" aria-label="Priority" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                        <option value="">All priorities</option>
+                        <option v-for="priority in options.priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
+                    </select>
+                </div>
+            </section>
+
+            <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-6" aria-label="Summary">
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                    <p class="text-xs uppercase text-slate-500">Created</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ summary.created }}</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                    <p class="text-xs uppercase text-slate-500">Resolved</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ summary.resolved }}</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                    <p class="text-xs uppercase text-slate-500">Open now</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ summary.open }}</p>
+                    <p v-if="summary.breached_open" class="text-xs text-rose-700">{{ summary.breached_open }} past deadline</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                    <p class="text-xs uppercase text-slate-500">SLA compliance</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ percent(summary.compliance) }}</p>
+                    <p class="text-xs text-slate-500">{{ summary.met }} met · {{ summary.missed }} missed</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                    <p class="text-xs uppercase text-slate-500">Avg resolution</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ hours(summary.avg_resolution_minutes) }}</p>
+                    <p class="text-xs text-slate-500">business hours</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                    <p class="text-xs uppercase text-slate-500">Satisfaction</p>
+                    <p class="text-2xl font-semibold text-slate-900">{{ rating(summary.csat_average) }}</p>
+                    <p class="text-xs text-slate-500">{{ summary.csat_responses }} response(s)</p>
+                </div>
+            </section>
+        </div>
+    </AuthenticatedLayout>
+</template>
