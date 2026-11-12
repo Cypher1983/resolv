@@ -80,8 +80,8 @@
         <tr>
             <td>{{ $bucket['label'] }}</td>
             <td>
-                <div class="bar-track"><div class="bar bar-created" style="width: {{ round($bucket['created'] / $maxVolume * 100) }}%"></div></div>
-                <div class="bar-track" style="margin-top: 2px"><div class="bar bar-resolved" style="width: {{ round($bucket['resolved'] / $maxVolume * 100) }}%"></div></div>
+                <div class="bar-track">@if ($bucket['created'])<div class="bar bar-created" style="width: {{ round($bucket['created'] / $maxVolume * 100) }}%"></div>@endif</div>
+                <div class="bar-track" style="margin-top: 2px">@if ($bucket['resolved'])<div class="bar bar-resolved" style="width: {{ round($bucket['resolved'] / $maxVolume * 100) }}%"></div>@endif</div>
             </td>
             <td class="num">{{ $bucket['created'] }}</td>
             <td class="num">{{ $bucket['resolved'] }}</td>
