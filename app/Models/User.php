@@ -51,6 +51,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsToMany(Team::class);
     }
 
+    public function supportedApplications(): BelongsToMany
+    {
+        return $this->belongsToMany(Application::class);
+    }
+
     public function contact(): HasOne
     {
         return $this->hasOne(CustomerContact::class);

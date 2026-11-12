@@ -40,4 +40,9 @@ class Application extends Model
     {
         return $this->belongsToMany(Customer::class, 'customer_application');
     }
+
+    public function supportAgents(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class);
+    }
 }
