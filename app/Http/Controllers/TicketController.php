@@ -44,6 +44,7 @@ class TicketController extends Controller
             'category:id,name,color,team_id',
             'category.team:id,name,color',
             'application:id,name,color',
+            'team:id,name,color',
             'prioritySetting:id,name,slug,color,time_to_resolve',
             'assignedAgent:id,name',
             'tags:id,name,color',
@@ -80,8 +81,9 @@ class TicketController extends Controller
                 ? User::whereHas('roles', fn($q) => $q->whereIn('name', ['agent', 'admin'])->where('guard_name', 'web'))->get(['id', 'name'])
                 : [],
             'customers'  => $user->isStaff() ? Customer::orderBy('name')->get(['id', 'name']) : [],
+            'teams'      => $user->isStaff() ? Team::orderBy('name')->get(['id', 'name', 'color']) : [],
             'priorities' => $this->priorities(),
-            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'search']),
+            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'team_id', 'search']),
         ]);
     }
 
@@ -108,6 +110,10 @@ class TicketController extends Controller
 
         if ($request->filled('customer_id') && $user->isStaff()) {
             $query->where('customer_id', $request->customer_id);
+        }
+
+        if ($request->filled('team_id') && $user->isStaff()) {
+            $query->where('team_id', $request->team_id);
         }
 
         if ($request->filled('search')) {
@@ -231,6 +237,7 @@ class TicketController extends Controller
             'category:id,name,color,team_id',
             'category.team:id,name,color',
             'application:id,name,color',
+            'team:id,name,color',
             'prioritySetting:id,name,slug,color,time_to_resolve',
             'assignedAgent:id,name,email',
             'tags:id,name,color',
