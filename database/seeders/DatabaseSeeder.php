@@ -47,16 +47,22 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Billing', 'color' => '#10B981', 'description' => 'Handles billing and subscription issues'],
         ])->map(fn($data) => Team::create($data));
 
-        // Agents
+        // Agents (Sarah covers both teams to demonstrate multi-team membership)
         $agents = collect([
-            ['name' => 'Sarah Chen', 'email' => 'sarah@resolv.app'],
-            ['name' => 'Marcus Webb', 'email' => 'marcus@resolv.app'],
-        ])->map(fn($data) => User::factory()->create([
-            ...$data,
-            'password' => Hash::make('password'),
-            'role' => 'agent',
-            'team_id' => $teams->random()->id,
-        ]))->each(fn(User $agent) => $agent->syncRoles(['agent']));
+            ['name' => 'Sarah Chen', 'email' => 'sarah@resolv.app', 'teams' => $teams],
+            ['name' => 'Marcus Webb', 'email' => 'marcus@resolv.app', 'teams' => $teams->take(1)],
+        ])->map(function (array $data) {
+            $agent = User::factory()->create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => Hash::make('password'),
+                'role' => 'agent',
+            ]);
+            $agent->syncRoles(['agent']);
+            $agent->teams()->attach($data['teams']->pluck('id'));
+
+            return $agent;
+        });
 
         // Customers
         $customers = User::factory(8)->create(['role' => 'customer']);
