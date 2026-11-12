@@ -41,6 +41,22 @@ class ProfileController extends Controller
     }
 
     /**
+     * Let staff mark themselves available or away for automatic ticket assignment.
+     */
+    public function updateAvailability(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isStaff(), 403);
+
+        $validated = $request->validate([
+            'is_available' => ['required', 'boolean'],
+        ]);
+
+        $request->user()->update($validated);
+
+        return back()->with('success', $validated['is_available'] ? 'You are now available for new tickets.' : 'You are now marked as away.');
+    }
+
+    /**
      * Delete the user's account.
      */
     public function destroy(Request $request): RedirectResponse
