@@ -93,7 +93,8 @@ class ReportService
             $missed = (clone $window->finishedQuery())->where('sla_met', false)->count();
 
             $buckets[] = [
-                'label' => $monthly ? $cursor->format('M Y') : $cursor->format('j M'),
+                // Label by the first day actually covered, so a clipped first week reads "1 Nov", not "26 Oct".
+                'label' => $monthly ? $start->format('M Y') : $start->format('j M'),
                 'start' => $cursor->toDateString(),
                 'created' => $window->createdQuery()->count(),
                 'resolved' => $window->finishedQuery()->count(),

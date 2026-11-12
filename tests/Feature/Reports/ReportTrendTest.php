@@ -25,7 +25,8 @@ class ReportTrendTest extends TestCase
         $trend = $this->trend('2026-11-01', '2026-11-30');
 
         $this->assertSame(['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30'], array_column($trend, 'start'));
-        $this->assertSame('26 Oct', $trend[0]['label']);
+        $this->assertSame('1 Nov', $trend[0]['label']);
+        $this->assertSame('2 Nov', $trend[1]['label']);
     }
 
     public function test_each_week_counts_its_own_tickets(): void
