@@ -92,7 +92,7 @@ class Ticket extends Model
     {
         static::created(function (Ticket $ticket) {
             $ticket->updateQuietly([
-                'reference_id' => 'TKT-' . str_pad($ticket->id, 5, '0', STR_PAD_LEFT),
+                'reference_id' => 'TKT-'.str_pad($ticket->id, 5, '0', STR_PAD_LEFT),
             ]);
         });
 
@@ -201,7 +201,7 @@ class Ticket extends Model
 
     public function scopeForUser($query, User $user)
     {
-        if (!$user->hasRole('customer')) {
+        if (! $user->hasRole('customer')) {
             return $query;
         }
 
@@ -216,7 +216,7 @@ class Ticket extends Model
 
     public function isViewableBy(User $user): bool
     {
-        if (!$user->hasRole('customer')) {
+        if (! $user->hasRole('customer')) {
             return true;
         }
 

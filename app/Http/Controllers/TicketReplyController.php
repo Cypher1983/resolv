@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 class TicketReplyController extends Controller
 {
     private const ATTACHMENT_RULES = [
-        'attachments'   => ['nullable', 'array', 'max:5'],
+        'attachments' => ['nullable', 'array', 'max:5'],
         'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,webp', 'max:10240'],
     ];
 
@@ -35,9 +35,9 @@ class TicketReplyController extends Controller
         ], self::ATTACHMENT_RULES));
 
         $reply = TicketReply::create([
-            'ticket_id'   => $ticket->id,
-            'user_id'     => $user->id,
-            'body'        => $request->body,
+            'ticket_id' => $ticket->id,
+            'user_id' => $user->id,
+            'body' => $request->body,
             'is_internal' => $isInternal,
         ]);
 
@@ -85,11 +85,11 @@ class TicketReplyController extends Controller
         ], self::ATTACHMENT_RULES));
 
         $reply = TicketReply::create([
-            'ticket_id'   => $ticket->id,
-            'user_id'     => null,
-            'guest_name'  => $ticket->guest_name,
+            'ticket_id' => $ticket->id,
+            'user_id' => null,
+            'guest_name' => $ticket->guest_name,
             'guest_email' => $ticket->guest_email,
-            'body'        => $request->body,
+            'body' => $request->body,
             'is_internal' => false,
         ]);
 
@@ -120,7 +120,7 @@ class TicketReplyController extends Controller
             return;
         }
 
-        $admins = User::whereHas('roles', fn($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get();
+        $admins = User::whereHas('roles', fn ($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get();
 
         if ($admins->isNotEmpty()) {
             Notification::send($admins, new TicketReopened($ticket));
@@ -153,10 +153,10 @@ class TicketReplyController extends Controller
     private function storeReplyAttachments(Request $request, Ticket $ticket, TicketReply $reply, ?int $uploadedBy = null): void
     {
         foreach ($request->file('attachments', []) as $file) {
-            $path = $file->store('ticket-attachments/' . $ticket->id);
+            $path = $file->store('ticket-attachments/'.$ticket->id);
 
             $reply->attachments()->create([
-                'ticket_id'   => $ticket->id,
+                'ticket_id' => $ticket->id,
                 'original_name' => $file->getClientOriginalName(),
                 'path' => $path,
                 'mime_type' => $file->getClientMimeType(),
