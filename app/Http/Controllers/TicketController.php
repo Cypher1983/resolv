@@ -392,6 +392,7 @@ class TicketController extends Controller
         $ticket->update(['assigned_to' => $request->assigned_to]);
 
         if ($request->assigned_to && $request->assigned_to != $previousAssignee) {
+            $ticket->assignedAgent?->forceFill(['last_assigned_at' => now()])->save();
             $ticket->assignedAgent?->notify(new TicketAssigned($ticket));
 
             if ($previousAssignee) {
