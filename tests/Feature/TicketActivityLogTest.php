@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Tag;
+use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -133,5 +134,20 @@ class TicketActivityLogTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Tickets/Show')
                 ->has('activity', 0));
+    }
+
+    public function test_team_changes_appear_in_the_timeline_by_name(): void
+    {
+        $agent = $this->makeUser('agent');
+        $team = Team::create(['name' => 'Platform', 'color' => '#2563EB']);
+        $ticket = $this->makeTicket($this->makeUser('customer'));
+
+        $ticket->update(['team_id' => $team->id]);
+
+        $this->actingAs($agent)
+            ->get(route('tickets.show', $ticket))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('activity.0.changes.0.field', 'Team')
+                ->where('activity.0.changes.0.new', 'Platform'));
     }
 }
