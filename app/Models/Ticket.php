@@ -47,6 +47,8 @@ class Ticket extends Model
         'sla_warning_sent_at',
         'agent_reminder_sent_at',
         'customer_reminder_sent_at',
+        'escalated_at',
+        'unassigned_escalated_at',
         'csat_rating',
         'csat_comment',
         'csat_submitted_at',
@@ -71,6 +73,8 @@ class Ticket extends Model
         'sla_warning_sent_at' => 'datetime',
         'agent_reminder_sent_at' => 'datetime',
         'customer_reminder_sent_at' => 'datetime',
+        'escalated_at' => 'datetime',
+        'unassigned_escalated_at' => 'datetime',
         'csat_submitted_at' => 'datetime',
     ];
 
