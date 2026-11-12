@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Reports\ReportFilters;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -31,7 +33,16 @@ class Customer extends Model
         'is_active' => 'boolean',
         'monthly_report_enabled' => 'boolean',
         'monthly_report_day' => 'integer',
+        'monthly_report_from' => 'date',
     ];
+
+    protected static function booted(): void
+    {
+        // New customers are reported on automatically from the month they were added.
+        static::creating(function (Customer $customer) {
+            $customer->monthly_report_from ??= CarbonImmutable::now(ReportFilters::timezone())->startOfMonth()->toDateString();
+        });
+    }
 
     public function contacts(): HasMany
     {
