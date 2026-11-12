@@ -86,6 +86,26 @@ class SlaClock
     }
 
     /**
+     * Snapshot the outcome when a ticket is finished: whether the SLA was met and how
+     * much business time it took, excluding time paused while awaiting the customer.
+     */
+    public function recordOutcome(Ticket $ticket, ?CarbonInterface $finishedAt = null): void
+    {
+        $finishedAt ??= $ticket->resolved_at ?? $ticket->closed_at ?? now();
+
+        $ticket->sla_met = $ticket->sla_due_at ? $finishedAt->lessThanOrEqualTo($ticket->sla_due_at) : null;
+        $ticket->resolution_business_minutes = $ticket->created_at
+            ? max(0, $this->calendar()->businessMinutesBetween($ticket->created_at, $finishedAt) - (int) $ticket->sla_paused_minutes)
+            : null;
+    }
+
+    public function clearOutcome(Ticket $ticket): void
+    {
+        $ticket->sla_met = null;
+        $ticket->resolution_business_minutes = null;
+    }
+
+    /**
      * Display summary of a ticket's SLA:
      * none | running | at_risk (last 20%) | paused | breached | met | missed.
      *

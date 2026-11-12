@@ -11,6 +11,8 @@ use App\Services\SlaClock;
  */
 class TicketSlaObserver
 {
+    private const FINISHED = ['resolved', 'closed'];
+
     public function created(Ticket $ticket): void
     {
         $clock = new SlaClock;
@@ -46,6 +48,17 @@ class TicketSlaObserver
 
         if ($termsChanged) {
             $clock->recalculate($ticket);
+        }
+
+        if ($statusChanged) {
+            $wasFinished = in_array($ticket->getOriginal('status'), self::FINISHED, true);
+            $isFinished = in_array($ticket->status, self::FINISHED, true);
+
+            if ($isFinished && ! $wasFinished) {
+                $clock->recordOutcome($ticket);
+            } elseif ($wasFinished && ! $isFinished) {
+                $clock->clearOutcome($ticket);
+            }
         }
     }
 }
