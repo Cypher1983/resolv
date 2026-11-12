@@ -68,7 +68,7 @@ class TicketReplyController extends Controller
         }
 
         if ($user->isStaff()) {
-            $ticket->update(['agent_reminder_sent_at' => null]);
+            $ticket->update(['agent_reminder_sent_at' => null, 'escalated_at' => null]);
         }
 
         if ($user->isCustomer()) {

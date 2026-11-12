@@ -27,7 +27,11 @@ class TicketRouter
             : null;
 
         // Quiet update: routing is recorded as its own activity entry, not as an edit by the requester.
-        $ticket->updateQuietly(['team_id' => $team->id, 'assigned_to' => $agent?->id]);
+        // Quiet updates skip the model's reset of escalation flags, so clear them here too.
+        $ticket->updateQuietly(array_merge(
+            ['team_id' => $team->id, 'assigned_to' => $agent?->id],
+            $agent?->id !== $ticket->assigned_to ? ['escalated_at' => null, 'unassigned_escalated_at' => null] : [],
+        ));
         $ticket->setRelation('team', $team);
 
         $agent?->forceFill(['last_assigned_at' => now()])->save();

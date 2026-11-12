@@ -96,6 +96,14 @@ class Ticket extends Model
             ]);
         });
 
+        // A new assignee starts with a clean slate: escalations can fire again for them.
+        static::updating(function (Ticket $ticket) {
+            if ($ticket->isDirty('assigned_to')) {
+                $ticket->escalated_at = null;
+                $ticket->unassigned_escalated_at = null;
+            }
+        });
+
         static::deleting(function (Ticket $ticket) {
             if ($ticket->isForceDeleting()) {
                 $ticket->attachments()->withTrashed()->get()->each(function (TicketAttachment $attachment) {
