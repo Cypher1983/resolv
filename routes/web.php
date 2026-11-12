@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CustomerMonthlyReportController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\PriorityController;
 use App\Http\Controllers\Admin\RoleController;
@@ -105,6 +106,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->middlewareFor('store', 'permission:customers.create')
             ->middlewareFor('update', 'permission:customers.update')
             ->middlewareFor('destroy', 'permission:customers.delete');
+
+        Route::get('customers/{customer}/monthly-report', [CustomerMonthlyReportController::class, 'preview'])->name('customers.monthly-report.preview')->middleware('permission:customers.view');
+        Route::post('customers/{customer}/monthly-report', [CustomerMonthlyReportController::class, 'send'])->name('customers.monthly-report.send')->middleware('permission:customers.update');
 
         Route::get('priorities', [PriorityController::class, 'index'])->name('priorities.index')->middleware('permission:priorities.view');
         Route::post('priorities', [PriorityController::class, 'store'])->name('priorities.store')->middleware('permission:priorities.create');
