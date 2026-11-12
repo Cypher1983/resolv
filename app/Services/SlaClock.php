@@ -86,6 +86,42 @@ class SlaClock
     }
 
     /**
+     * Display summary of a ticket's SLA:
+     * none | running | at_risk (last 20%) | paused | breached | met | missed.
+     *
+     * @return array{state: string, due_at: ?string, remaining_minutes: ?int, sla_minutes: ?int}
+     */
+    public function status(Ticket $ticket, ?CarbonInterface $now = null): array
+    {
+        $slaMinutes = $ticket->effectiveSlaHours() ? $ticket->effectiveSlaHours() * 60 : null;
+        $summary = fn (string $state, ?int $remaining = null) => [
+            'state' => $state,
+            'due_at' => $ticket->sla_due_at?->toIso8601String(),
+            'remaining_minutes' => $remaining,
+            'sla_minutes' => $slaMinutes,
+        ];
+
+        if (! $ticket->sla_due_at) {
+            return $summary('none');
+        }
+
+        if (in_array($ticket->status, ['resolved', 'closed'], true)) {
+            $finishedAt = $ticket->resolved_at ?? $ticket->closed_at ?? $ticket->updated_at;
+
+            return $summary($finishedAt && $finishedAt->lessThanOrEqualTo($ticket->sla_due_at) ? 'met' : 'missed');
+        }
+
+        $remaining = $this->remainingMinutes($ticket, $now);
+
+        return match (true) {
+            $ticket->sla_paused_at !== null => $summary('paused', $remaining),
+            $remaining < 0 || $ticket->sla_breached_at !== null => $summary('breached', $remaining),
+            $slaMinutes && $remaining <= $slaMinutes * 0.2 => $summary('at_risk', $remaining),
+            default => $summary('running', $remaining),
+        };
+    }
+
+    /**
      * Business minutes left until the due date (negative once overdue). While paused,
      * the figure is frozen at the moment the clock stopped.
      */
