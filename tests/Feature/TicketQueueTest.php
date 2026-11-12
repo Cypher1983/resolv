@@ -16,7 +16,9 @@ class TicketQueueTest extends TestCase
     use RefreshDatabase;
 
     private User $agent;
+
     private Team $myTeam;
+
     private Team $otherTeam;
 
     protected function setUp(): void

@@ -37,11 +37,11 @@ class TicketActivityLogTest extends TestCase
     private function makeTicket(User $owner, array $overrides = []): Ticket
     {
         return Ticket::create(array_merge([
-            'subject'     => 'Printer offline',
+            'subject' => 'Printer offline',
             'description' => 'The office printer is not responding.',
-            'priority'    => 'medium',
-            'status'      => 'open',
-            'user_id'     => $owner->id,
+            'priority' => 'medium',
+            'status' => 'open',
+            'user_id' => $owner->id,
         ], $overrides));
     }
 

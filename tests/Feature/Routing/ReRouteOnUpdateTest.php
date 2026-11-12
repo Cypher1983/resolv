@@ -17,7 +17,9 @@ class ReRouteOnUpdateTest extends TestCase
     use RefreshDatabase;
 
     private User $staff;
+
     private Team $billing;
+
     private Category $billingCategory;
 
     protected function setUp(): void

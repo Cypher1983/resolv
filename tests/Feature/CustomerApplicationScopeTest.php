@@ -17,6 +17,7 @@ class CustomerApplicationScopeTest extends TestCase
     use RefreshDatabase;
 
     private Application $crm;
+
     private Application $billing;
 
     protected function setUp(): void

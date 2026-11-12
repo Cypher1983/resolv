@@ -16,7 +16,9 @@ class ResolveTeamTest extends TestCase
     use RefreshDatabase;
 
     private Team $appTeam;
+
     private Team $categoryTeam;
+
     private Team $customerTeam;
 
     protected function setUp(): void
