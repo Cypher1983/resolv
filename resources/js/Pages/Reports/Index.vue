@@ -1,7 +1,9 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import GroupedBarChart from '@/Components/Charts/GroupedBarChart.vue';
+import PercentLineChart from '@/Components/Charts/PercentLineChart.vue';
 import { Head, router } from '@inertiajs/vue3';
-import { reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 
 const props = defineProps({
     summary: { type: Object, required: true },
@@ -50,6 +52,20 @@ const setPeriod = (period) => {
     filterForm.to = isoDate(today);
     applyFilters();
 };
+
+// Categorical slots 1 and 2 of the validated chart palette (blue, orange).
+const VOLUME_SERIES = [
+    { key: 'created', label: 'Created', color: '#2a78d6' },
+    { key: 'resolved', label: 'Resolved', color: '#eb6834' },
+];
+
+const complianceRows = computed(() => props.trend.map((bucket) => ({
+    label: bucket.label,
+    value: bucket.compliance,
+    detail: `${bucket.met} met, ${bucket.missed} missed`,
+})));
+
+const showTrendTable = ref(false);
 
 const hours = (minutes) => (minutes === null || minutes === undefined ? '—' : `${(minutes / 60).toFixed(1)} h`);
 const percent = (value) => (value === null || value === undefined ? '—' : `${value}%`);
@@ -130,6 +146,51 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
                     <p class="text-xs uppercase text-slate-500">Satisfaction</p>
                     <p class="text-2xl font-semibold text-slate-900">{{ rating(summary.csat_average) }}</p>
                     <p class="text-xs text-slate-500">{{ summary.csat_responses }} response(s)</p>
+                </div>
+            </section>
+
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="mb-4 flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-slate-800">Trend</h3>
+                    <button type="button" @click="showTrendTable = !showTrendTable" class="text-xs font-medium text-blue-600 hover:text-blue-700" :aria-pressed="showTrendTable">
+                        {{ showTrendTable ? 'Show charts' : 'Show table' }}
+                    </button>
+                </div>
+
+                <div v-if="!showTrendTable" class="grid gap-6 lg:grid-cols-2">
+                    <div>
+                        <h4 class="mb-1 text-xs font-medium uppercase text-slate-500">Tickets created vs resolved</h4>
+                        <GroupedBarChart :rows="trend" :series="VOLUME_SERIES" aria-label="Tickets created and resolved per period" />
+                    </div>
+                    <div>
+                        <h4 class="mb-1 text-xs font-medium uppercase text-slate-500">SLA compliance</h4>
+                        <PercentLineChart :rows="complianceRows" aria-label="SLA compliance per period" empty-label="No SLA results in this period" />
+                    </div>
+                </div>
+
+                <div v-else class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead>
+                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                                <th class="px-3 py-2">Period starting</th>
+                                <th class="px-3 py-2 text-right">Created</th>
+                                <th class="px-3 py-2 text-right">Resolved</th>
+                                <th class="px-3 py-2 text-right">SLA met</th>
+                                <th class="px-3 py-2 text-right">SLA missed</th>
+                                <th class="px-3 py-2 text-right">Compliance</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr v-for="bucket in trend" :key="bucket.start">
+                                <td class="px-3 py-2">{{ bucket.label }}</td>
+                                <td class="px-3 py-2 text-right">{{ bucket.created }}</td>
+                                <td class="px-3 py-2 text-right">{{ bucket.resolved }}</td>
+                                <td class="px-3 py-2 text-right">{{ bucket.met }}</td>
+                                <td class="px-3 py-2 text-right">{{ bucket.missed }}</td>
+                                <td class="px-3 py-2 text-right">{{ percent(bucket.compliance) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </section>
         </div>
