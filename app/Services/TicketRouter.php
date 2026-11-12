@@ -32,7 +32,33 @@ class TicketRouter
 
         $agent?->forceFill(['last_assigned_at' => now()])->save();
 
+        $this->logRouting($ticket, $team, $agent);
+
         return $agent;
+    }
+
+    /**
+     * Record why the ticket landed where it did, attributed to the system.
+     */
+    private function logRouting(Ticket $ticket, Team $team, ?User $agent): void
+    {
+        $reason = match (true) {
+            ! config('tickets.auto_assign.enabled') => 'Auto-assignment is disabled; left in the team queue',
+            ! $agent => 'No available agent in the team; left in the team queue',
+            (bool) $agent->supports_application => "Supports {$ticket->application?->name}; {$agent->open_tickets_count} open ticket(s)",
+            default => "Fewest open tickets in the team ({$agent->open_tickets_count})",
+        };
+
+        activity('ticket')
+            ->performedOn($ticket)
+            ->causedByAnonymous()
+            ->event('routed')
+            ->withProperties([
+                'team' => $team->name,
+                'assignee' => $agent?->name,
+                'reason' => $reason,
+            ])
+            ->log('Ticket routed');
     }
 
     /**
