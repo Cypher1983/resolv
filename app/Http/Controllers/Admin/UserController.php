@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Application;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,7 @@ class UserController extends Controller
             'tickets as customer_tickets_count',
             'assignedTickets as assigned_tickets_count',
         ])
-            ->with(['roles:id,name', 'teams:id,name,color'])
+            ->with(['roles:id,name', 'teams:id,name,color', 'supportedApplications:id,name,color'])
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = $request->string('search')->value();
 
@@ -39,6 +40,7 @@ class UserController extends Controller
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,
             'teams' => Team::orderBy('name')->get(['id', 'name']),
+            'applications' => Application::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'filters' => $request->only(['search', 'role', 'team']),
         ]);
     }
@@ -51,6 +53,8 @@ class UserController extends Controller
             'role' => ['required', 'in:admin,agent,customer'],
             'team_ids' => ['array'],
             'team_ids.*' => ['integer', 'exists:teams,id'],
+            'application_ids' => ['array'],
+            'application_ids.*' => ['integer', 'exists:applications,id'],
             'password' => ['required', Rules\Password::defaults()],
         ]);
 
@@ -62,6 +66,7 @@ class UserController extends Controller
         ]);
 
         $user->teams()->sync($validated['team_ids'] ?? []);
+        $user->supportedApplications()->sync($validated['application_ids'] ?? []);
 
         Role::findOrCreate($validated['role'], 'web');
         $user->syncRoles([$validated['role']]);
@@ -77,6 +82,8 @@ class UserController extends Controller
             'role' => ['sometimes', 'in:admin,agent,customer'],
             'team_ids' => ['sometimes', 'array'],
             'team_ids.*' => ['integer', 'exists:teams,id'],
+            'application_ids' => ['sometimes', 'array'],
+            'application_ids.*' => ['integer', 'exists:applications,id'],
             'password' => ['sometimes', 'nullable', Rules\Password::defaults()],
         ]);
 
@@ -86,6 +93,11 @@ class UserController extends Controller
         if (array_key_exists('team_ids', $validated)) {
             $user->teams()->sync($validated['team_ids']);
             unset($validated['team_ids']);
+        }
+
+        if (array_key_exists('application_ids', $validated)) {
+            $user->supportedApplications()->sync($validated['application_ids']);
+            unset($validated['application_ids']);
         }
 
         if (!empty($validated['password'])) {
