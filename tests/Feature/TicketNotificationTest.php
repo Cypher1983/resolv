@@ -360,9 +360,10 @@ class TicketNotificationTest extends TestCase
         Notification::assertSentTo($admin, TicketCreated::class);
     }
 
-    public function test_creating_a_ticket_notifies_the_categorys_responsible_team(): void
+    public function test_creating_a_ticket_notifies_the_responsible_team_when_it_is_left_in_the_queue(): void
     {
         Notification::fake();
+        config(['tickets.auto_assign.enabled' => false]);
 
         $team = Team::create(['name' => 'Platform Team', 'color' => '#2563EB']);
         $teamMember = $this->makeAgent();

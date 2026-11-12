@@ -19,6 +19,7 @@ use App\Notifications\TicketLinkedToCustomer;
 use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketSubmitted;
 use App\Notifications\TicketUnassigned;
+use App\Services\TicketRouter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -31,6 +32,8 @@ use Inertia\Response;
 
 class TicketController extends Controller
 {
+    public function __construct(private readonly TicketRouter $router) {}
+
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -171,8 +174,7 @@ class TicketController extends Controller
 
         $this->storeAttachments($request, $ticket);
 
-        $admins = $this->notifyAdminsOfNewTicket($ticket);
-        $this->notifyResponsibleTeam($ticket, $admins);
+        $this->routeNewTicket($ticket);
         $ticket->notifyRequester(new TicketSubmitted($ticket));
 
         return redirect(
@@ -227,8 +229,7 @@ class TicketController extends Controller
 
         $this->storeAttachments($request, $ticket, $asGuest ? null : $request->user()->id);
 
-        $admins = $this->notifyAdminsOfNewTicket($ticket);
-        $this->notifyResponsibleTeam($ticket, $admins);
+        $this->routeNewTicket($ticket);
         $ticket->notifyRequester(new TicketSubmitted($ticket));
 
         return redirect()->route('tickets.show', $ticket)
@@ -577,6 +578,25 @@ class TicketController extends Controller
         }
     }
 
+    /**
+     * Route a new ticket to its team/agent and send the creation notifications:
+     * admins always hear about it; the assignee gets an assignment notice, or the
+     * whole team is told when the ticket is left in its queue.
+     */
+    private function routeNewTicket(Ticket $ticket): void
+    {
+        $admins = $this->notifyAdminsOfNewTicket($ticket);
+        $assignee = $this->router->route($ticket);
+
+        if ($assignee) {
+            $assignee->notify(new TicketAssigned($ticket));
+
+            return;
+        }
+
+        $this->notifyResponsibleTeam($ticket, $admins);
+    }
+
     private function notifyAdminsOfNewTicket(Ticket $ticket): Collection
     {
         $admins = User::whereHas('roles', fn($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get();
@@ -590,7 +610,7 @@ class TicketController extends Controller
 
     private function notifyResponsibleTeam(Ticket $ticket, Collection $alreadyNotified): void
     {
-        $team = $ticket->category?->team ?? $ticket->application?->team;
+        $team = $ticket->team;
 
         if (! $team) {
             return;
