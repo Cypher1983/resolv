@@ -214,6 +214,7 @@ class TicketController extends Controller
             'subject'       => ['required', 'string', 'max:255'],
             'description'   => ['required', 'string'],
             'category_id'   => ['nullable', 'exists:categories,id'],
+            'application_id' => ['nullable', Rule::exists('applications', 'id')->where('is_active', true)],
             'attachments'   => ['nullable', 'array', 'max:5'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,webp', 'max:10240'],
         ]);
@@ -222,6 +223,7 @@ class TicketController extends Controller
             'subject'     => $validated['subject'],
             'description' => $validated['description'],
             'category_id' => $validated['category_id'] ?? null,
+            'application_id' => $validated['application_id'] ?? null,
             'priority'    => 'medium',
             'status'      => 'open',
             'guest_name'  => $validated['name'],

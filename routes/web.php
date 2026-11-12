@@ -26,6 +26,7 @@ Route::get('/', function (Request $request): \Inertia\Response|RedirectResponse 
 
     return \Inertia\Inertia::render('Welcome', [
         'categories' => \App\Models\Category::orderBy('name')->get(['id', 'name', 'color', 'description']),
+        'applications' => \App\Models\Application::where('is_active', true)->orderBy('name')->get(['id', 'name']),
     ]);
 })->name('home');
 
