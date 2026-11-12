@@ -18,7 +18,13 @@ class CustomerController extends Controller
 {
     public function index(): Response
     {
-        $customers = Customer::with(['contacts', 'prioritySlas', 'applications:id,name'])->orderBy('name')->get();
+        $customers = Customer::with([
+            'contacts',
+            'prioritySlas',
+            'applications:id,name',
+            // Recent monthly report attempts for the history popover.
+            'monthlyReports' => fn ($q) => $q->with('sender:id,name')->latest()->limit(6),
+        ])->orderBy('name')->get();
 
         return Inertia::render('Admin/Customers/Index', [
             'customers' => $customers,
