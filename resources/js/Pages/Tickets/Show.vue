@@ -16,7 +16,16 @@ const props = defineProps({
     canLinkCustomer: { type: Boolean, default: false },
     customers: { type: Array, default: () => [] },
     requesterLinkedCustomer: { type: Object, default: null },
+    activity: { type: Array, default: () => [] },
 });
+
+const activityTitle = (entry) => {
+    if (entry.event === 'created') return 'created the ticket';
+    if (entry.event === 'deleted') return 'deleted the ticket';
+    if (entry.event === 'restored') return 'restored the ticket';
+    if (entry.event === 'tags_updated') return 'updated tags';
+    return 'updated the ticket';
+};
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
@@ -215,6 +224,37 @@ const statusTone = (status) => ({
                             {{ replyForm.processing ? 'Sending...' : 'Send Reply' }}
                         </button>
                     </form>
+                </article>
+
+                <article v-if="isStaff" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h3 class="mb-4 text-sm font-semibold text-slate-800">Activity</h3>
+                    <ol v-if="activity.length" class="space-y-3 border-l border-slate-200 pl-4">
+                        <li v-for="entry in activity" :key="entry.id" class="relative">
+                            <span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-slate-400"></span>
+                            <div class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                                <p class="text-slate-700">
+                                    <span class="font-medium text-slate-800">{{ entry.causer || 'System' }}</span>
+                                    {{ activityTitle(entry) }}
+                                </p>
+                                <p class="text-xs text-slate-500">{{ new Date(entry.created_at).toLocaleString() }}</p>
+                            </div>
+                            <ul v-if="entry.changes.length" class="mt-1 space-y-0.5 text-xs text-slate-600">
+                                <li v-for="change in entry.changes" :key="change.field">
+                                    <span class="font-medium">{{ change.field }}:</span>
+                                    <span class="text-slate-500 line-through">{{ change.old ?? 'None' }}</span>
+                                    &rarr;
+                                    <span class="text-slate-800">{{ change.new ?? 'None' }}</span>
+                                </li>
+                            </ul>
+                            <p v-if="entry.added?.length" class="mt-1 text-xs text-slate-600">
+                                <span class="font-medium">Added:</span> {{ entry.added.join(', ') }}
+                            </p>
+                            <p v-if="entry.removed?.length" class="mt-1 text-xs text-slate-600">
+                                <span class="font-medium">Removed:</span> {{ entry.removed.join(', ') }}
+                            </p>
+                        </li>
+                    </ol>
+                    <p v-else class="text-sm text-slate-500">No activity recorded yet.</p>
                 </article>
             </section>
 
