@@ -355,7 +355,7 @@ class TicketNotificationTest extends TestCase
             'subject'     => 'Need help with invoice',
             'description' => 'Please see the attached documents.',
             'category_id' => $category->id,
-        ])->assertRedirect('/');
+        ])->assertRedirectContains('/submitted');
 
         Notification::assertSentTo($admin, TicketCreated::class);
     }

@@ -36,7 +36,7 @@ class GuestTicketLandingTest extends TestCase
             'category_id' => $category->id,
         ]);
 
-        $response->assertRedirect('/');
+        $response->assertRedirectContains('/submitted');
         $response->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('tickets', [
@@ -70,7 +70,7 @@ class GuestTicketLandingTest extends TestCase
             ],
         ]);
 
-        $response->assertRedirect('/');
+        $response->assertRedirectContains('/submitted');
         $response->assertSessionHasNoErrors();
 
         $ticket = Ticket::query()->with('attachments')->where('subject', 'Need help with invoice')->firstOrFail();
