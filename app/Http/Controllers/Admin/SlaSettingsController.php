@@ -7,6 +7,7 @@ use App\Jobs\RecalculateOpenTicketSla;
 use App\Models\BusinessHour;
 use App\Models\Holiday;
 use App\Models\Setting;
+use App\Services\ReminderSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,6 +24,7 @@ class SlaSettingsController extends Controller
             'timezone' => Setting::get('sla.timezone', config('app.timezone')),
             'timezones' => \DateTimeZone::listIdentifiers(),
             'holidays' => Holiday::orderBy('date')->get(['id', 'date', 'name', 'repeats_annually']),
+            'reminders' => ReminderSettings::all(),
         ]);
     }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CustomerMonthlyReportController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\PriorityController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\ReminderSettingsController;
 use App\Http\Controllers\Admin\SlaSettingsController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\UserController;
@@ -123,6 +124,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('sla-settings', [SlaSettingsController::class, 'index'])->name('sla-settings.index')->middleware('permission:sla-settings.view');
         Route::put('sla-settings', [SlaSettingsController::class, 'update'])->name('sla-settings.update')->middleware('permission:sla-settings.update');
+        Route::put('reminder-settings', [ReminderSettingsController::class, 'update'])->name('reminder-settings.update')->middleware('permission:sla-settings.update');
         Route::post('holidays', [HolidayController::class, 'store'])->name('holidays.store')->middleware('permission:sla-settings.update');
         Route::patch('holidays/{holiday}', [HolidayController::class, 'update'])->name('holidays.update')->middleware('permission:sla-settings.update');
         Route::delete('holidays/{holiday}', [HolidayController::class, 'destroy'])->name('holidays.destroy')->middleware('permission:sla-settings.update');

@@ -9,6 +9,7 @@ const props = defineProps({
     timezone: { type: String, required: true },
     timezones: { type: Array, required: true },
     holidays: { type: Array, required: true },
+    reminders: { type: Object, required: true },
 });
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -39,6 +40,34 @@ const setAllDay = (day) => {
 const hoursError = (index) => hoursForm.errors[`hours.${index}.opens_at`] || hoursForm.errors[`hours.${index}.closes_at`];
 
 const saveHours = () => hoursForm.put(route('admin.sla-settings.update'), { preserveScroll: true });
+
+const REMINDER_GROUPS = [
+    {
+        title: 'Reminders',
+        fields: [
+            { name: 'agent_reminder_days', label: 'Remind agents after', unit: 'days', max: 365, help: 'An open ticket with no reply from support.' },
+            { name: 'customer_reminder_days', label: 'Remind customers after', unit: 'days', max: 365, help: 'A pending ticket waiting on the customer.' },
+        ],
+    },
+    {
+        title: 'Escalation to team leads',
+        fields: [
+            { name: 'escalate_ignored_reminder_days', label: 'Reminder ignored for', unit: 'days', max: 365, help: 'Still no reply from support after the agent reminder.' },
+            { name: 'escalate_unassigned_hours', label: 'Unassigned for', unit: 'business hours', max: 720, help: 'Counted with the business hours and holidays above.' },
+        ],
+    },
+    {
+        title: 'Automatic closing',
+        fields: [
+            { name: 'resolve_pending_days', label: 'Resolve unanswered tickets after', unit: 'days', max: 365, help: 'Days after the customer reminder with still no reply. The customer is told.' },
+            { name: 'close_resolved_days', label: 'Close resolved tickets after', unit: 'days', max: 365, help: 'Days after resolving, unless the customer reopens it.' },
+        ],
+    },
+];
+
+const remindersForm = useForm({ ...props.reminders });
+
+const saveReminders = () => remindersForm.put(route('admin.reminder-settings.update'), { preserveScroll: true });
 
 const dateOnly = (value) => String(value ?? '').slice(0, 10);
 
@@ -85,7 +114,7 @@ const removeHoliday = (holiday) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold text-slate-800">Admin • Business Hours & Holidays</h2>
+            <h2 class="text-xl font-semibold text-slate-800">Admin • Business Hours, Holidays & Reminders</h2>
         </template>
 
         <div class="space-y-5 p-6">
@@ -142,6 +171,39 @@ const removeHoliday = (holiday) => {
                     <div class="flex justify-end">
                         <button :disabled="hoursForm.processing" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
                             Save business hours
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <form @submit.prevent="saveReminders" class="space-y-4">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-800">Reminders &amp; escalation</h3>
+                        <p class="mt-1 text-sm text-slate-500">
+                            Reminders go to the assignee, or to the ticket's team when nobody is assigned. Escalations go to the team leads, or to admins when a team has none. Set a value to 0 to turn that step off.
+                        </p>
+                    </div>
+
+                    <div v-for="group in REMINDER_GROUPS" :key="group.title">
+                        <h4 class="mb-2 text-xs font-medium uppercase text-slate-500">{{ group.title }}</h4>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div v-for="field in group.fields" :key="field.name">
+                                <label :for="field.name" class="mb-1 block text-sm font-medium text-slate-700">{{ field.label }}</label>
+                                <div class="flex items-center gap-2">
+                                    <input :id="field.name" v-model.number="remindersForm[field.name]" type="number" min="0" :max="field.max" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-sm" />
+                                    <span class="text-sm text-slate-500">{{ field.unit }}</span>
+                                    <span v-if="remindersForm[field.name] === 0" class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Off</span>
+                                </div>
+                                <p class="mt-1 text-xs text-slate-500">{{ field.help }}</p>
+                                <InputError :message="remindersForm.errors[field.name]" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button :disabled="remindersForm.processing" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                            Save reminder settings
                         </button>
                     </div>
                 </form>
