@@ -144,7 +144,7 @@ const statusTone = (status) => ({
                         </span>
                         <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{{ ticket.category?.name || 'Uncategorized' }}</span>
                         <span v-if="ticket.application?.name" class="rounded-full bg-cyan-100 px-2.5 py-1 text-xs text-cyan-700">{{ ticket.application.name }}</span>
-                        <span v-if="ticket.category?.team?.name" class="rounded-full bg-indigo-100 px-2.5 py-1 text-xs text-indigo-700">{{ ticket.category.team.name }}</span>
+                        <span v-if="ticket.team?.name" class="rounded-full bg-indigo-100 px-2.5 py-1 text-xs text-indigo-700">{{ ticket.team.name }}</span>
                     </div>
                     <p class="whitespace-pre-line text-sm leading-6 text-slate-700">{{ ticket.description }}</p>
                     <div class="mt-4 flex flex-wrap gap-2">
