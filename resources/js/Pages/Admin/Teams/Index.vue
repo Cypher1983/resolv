@@ -80,7 +80,7 @@ const deleteTeam = (id) => {
                                             :class="{ 'bg-amber-100 text-amber-800': !member.is_available }"
                                             :title="member.is_available ? 'Available' : 'Away'"
                                         >
-                                            {{ member.name }}<span v-if="!member.is_available"> · away</span>
+                                            {{ member.name }}<span v-if="member.pivot?.is_lead" class="font-medium"> · lead</span><span v-if="!member.is_available"> · away</span>
                                         </span>
                                     </div>
                                     <span v-else class="text-xs text-rose-600">No members: tickets will wait in the queue</span>
