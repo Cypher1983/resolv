@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import TicketFormModal from '@/Components/TicketFormModal.vue';
 import CustomerFormModal from '@/Components/CustomerFormModal.vue';
+import SlaBadge from '@/Components/SlaBadge.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
@@ -17,6 +18,7 @@ const props = defineProps({
     customers: { type: Array, default: () => [] },
     requesterLinkedCustomer: { type: Object, default: null },
     activity: { type: Array, default: () => [] },
+    sla: { type: Object, default: null },
 });
 
 const activityTitle = (entry) => {
@@ -156,6 +158,25 @@ const statusTone = (status) => ({
 
         <div class="grid gap-6 p-6 xl:grid-cols-3">
             <section class="space-y-6 xl:col-span-2">
+                <div
+                    v-if="isStaff && ['breached', 'at_risk', 'paused'].includes(sla?.state)"
+                    class="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm"
+                    :class="{
+                        'border-rose-200 bg-rose-50 text-rose-800': sla.state === 'breached',
+                        'border-amber-200 bg-amber-50 text-amber-800': sla.state === 'at_risk',
+                        'border-sky-200 bg-sky-50 text-sky-800': sla.state === 'paused',
+                    }"
+                    role="status"
+                >
+                    <p>
+                        <span v-if="sla.state === 'breached'" class="font-semibold">This ticket is past its SLA deadline.</span>
+                        <span v-else-if="sla.state === 'at_risk'" class="font-semibold">This ticket is close to its SLA deadline.</span>
+                        <span v-else class="font-semibold">SLA clock paused while waiting on the customer.</span>
+                        <span class="ml-1">Due {{ new Date(sla.due_at).toLocaleString() }}, counting business hours only.</span>
+                    </p>
+                    <SlaBadge :sla="sla" size="full" />
+                </div>
+
                 <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="statusTone(ticket.status)">{{ ticket.status }}</span>
@@ -165,6 +186,7 @@ const statusTone = (status) => ({
                         <span v-if="ticket.effective_sla_hours" class="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-700">
                             SLA {{ ticket.effective_sla_hours }}h
                         </span>
+                        <SlaBadge v-if="isStaff" :sla="sla" />
                         <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{{ ticket.category?.name || 'Uncategorized' }}</span>
                         <span v-if="ticket.application?.name" class="rounded-full bg-cyan-100 px-2.5 py-1 text-xs text-cyan-700">{{ ticket.application.name }}</span>
                         <span v-if="ticket.team?.name" class="rounded-full bg-indigo-100 px-2.5 py-1 text-xs text-indigo-700">{{ ticket.team.name }}</span>
