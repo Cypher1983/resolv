@@ -13,6 +13,8 @@ class MonthlyReportPdf
     {
         return Pdf::loadView('reports.monthly-customer', $this->report->data())
             ->setPaper('a4')
+            // Embed only the glyphs used; the full DejaVu font made each PDF ~0.9 MB.
+            ->setOption('isFontSubsettingEnabled', true)
             ->output();
     }
 
