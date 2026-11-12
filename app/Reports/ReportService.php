@@ -159,6 +159,34 @@ class ReportService
     }
 
     /**
+     * Open tickets past their deadline right now (paused ones excluded), most overdue first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function breachedOpen(int $limit = 25): array
+    {
+        return $this->openQuery()
+            ->whereNull('tickets.sla_paused_at')
+            ->where(fn (Builder $q) => $q->whereNotNull('tickets.sla_breached_at')->orWhere('tickets.sla_due_at', '<', now()))
+            ->with(['customer:id,name', 'assignedAgent:id,name', 'team:id,name'])
+            ->orderBy('tickets.sla_due_at')
+            ->limit($limit)
+            ->get()
+            ->map(fn (Ticket $ticket) => [
+                'id' => $ticket->id,
+                'reference_id' => $ticket->reference_id,
+                'subject' => $ticket->subject,
+                'priority' => $ticket->priority,
+                'status' => $ticket->status,
+                'customer' => $ticket->customer?->name,
+                'assignee' => $ticket->assignedAgent?->name,
+                'team' => $ticket->team?->name,
+                'due_at' => $ticket->sla_due_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function byPriority(): array
