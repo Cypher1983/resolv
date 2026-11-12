@@ -608,6 +608,7 @@ class TicketController extends Controller
                 'routing'    => $activity->event === 'routed'
                     ? $activity->properties->only(['team', 'assignee', 'reason'])
                     : null,
+                'automation' => $activity->getProperty('automation'),
                 'escalation' => $activity->event === 'escalated'
                     ? $activity->properties->only(['reason', 'recipients'])
                     : null,

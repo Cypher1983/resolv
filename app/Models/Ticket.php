@@ -88,6 +88,32 @@ class Ticket extends Model
             ->dontLogEmptyChanges();
     }
 
+    /**
+     * Why the system (not a person) is changing this ticket; stored on the next activity entry.
+     */
+    public ?string $automationReason = null;
+
+    /**
+     * Update the ticket on the system's behalf, recording the reason in the activity log.
+     */
+    public function updateAutomatically(array $attributes, string $reason): bool
+    {
+        $this->automationReason = $reason;
+
+        try {
+            return $this->update($attributes);
+        } finally {
+            $this->automationReason = null;
+        }
+    }
+
+    public function beforeActivityLogged(Model $activity, string $event): void
+    {
+        if ($this->automationReason !== null) {
+            $activity->properties = $activity->properties->put('automation', $this->automationReason);
+        }
+    }
+
     protected static function booted(): void
     {
         static::created(function (Ticket $ticket) {

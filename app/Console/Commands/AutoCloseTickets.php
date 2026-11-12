@@ -41,7 +41,10 @@ class AutoCloseTickets extends Command
 
         foreach ($tickets as $ticket) {
             // A normal update, so the SLA observer records the outcome as for any resolve.
-            $ticket->update(['status' => 'resolved', 'resolved_at' => now()]);
+            $ticket->updateAutomatically(
+                ['status' => 'resolved', 'resolved_at' => now()],
+                "No reply from the customer {$days} day(s) after their reminder.",
+            );
             $ticket->notifyRequester(new TicketAutoResolved($ticket, $days));
         }
 
@@ -65,7 +68,10 @@ class AutoCloseTickets extends Command
             ->get();
 
         foreach ($tickets as $ticket) {
-            $ticket->update(['status' => 'closed', 'closed_at' => $ticket->closed_at ?? now()]);
+            $ticket->updateAutomatically(
+                ['status' => 'closed', 'closed_at' => $ticket->closed_at ?? now()],
+                "Resolved {$days} day(s) ago and not reopened.",
+            );
             $ticket->notifyRequester(new TicketClosed($ticket));
         }
 

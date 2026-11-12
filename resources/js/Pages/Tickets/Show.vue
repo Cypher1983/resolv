@@ -28,6 +28,7 @@ const activityTitle = (entry) => {
     if (entry.event === 'tags_updated') return 'updated tags';
     if (entry.event === 'routed') return entry.routing?.assignee ? 'auto-assigned the ticket' : 'routed the ticket to a team queue';
     if (entry.event === 'escalated') return 'escalated the ticket';
+    if (entry.automation) return 'automatically updated the ticket';
     return 'updated the ticket';
 };
 
@@ -314,6 +315,7 @@ const statusTone = (status) => ({
                                 </p>
                                 <p class="text-slate-500">{{ entry.routing.reason }}</p>
                             </div>
+                            <p v-if="entry.automation" class="mt-1 text-xs text-slate-500">{{ entry.automation }}</p>
                             <div v-if="entry.escalation" class="mt-1 space-y-0.5 text-xs text-slate-600">
                                 <p>{{ ESCALATION_REASONS[entry.escalation.reason] ?? 'The ticket needs attention.' }}</p>
                                 <p class="text-slate-500">
