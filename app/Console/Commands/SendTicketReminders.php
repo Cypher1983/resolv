@@ -3,10 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\Ticket;
-use App\Models\User;
 use App\Notifications\TicketAgentReminder;
 use App\Notifications\TicketCustomerReminder;
 use App\Services\ReminderSettings;
+use App\Services\TicketRecipients;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -34,7 +34,7 @@ class SendTicketReminders extends Command
     {
         $sent = 0;
 
-        $tickets = Ticket::with('assignedAgent')
+        $tickets = Ticket::with('assignedAgent', 'team')
             ->where('status', 'open')
             ->whereNull('agent_reminder_sent_at')
             ->where('created_at', '<=', now()->subDays($days))
@@ -48,7 +48,7 @@ class SendTicketReminders extends Command
                 continue;
             }
 
-            $this->notifyAgentOrAdmins($ticket, new TicketAgentReminder($ticket, $days));
+            $this->notifyResponders($ticket, new TicketAgentReminder($ticket, $days));
             $ticket->update(['agent_reminder_sent_at' => now()]);
             $sent++;
         }
@@ -81,18 +81,12 @@ class SendTicketReminders extends Command
         return $sent;
     }
 
-    private function notifyAgentOrAdmins(Ticket $ticket, NotificationContract $notification): void
+    private function notifyResponders(Ticket $ticket, NotificationContract $notification): void
     {
-        if ($ticket->assignedAgent) {
-            $ticket->assignedAgent->notify($notification);
+        $recipients = TicketRecipients::responders($ticket);
 
-            return;
-        }
-
-        $admins = User::whereHas('roles', fn ($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get();
-
-        if ($admins->isNotEmpty()) {
-            Notification::send($admins, $notification);
+        if ($recipients->isNotEmpty()) {
+            Notification::send($recipients, $notification);
         }
     }
 }

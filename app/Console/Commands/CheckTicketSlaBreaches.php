@@ -3,11 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Models\Ticket;
-use App\Models\User;
 use App\Notifications\TicketSlaBreached;
 use App\Notifications\TicketSlaWarning;
 use App\Services\BusinessCalendar;
 use App\Services\SlaClock;
+use App\Services\TicketRecipients;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -25,7 +25,7 @@ class CheckTicketSlaBreaches extends Command
         $clock = new SlaClock(new BusinessCalendar);
 
         // Paused tickets are waiting on the customer, so their clock is not running.
-        $tickets = Ticket::with('assignedAgent', 'prioritySetting', 'customer.prioritySlas')
+        $tickets = Ticket::with('assignedAgent', 'team', 'prioritySetting', 'customer.prioritySlas')
             ->whereNotIn('status', ['resolved', 'closed'])
             ->whereNull('sla_breached_at')
             ->whereNull('sla_paused_at')
@@ -37,7 +37,7 @@ class CheckTicketSlaBreaches extends Command
 
         foreach ($tickets as $ticket) {
             if ($ticket->sla_due_at->isPast()) {
-                $this->notifyAgentOrAdmins($ticket, new TicketSlaBreached($ticket));
+                $this->notifyResponders($ticket, new TicketSlaBreached($ticket));
                 $ticket->update(['sla_breached_at' => now()]);
                 $breached++;
 
@@ -49,7 +49,7 @@ class CheckTicketSlaBreaches extends Command
             }
 
             if ($clock->thresholdAt($ticket, self::WARNING_THRESHOLD)?->isPast()) {
-                $this->notifyAgentOrAdmins($ticket, new TicketSlaWarning($ticket));
+                $this->notifyResponders($ticket, new TicketSlaWarning($ticket));
                 $ticket->update(['sla_warning_sent_at' => now()]);
                 $warned++;
             }
@@ -58,18 +58,12 @@ class CheckTicketSlaBreaches extends Command
         $this->info("Checked SLA: {$warned} warning(s), {$breached} breach(es) notified.");
     }
 
-    private function notifyAgentOrAdmins(Ticket $ticket, NotificationContract $notification): void
+    private function notifyResponders(Ticket $ticket, NotificationContract $notification): void
     {
-        if ($ticket->assignedAgent) {
-            $ticket->assignedAgent->notify($notification);
+        $recipients = TicketRecipients::responders($ticket);
 
-            return;
-        }
-
-        $admins = User::whereHas('roles', fn($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get();
-
-        if ($admins->isNotEmpty()) {
-            Notification::send($admins, $notification);
+        if ($recipients->isNotEmpty()) {
+            Notification::send($recipients, $notification);
         }
     }
 }
