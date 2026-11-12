@@ -53,6 +53,11 @@ class Customer extends Model
         return $this->hasMany(CustomerPrioritySla::class);
     }
 
+    public function monthlyReports(): HasMany
+    {
+        return $this->hasMany(MonthlyReport::class);
+    }
+
     public function applications(): BelongsToMany
     {
         return $this->belongsToMany(Application::class, 'customer_application');
