@@ -1,0 +1,312 @@
+# Ticket Intake API
+
+Lets an external website (for example a "Contact support" form) create tickets in Resolv.
+
+- **Endpoint:** `POST /api/v1/tickets`
+- **Auth:** application API key (`Authorization: Bearer rsv_…`)
+- **Formats:** `application/json`, or `multipart/form-data` when sending attachments
+- **Result:** a guest ticket filed under the system the key belongs to, routed and notified exactly like a ticket from the Resolv guest form
+
+---
+
+## 1. How it works
+
+```
+Visitor ──form──▶ Your website backend ──POST /api/v1/tickets + API key──▶ Resolv
+                         ▲                                                  │
+                         └───────── 201 { reference_id, track_url } ◀───────┘
+```
+
+1. The visitor submits the form on your website.
+2. **Your website's server** forwards the fields to Resolv with the API key.
+3. Resolv creates the ticket, then:
+   - files it under the key's **System / Application**, which decides the owning team;
+   - links it to a customer when the email matches a known customer or contact;
+   - routes and auto-assigns it, and notifies admins and the team or assignee;
+   - emails the requester a "ticket submitted" confirmation with a tracking link.
+4. Resolv returns the ticket reference and a tracking URL you can show the visitor.
+
+> **Call the API from your server, never from browser JavaScript.** Anyone who can see the key can create tickets with it.
+
+---
+
+## 2. Setup (Resolv administrators)
+
+### One-time, per environment
+
+```bash
+php artisan migrate                                  # creates the api_keys table
+php artisan db:seed --class=PermissionSeeder         # adds api-keys.* permissions to the admin role
+```
+
+Optional `.env` setting:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TICKET_API_RATE_LIMIT` | `30` | Requests allowed per minute, per API key and client IP |
+
+### Issuing a key
+
+1. Make sure the website has a **System / Application** under **Admin → Systems**. Set its **Team** so tickets are routed to the right team, and keep it **Active**.
+2. Go to **Admin → API Keys → Create API Key**.
+3. Give the key a descriptive name (e.g. `acme.com contact form`) and choose the system.
+4. **Copy the key from the yellow panel straight away.** It is shown only once. Resolv stores only a hash of it.
+5. Hand the key to the website team over a secure channel (password manager, not email or chat).
+
+### Managing keys
+
+| Action | Effect |
+|---|---|
+| **Rename** | Changes the label only. The key keeps working. |
+| **Revoke** | The key stops working immediately (`401`). It stays listed for auditing. |
+| **Delete** | Removes the key entirely. |
+| Deactivate the system | Every key for that system returns `403` until the system is reactivated. |
+
+The **Last used** column shows when each key last made a successful request. To **rotate** a key, create a new one, deploy it on the website, then revoke the old one.
+
+Managing keys requires the `api-keys.view/create/update/delete` permissions, which are granted to admins by default.
+
+---
+
+## 3. API reference
+
+### Request
+
+```
+POST https://<your-resolv-host>/api/v1/tickets
+Authorization: Bearer rsv_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+Accept: application/json
+Content-Type: application/json
+```
+
+You can send the key in an `X-Api-Key: rsv_…` header instead of `Authorization`.
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `name` | string | yes | max 255 |
+| `email` | string | yes | valid email, max 255. Used for the confirmation email and customer matching. |
+| `subject` | string | yes | max 255 |
+| `description` | string | yes | max 20,000 characters |
+| `category_id` | integer | no | ID of an existing Resolv category |
+| `attachments[]` | file[] | no | up to 5 files, 10 MB each; `pdf, doc, docx, xls, xlsx, csv, txt, jpg, jpeg, png, webp` (multipart only) |
+
+These are fixed by Resolv and **cannot** be set by the caller:
+
+- **System / Application:** always the key's system.
+- **Priority:** always `medium`. Agents can change it after triage.
+- **Status:** always `open`.
+
+Any other fields are ignored.
+
+### Success: `201 Created`
+
+```json
+{
+  "data": {
+    "reference_id": "TKT-00042",
+    "status": "open",
+    "subject": "Cannot log in",
+    "track_url": "https://<your-resolv-host>/tickets/42/track?expires=…&signature=…",
+    "created_at": "2026-11-18T09:15:02+02:00"
+  }
+}
+```
+
+`track_url` is a signed link, valid for 90 days, where the requester can follow the ticket without logging in. It is the same link Resolv emails them. Show it on your thank-you page or keep it with your own record of the submission.
+
+### Errors
+
+All errors are JSON, with or without an `Accept` header.
+
+| Status | When | Body |
+|---|---|---|
+| `401` | Key missing, unknown, revoked, or its system was deleted | `{"message": "Invalid or missing API key."}` |
+| `403` | The key's system is inactive | `{"message": "This system is not accepting tickets."}` |
+| `422` | Validation failed | `{"message": "…", "errors": {"email": ["The email field must be a valid email address."]}}` |
+| `429` | Rate limit exceeded | `{"message": "Too Many Attempts."}` and a `Retry-After` header (seconds) |
+| `5xx` | Server error | Retry later with backoff |
+
+Show `422` field errors next to your form fields. Treat `401` and `403` as configuration problems: log them and alert your team, because the visitor can't fix them.
+
+---
+
+## 4. Examples
+
+Each example reads the key from an environment variable such as `RESOLV_API_KEY`. Never hard-code it or commit it.
+
+### cURL
+
+```bash
+curl -X POST "https://resolv.example.com/api/v1/tickets" \
+  -H "Authorization: Bearer $RESOLV_API_KEY" \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "name": "Jane Visitor",
+        "email": "jane@example.com",
+        "subject": "Cannot log in",
+        "description": "The login page keeps refreshing."
+      }'
+```
+
+With attachments (multipart):
+
+```bash
+curl -X POST "https://resolv.example.com/api/v1/tickets" \
+  -H "Authorization: Bearer $RESOLV_API_KEY" \
+  -H "Accept: application/json" \
+  --form-string "name=Jane Visitor" \
+  --form-string "email=jane@example.com" \
+  --form-string "subject=Invoice query" \
+  --form-string "description=See the attached invoice." \
+  -F "attachments[]=@invoice.pdf" \
+  -F "attachments[]=@screenshot.png"
+```
+
+### PHP (Laravel website)
+
+```php
+use Illuminate\Support\Facades\Http;
+
+$response = Http::withToken(config('services.resolv.key'))
+    ->acceptJson()
+    ->timeout(15)
+    ->post(config('services.resolv.url').'/api/v1/tickets', [
+        'name'        => $request->input('name'),
+        'email'       => $request->input('email'),
+        'subject'     => $request->input('subject'),
+        'description' => $request->input('message'),
+    ]);
+
+if ($response->created()) {
+    $reference = $response->json('data.reference_id');
+    $trackUrl  = $response->json('data.track_url');
+} elseif ($response->status() === 422) {
+    $errors = $response->json('errors');      // show these next to the form fields
+} else {
+    report(new \RuntimeException('Resolv ticket API failed: '.$response->status()));
+}
+```
+
+With attachments, call `->attach('attachments[]', $contents, $filename)` once per file before `->post(...)`.
+
+### PHP (plain, no framework)
+
+```php
+$ch = curl_init('https://resolv.example.com/api/v1/tickets');
+curl_setopt_array($ch, [
+    CURLOPT_POST           => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_TIMEOUT        => 15,
+    CURLOPT_HTTPHEADER     => [
+        'Authorization: Bearer '.getenv('RESOLV_API_KEY'),
+        'Accept: application/json',
+        'Content-Type: application/json',
+    ],
+    CURLOPT_POSTFIELDS => json_encode([
+        'name'        => $_POST['name'] ?? '',
+        'email'       => $_POST['email'] ?? '',
+        'subject'     => $_POST['subject'] ?? '',
+        'description' => $_POST['message'] ?? '',
+    ]),
+]);
+
+$body   = json_decode(curl_exec($ch), true);
+$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+if ($status === 201) {
+    echo 'Thanks! Your reference is '.htmlspecialchars($body['data']['reference_id']);
+}
+```
+
+### Node.js (Express backend)
+
+```js
+app.post('/support', express.json(), async (req, res) => {
+  const response = await fetch(`${process.env.RESOLV_URL}/api/v1/tickets`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESOLV_API_KEY}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: req.body.name,
+      email: req.body.email,
+      subject: req.body.subject,
+      description: req.body.message,
+    }),
+  });
+
+  const body = await response.json();
+
+  if (response.status === 201) return res.json({ reference: body.data.reference_id, trackUrl: body.data.track_url });
+  if (response.status === 422) return res.status(422).json({ errors: body.errors });
+
+  console.error('Resolv ticket API failed', response.status, body);
+  return res.status(502).json({ message: 'Support is unavailable, please try again later.' });
+});
+```
+
+### HTML form posting to your own backend
+
+The browser only talks to **your** site. Your backend route (above) adds the key and calls Resolv.
+
+```html
+<form method="POST" action="/support">
+  <input name="name" required maxlength="255" placeholder="Your name">
+  <input name="email" type="email" required maxlength="255" placeholder="Email">
+  <input name="subject" required maxlength="255" placeholder="Subject">
+  <textarea name="message" required maxlength="20000" placeholder="How can we help?"></textarea>
+
+  <!-- Honeypot: hidden from people, often filled in by bots. Drop the submission on your server if it has a value. -->
+  <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px">
+
+  <button type="submit">Send</button>
+</form>
+```
+
+---
+
+## 5. Security checklist for website developers
+
+- [ ] The API key lives in server-side config or a secrets store, never in front-end code, a repository, or logs.
+- [ ] Calls go over **HTTPS** only.
+- [ ] Your form has its own spam protection (honeypot and/or captcha, and per-visitor rate limiting). Resolv's rate limit protects Resolv, not your form.
+- [ ] Validate on your side as well, so visitors get fast feedback.
+- [ ] Don't retry automatically after a `422`. Retry `429` and `5xx` only, with backoff (respect `Retry-After`), so you don't create duplicate tickets.
+- [ ] Use a separate key per website or environment (production, staging) so each can be revoked on its own.
+
+---
+
+## 6. Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| `401` on every call | Key copied completely, including the `rsv_` prefix? Not revoked under **Admin → API Keys**? Header spelled `Authorization: Bearer <key>`? |
+| `403` | The key's system is inactive. Activate it under **Admin → Systems**. |
+| `422` on `category_id` | Use a category ID that exists in Resolv, or leave the field out. |
+| `422` on attachments | Send as `multipart/form-data` with the field name `attachments[]`; check the file types and the 10 MB limit. |
+| `429` | You hit `TICKET_API_RATE_LIMIT`. Slow down or ask an admin to raise the limit. |
+| Ticket not reaching the expected team | The system's **Team** decides routing. Set it under **Admin → Systems**. |
+| Requester got no confirmation email | Check that the queue worker is running. Notifications are queued. |
+
+---
+
+## 7. Implementation notes (Resolv developers)
+
+| Concern | Location |
+|---|---|
+| Route | `routes/api.php`, in the `v1` group with middleware `api.key` then `throttle:ticket-api` |
+| Key authentication | `app/Http/Middleware/AuthenticateApiKey.php`, registered as the alias `api.key` in `bootstrap/app.php` |
+| Key model | `app/Models/ApiKey.php`: `issue()`, `findActive()`, `revoke()`, `markUsed()`. Keys are `rsv_` + 40 random characters, stored as a SHA-256 hash plus a 12-character display prefix. |
+| Validation | `app/Http/Requests/Api/StoreExternalTicketRequest.php` |
+| Controller | `app/Http/Controllers/Api/TicketController.php` |
+| Shared intake steps | `app/Services/TicketIntake.php`, also used by the web and guest forms |
+| Rate limiter | `ticket-api` in `app/Providers/AppServiceProvider.php`; config `tickets.api.rate_limit_per_minute` |
+| JSON errors for `/api/*` | `shouldRenderJsonWhen` in `bootstrap/app.php` |
+| Admin CRUD | `app/Http/Controllers/Admin/ApiKeyController.php` and `resources/js/Pages/Admin/ApiKeys/Index.vue` |
+| Tests | `tests/Feature/Api/TicketIntakeApiTest.php`, `tests/Feature/AdminApiKeyManagementTest.php` |
+
+Add new endpoints under the `/api/v1` group so they inherit key authentication and rate limiting. Read the calling system from `$request->attributes->get('application')`, and the key from `$request->attributes->get('api_key')`.
