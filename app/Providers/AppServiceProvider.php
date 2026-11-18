@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,5 +24,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // External ticket submissions: limited per API key and client IP.
+        RateLimiter::for('ticket-api', function (Request $request) {
+            $key = $request->attributes->get('api_key')?->id ?? 'none';
+
+            return Limit::perMinute(config('tickets.api.rate_limit_per_minute'))
+                ->by($key.'|'.$request->ip());
+        });
     }
 }

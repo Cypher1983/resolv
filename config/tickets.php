@@ -50,4 +50,18 @@ return [
         'open_statuses' => ['open', 'pending'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Ticket API
+    |--------------------------------------------------------------------------
+    |
+    | External websites create tickets through POST /api/v1/tickets using an
+    | application API key. Requests are rate limited per key and client IP.
+    |
+    */
+
+    'api' => [
+        'rate_limit_per_minute' => (int) env('TICKET_API_RATE_LIMIT', 30),
+    ],
+
 ];
