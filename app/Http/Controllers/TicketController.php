@@ -14,18 +14,16 @@ use App\Models\TicketAttachment;
 use App\Models\User;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketClosed;
-use App\Notifications\TicketCreated;
-use App\Notifications\TicketLinkedToCustomer;
 use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketSubmitted;
 use App\Notifications\TicketUnassigned;
 use App\Services\SlaClock;
+use App\Services\TicketIntake;
 use App\Services\TicketRouter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
@@ -34,7 +32,10 @@ use Inertia\Response;
 
 class TicketController extends Controller
 {
-    public function __construct(private readonly TicketRouter $router) {}
+    public function __construct(
+        private readonly TicketRouter $router,
+        private readonly TicketIntake $intake,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -241,11 +242,11 @@ class TicketController extends Controller
             'user_id'     => null,
         ]);
 
-        $this->linkToCustomer($ticket, $validated['email'], $validated['name']);
+        $this->intake->linkToCustomer($ticket, $validated['email'], $validated['name']);
 
-        $this->storeAttachments($request, $ticket);
+        $this->intake->storeAttachments($ticket, $request->file('attachments', []));
 
-        $this->routeNewTicket($ticket);
+        $this->intake->routeNewTicket($ticket);
         $ticket->notifyRequester(new TicketSubmitted($ticket));
 
         return redirect(
@@ -292,15 +293,15 @@ class TicketController extends Controller
             'status'         => 'open',
         ]);
 
-        $this->linkToCustomer(
+        $this->intake->linkToCustomer(
             $ticket,
             $asGuest ? $validated['guest_email'] : $request->user()->email,
             $asGuest ? $validated['guest_name'] : $request->user()->name,
         );
 
-        $this->storeAttachments($request, $ticket, $asGuest ? null : $request->user()->id);
+        $this->intake->storeAttachments($ticket, $request->file('attachments', []), $asGuest ? null : $request->user()->id);
 
-        $this->routeNewTicket($ticket);
+        $this->intake->routeNewTicket($ticket);
         $ticket->notifyRequester(new TicketSubmitted($ticket));
 
         return redirect()->route('tickets.show', $ticket)
@@ -519,10 +520,10 @@ class TicketController extends Controller
         $ticket->update(['customer_id' => $customer->id]);
 
         if ($ticket->requester_email) {
-            $this->addCustomerContact($customer, $ticket->requester_email, $ticket->requester_name);
+            $this->intake->addCustomerContact($customer, $ticket->requester_email, $ticket->requester_name);
         }
 
-        $this->notifyCustomerTeams($ticket, $customer);
+        $this->intake->notifyCustomerTeams($ticket, $customer);
 
         return back()->with('success', 'Customer linked to ticket.');
     }
@@ -635,109 +636,5 @@ class TicketController extends Controller
         $slugs = $this->priorities()->pluck('slug')->all();
 
         return ! empty($slugs) ? $slugs : ['low', 'medium', 'high', 'urgent'];
-    }
-
-    private function linkToCustomer(Ticket $ticket, ?string $email, ?string $name = null): void
-    {
-        if (! $email) {
-            return;
-        }
-
-        if ($ticket->customer_id) {
-            return;
-        }
-
-        $customer = $ticket->resolveCustomer($email);
-
-        if ($customer) {
-            $ticket->update(['customer_id' => $customer->id]);
-            $this->addCustomerContact($customer, $email, $name);
-            $this->notifyCustomerTeams($ticket, $customer);
-        }
-    }
-
-    private function addCustomerContact(Customer $customer, string $email, ?string $name): void
-    {
-        $exists = CustomerContact::whereRaw('LOWER(email) = ?', [strtolower($email)])->exists();
-
-        if (! $exists) {
-            $customer->contacts()->create([
-                'name'  => $name ?: $email,
-                'email' => $email,
-            ]);
-        }
-    }
-
-    /**
-     * Route a new ticket to its team/agent and send the creation notifications:
-     * admins always hear about it; the assignee gets an assignment notice, or the
-     * whole team is told when the ticket is left in its queue.
-     */
-    private function routeNewTicket(Ticket $ticket): void
-    {
-        $admins = $this->notifyAdminsOfNewTicket($ticket);
-        $assignee = $this->router->route($ticket);
-
-        if ($assignee) {
-            $assignee->notify(new TicketAssigned($ticket));
-
-            return;
-        }
-
-        $this->notifyResponsibleTeam($ticket, $admins);
-    }
-
-    private function notifyAdminsOfNewTicket(Ticket $ticket): Collection
-    {
-        $admins = User::whereHas('roles', fn($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get();
-
-        if ($admins->isNotEmpty()) {
-            Notification::send($admins, new TicketCreated($ticket));
-        }
-
-        return $admins;
-    }
-
-    private function notifyResponsibleTeam(Ticket $ticket, Collection $alreadyNotified): void
-    {
-        $team = $ticket->team;
-
-        if (! $team) {
-            return;
-        }
-
-        $users = $team->users()->get()->reject(
-            fn(User $user) => $alreadyNotified->contains('id', $user->id)
-        );
-
-        if ($users->isNotEmpty()) {
-            Notification::send($users, new TicketCreated($ticket));
-        }
-    }
-
-    private function notifyCustomerTeams(Ticket $ticket, Customer $customer): void
-    {
-        $users = $customer->teams()->with('users')->get()
-            ->flatMap(fn($team) => $team->users)
-            ->unique('id');
-
-        if ($users->isNotEmpty()) {
-            Notification::send($users, new TicketLinkedToCustomer($ticket, $customer));
-        }
-    }
-
-    private function storeAttachments(Request $request, Ticket $ticket, ?int $uploadedBy = null): void
-    {
-        foreach ($request->file('attachments', []) as $file) {
-            $path = $file->store('ticket-attachments/' . $ticket->id);
-
-            $ticket->attachments()->create([
-                'original_name' => $file->getClientOriginalName(),
-                'path' => $path,
-                'mime_type' => $file->getClientMimeType(),
-                'size' => $file->getSize(),
-                'uploaded_by' => $uploadedBy,
-            ]);
-        }
     }
 }
