@@ -41,6 +41,11 @@ class Application extends Model
         return $this->belongsToMany(Customer::class, 'customer_application');
     }
 
+    public function apiKeys(): HasMany
+    {
+        return $this->hasMany(ApiKey::class);
+    }
+
     public function supportAgents(): BelongsToMany
     {
         return $this->belongsToMany(User::class);
