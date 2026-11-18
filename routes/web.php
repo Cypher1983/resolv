@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ApiKeyController;
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CustomerController;
@@ -125,6 +126,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->middlewareFor('store', 'permission:applications.create')
             ->middlewareFor('update', 'permission:applications.update')
             ->middlewareFor('destroy', 'permission:applications.delete');
+
+        Route::resource('api-keys', ApiKeyController::class)->except(['create', 'edit', 'show'])
+            ->middlewareFor('index', 'permission:api-keys.view')
+            ->middlewareFor('store', 'permission:api-keys.create')
+            ->middlewareFor('update', 'permission:api-keys.update')
+            ->middlewareFor('destroy', 'permission:api-keys.delete');
+        Route::post('api-keys/{api_key}/revoke', [ApiKeyController::class, 'revoke'])->name('api-keys.revoke')->middleware('permission:api-keys.update');
 
         Route::get('sla-settings', [SlaSettingsController::class, 'index'])->name('sla-settings.index')->middleware('permission:sla-settings.view');
         Route::put('sla-settings', [SlaSettingsController::class, 'update'])->name('sla-settings.update')->middleware('permission:sla-settings.update');
