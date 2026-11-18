@@ -9,7 +9,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 class PermissionSeeder extends Seeder
 {
-    private const RESOURCES = ['users', 'teams', 'categories', 'customers', 'priorities', 'applications', 'tickets'];
+    private const RESOURCES = ['users', 'teams', 'categories', 'customers', 'priorities', 'applications', 'tickets', 'api-keys'];
 
     private const ACTIONS = ['view', 'create', 'update', 'delete'];
 
