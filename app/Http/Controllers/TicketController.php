@@ -316,6 +316,10 @@ class TicketController extends Controller
             abort(403);
         }
 
+        // Internal notes, integration events and their attachments are for staff only,
+        // so they are never sent to anyone else.
+        $hideInternal = ! $user->isStaff();
+
         $ticket->load([
             'user:id,name,email',
             'category:id,name,color,team_id',
@@ -327,8 +331,13 @@ class TicketController extends Controller
             'tags:id,name,color',
             'customer:id,name,type',
             'customer.prioritySlas',
-            'attachments:id,ticket_id,original_name,path,mime_type,size,uploaded_by,created_at',
+            'attachments' => fn ($query) => $query
+                ->select(['id', 'ticket_id', 'original_name', 'path', 'mime_type', 'size', 'uploaded_by', 'created_at'])
+                ->when($hideInternal, fn ($query) => $query->where(fn ($query) => $query
+                    ->whereNull('ticket_reply_id')
+                    ->orWhereHas('reply', fn ($query) => $query->where('is_internal', false)))),
             'attachments.uploader:id,name',
+            'replies' => fn ($query) => $query->when($hideInternal, fn ($query) => $query->where('is_internal', false)),
             'replies.user:id,name,email',
             'replies.user.roles:id,name',
             'replies.attachments:id,ticket_id,ticket_reply_id,original_name,path,mime_type,size,uploaded_by,created_at',
