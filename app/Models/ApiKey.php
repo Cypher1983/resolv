@@ -11,8 +11,17 @@ class ApiKey extends Model
 {
     public const PREFIX = 'rsv_';
 
+    /** Scopes an integration key can hold. Application keys hold none. */
+    public const SCOPES = [
+        'tickets:read',
+        'tickets:read-internal',
+        'summary:read',
+        'tickets:write',
+    ];
+
     protected $fillable = [
         'application_id',
+        'scopes',
         'name',
         'key_hash',
         'key_prefix',
@@ -26,6 +35,7 @@ class ApiKey extends Model
     ];
 
     protected $casts = [
+        'scopes' => 'array',
         'last_used_at' => 'datetime',
         'revoked_at' => 'datetime',
     ];
@@ -40,6 +50,28 @@ class ApiKey extends Model
         $plain = self::PREFIX.Str::random(40);
 
         $key = $application->apiKeys()->create([
+            'name' => $name,
+            'key_hash' => self::hash($plain),
+            'key_prefix' => substr($plain, 0, 12),
+            'created_by' => $createdBy?->id,
+        ]);
+
+        return [$key, $plain];
+    }
+
+    /**
+     * Create an integration key, not tied to one application. The plain key is returned only here.
+     *
+     * @param  list<string>  $scopes
+     * @return array{0: ApiKey, 1: string}
+     */
+    public static function issueIntegration(string $name, array $scopes, ?User $createdBy = null): array
+    {
+        $plain = self::PREFIX.Str::random(40);
+
+        $key = self::create([
+            'application_id' => null,
+            'scopes' => array_values(array_intersect(self::SCOPES, $scopes)),
             'name' => $name,
             'key_hash' => self::hash($plain),
             'key_prefix' => substr($plain, 0, 12),
@@ -65,6 +97,16 @@ class ApiKey extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->whereNull('revoked_at');
+    }
+
+    public function isIntegration(): bool
+    {
+        return $this->application_id === null;
+    }
+
+    public function hasScope(string $scope): bool
+    {
+        return in_array($scope, $this->scopes ?? [], true);
     }
 
     public function isRevoked(): bool

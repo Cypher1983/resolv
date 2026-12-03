@@ -9,9 +9,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Authenticates external API calls by application API key, sent as
+ * Authenticates external API calls by API key, sent as
  * "Authorization: Bearer <key>" (or the X-Api-Key header as a fallback).
- * The matched key and its application are stored on the request attributes.
+ * The matched key is stored on the request attributes, and for an
+ * application key its application too.
  */
 class AuthenticateApiKey
 {
@@ -21,7 +22,20 @@ class AuthenticateApiKey
 
         $apiKey = $plain ? ApiKey::findActive($plain) : null;
 
-        if (! $apiKey || ! $apiKey->application) {
+        if (! $apiKey) {
+            return $this->reject('Invalid or missing API key.', 401);
+        }
+
+        // An integration key has no application; each endpoint checks its scopes.
+        // The application attribute stays unset, so intake still refuses it.
+        if ($apiKey->isIntegration()) {
+            $apiKey->markUsed();
+            $request->attributes->set('api_key', $apiKey);
+
+            return $next($request);
+        }
+
+        if (! $apiKey->application) {
             return $this->reject('Invalid or missing API key.', 401);
         }
 
