@@ -12,6 +12,9 @@ use Illuminate\Support\Str;
  */
 class AttachmentImporter implements ImportStep
 {
+    /** Matches what our own upload forms accept; the source also holds uploaded web shells. */
+    private const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'jpg', 'jpeg', 'png', 'webp'];
+
     private const IMAGE_EXTENSIONS = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp', 'image/bmp' => 'bmp'];
 
     private int $count = 0;
@@ -54,6 +57,12 @@ class AttachmentImporter implements ImportStep
 
         foreach (json_decode((string) $names, true) ?: [] as $name) {
             $file = "{$context->filesPath}/{$folder}/{$name}";
+
+            if (! in_array(Str::lower(pathinfo($name, PATHINFO_EXTENSION)), self::ALLOWED_EXTENSIONS, true)) {
+                $context->warn("Attachment type not allowed, skipped: {$folder}/{$name}");
+
+                continue;
+            }
 
             if (! is_file($file)) {
                 $context->warn("Attachment not found, skipped: {$folder}/{$name}");
