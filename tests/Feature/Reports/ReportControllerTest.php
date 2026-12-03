@@ -71,6 +71,24 @@ class ReportControllerTest extends TestCase
                 ->where('options.teams.0.name', 'Platform'));
     }
 
+    public function test_agents_are_only_offered_their_teammates_in_the_agent_filter(): void
+    {
+        $viewer = $this->user('agent', $this->platform);
+        $teammate = $this->user('agent', $this->platform);
+        $outsider = $this->user('agent', $this->billing);
+
+        $this->actingAs($viewer)
+            ->get(route('reports.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('options.agents', fn ($agents) => collect($agents)->pluck('id')->sort()->values()->all()
+                    === collect([$viewer->id, $teammate->id])->sort()->values()->all()));
+
+        $this->actingAs($this->user('admin'))
+            ->get(route('reports.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('options.agents', fn ($agents) => collect($agents)->pluck('id')->contains($outsider->id)));
+    }
+
     public function test_agents_cannot_widen_their_scope_with_a_team_filter(): void
     {
         $this->actingAs($this->user('agent', $this->platform))
