@@ -247,7 +247,7 @@ class IntegrationTicketWriteTest extends TestCase
             ->getJson("/api/v1/tickets/{$reference}")
             ->assertOk()
             ->assertJsonPath('data.thread.0.author_type', 'integration')
-            ->assertJsonPath('data.thread.0.author_name', 'WatchTowerX')
+            ->assertJsonPath('data.thread.0.author', 'WatchTowerX')
             ->assertJsonPath('data.thread.0.body', 'Update: Still down.');
     }
 

@@ -15,7 +15,6 @@ use App\Services\TicketIntake;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class TicketController extends Controller
 {
@@ -25,12 +24,12 @@ class TicketController extends Controller
      * List open and pending tickets on active systems for an integration,
      * SLA due soonest first.
      */
-    public function index(ListTicketsRequest $request): AnonymousResourceCollection
+    public function index(ListTicketsRequest $request): JsonResponse
     {
         $filters = $request->validated();
 
         $tickets = Ticket::query()
-            ->with(['application:id,slug,name', 'customer:id,name', 'assignedAgent:id,name'])
+            ->with(['application:id,slug,name', 'customer:id,name', 'assignedAgent:id,name', 'team:id,name'])
             // Only tickets on active systems.
             ->whereHas('application', fn ($query) => $query
                 ->where('is_active', true)
@@ -44,10 +43,17 @@ class TicketController extends Controller
             ->orderBy('sla_due_at')
             ->latest()
             ->latest('id')
-            ->paginate($filters['per_page'] ?? 50)
-            ->withQueryString();
+            ->paginate($filters['per_page'] ?? 50);
 
-        return IntegrationTicketResource::collection($tickets);
+        return response()->json([
+            'data' => IntegrationTicketResource::collection($tickets->items()),
+            'meta' => [
+                'page' => $tickets->currentPage(),
+                'per_page' => $tickets->perPage(),
+                'total' => $tickets->total(),
+                'last_page' => $tickets->lastPage(),
+            ],
+        ]);
     }
 
     /**
@@ -64,8 +70,10 @@ class TicketController extends Controller
                 'application:id,slug,name',
                 'customer:id,name',
                 'assignedAgent:id,name',
+                'team:id,name',
+                'user:id,name,email',
                 'replies' => fn ($query) => $query
-                    ->with('user.roles')
+                    ->with(['user.roles', 'attachments:id,ticket_reply_id,original_name,size'])
                     ->unless($apiKey->hasScope('tickets:read-internal'), fn ($query) => $query->where('is_internal', false)),
             ])
             ->where('reference_id', $reference)

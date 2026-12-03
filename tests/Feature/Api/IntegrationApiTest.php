@@ -6,7 +6,9 @@ use App\Models\ApiKey;
 use App\Models\Application;
 use App\Models\Customer;
 use App\Models\CustomerContact;
+use App\Models\Team;
 use App\Models\Ticket;
+use App\Models\TicketAttachment;
 use App\Models\TicketReply;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -127,21 +129,37 @@ class IntegrationApiTest extends TestCase
         $this->assertDatabaseCount('tickets', 0);
     }
 
-    public function test_the_ticket_list_returns_tickets_newest_first_without_contact_details(): void
+    public function test_the_ticket_list_items_have_the_contract_fields_and_no_contact_details(): void
     {
-        $older = $this->ticket(['subject' => 'Older']);
-        $older->forceFill(['created_at' => now()->subDay()])->saveQuietly();
-        $this->ticket(['subject' => 'Newer']);
+        $customer = Customer::create(['name' => 'Acme Ltd']);
+        $team = Team::create(['name' => 'Web team', 'color' => '#2563EB']);
+        $agent = User::factory()->create(['name' => 'Alex Agent']);
+        $ticket = $this->ticket(['sla_due_at' => now()->addHours(3)]);
+        $ticket->forceFill([
+            'customer_id' => $customer->id,
+            'team_id' => $team->id,
+            'assigned_to' => $agent->id,
+            'source' => 'watchtowerx',
+            'external_ref' => 'outage-1',
+            'first_replied_at' => now(),
+        ])->saveQuietly();
 
         $response = $this->withToken($this->integrationKey(['tickets:read']))
             ->getJson('/api/v1/tickets')
             ->assertOk()
-            ->assertJsonPath('data.0.subject', 'Newer')
-            ->assertJsonPath('data.1.subject', 'Older')
+            ->assertJsonPath('data.0.reference_id', $ticket->reference_id)
             ->assertJsonPath('data.0.application', ['slug' => 'company-website', 'name' => 'Company Website'])
-            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.customer', ['id' => $customer->id, 'name' => 'Acme Ltd'])
+            ->assertJsonPath('data.0.assignee', ['name' => 'Alex Agent'])
+            ->assertJsonPath('data.0.team', ['name' => 'Web team'])
+            ->assertJsonPath('data.0.source', 'watchtowerx')
+            ->assertJsonPath('data.0.sla_due_at', $ticket->fresh()->sla_due_at->toIso8601String())
+            ->assertJsonPath('data.0.sla_breached_at', null)
+            ->assertJsonPath('data.0.url', route('tickets.show', $ticket))
+            ->assertJsonPath('meta', ['page' => 1, 'per_page' => 50, 'total' => 1, 'last_page' => 1])
             ->assertJsonMissingPath('data.0.description');
 
+        $this->assertNotNull($response->json('data.0.first_replied_at'));
         $this->assertStringNotContainsString('jane@example.com', $response->getContent());
     }
 
@@ -220,7 +238,7 @@ class IntegrationApiTest extends TestCase
         $this->withToken($key)->getJson('/api/v1/tickets?per_page=2&page=2')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.page', 2)
             ->assertJsonPath('meta.last_page', 2)
             ->assertJsonPath('meta.total', 3);
     }
@@ -246,21 +264,33 @@ class IntegrationApiTest extends TestCase
 
         $ticket = $this->ticket();
         TicketReply::create(['ticket_id' => $ticket->id, 'guest_name' => 'Jane Guest', 'guest_email' => 'jane@example.com', 'body' => 'Any news?']);
-        TicketReply::create(['ticket_id' => $ticket->id, 'user_id' => $agent->id, 'body' => 'Looking into it.']);
+        $agentReply = TicketReply::create(['ticket_id' => $ticket->id, 'user_id' => $agent->id, 'body' => 'Looking into it.']);
         TicketReply::create(['ticket_id' => $ticket->id, 'user_id' => $customer->id, 'body' => 'Thanks.']);
+        TicketAttachment::create([
+            'ticket_id' => $ticket->id,
+            'ticket_reply_id' => $agentReply->id,
+            'original_name' => 'error-log.txt',
+            'path' => 'tickets/error-log.txt',
+            'mime_type' => 'text/plain',
+            'size' => 2048,
+        ]);
 
         $response = $this->withToken($this->integrationKey(['tickets:read']))
             ->getJson('/api/v1/tickets/'.$ticket->reference_id)
             ->assertOk()
             ->assertJsonPath('data.reference_id', $ticket->reference_id)
-            ->assertJsonPath('data.description', 'The pay button does nothing.');
+            ->assertJsonPath('data.description', 'The pay button does nothing.')
+            ->assertJsonPath('data.requester', ['name' => 'Jane Guest', 'email' => 'jane@example.com'])
+            ->assertJsonPath('data.thread.1.attachments', [['name' => 'error-log.txt', 'size' => 2048]])
+            ->assertJsonPath('data.thread.0.attachments', []);
 
         $this->assertSame(
             [['Jane Guest', 'guest'], ['Alex Agent', 'agent'], ['Casey Customer', 'customer']],
-            array_map(fn ($reply) => [$reply['author_name'], $reply['author_type']], $response->json('data.thread')),
+            array_map(fn ($reply) => [$reply['author'], $reply['author_type']], $response->json('data.thread')),
         );
-        $this->assertStringNotContainsString('jane@example.com', $response->getContent());
+        // Reply authors' emails and attachment paths never leave Resolv.
         $this->assertStringNotContainsString($agent->email, $response->getContent());
+        $this->assertStringNotContainsString('tickets/error-log.txt', $response->getContent());
     }
 
     public function test_internal_notes_need_the_read_internal_scope(): void
