@@ -349,15 +349,15 @@ The list shows **Integration** and the key's scopes in the System column. Rename
 
 ### `GET /api/v1/tickets`
 
-Scope `tickets:read`. Tickets across all systems, newest first.
+Scope `tickets:read`. Tickets on **active** systems, the SLA due soonest first; tickets without an SLA come last, newest first.
 
 | Parameter | Values |
 |---|---|
-| `status` | `open`, `pending`, `resolved` or `closed` |
-| `priority` | A priority slug that exists in Resolv, e.g. `urgent` |
-| `application` | A system's slug, e.g. `company-website` |
-| `sla` | `at-risk`: not resolved or closed, and the SLA is breached, or due within 2 hours and not paused |
-| `per_page` | 1 to 100, default 25 |
+| `status` | One or more of `open`, `pending`, `resolved`, `closed`, comma-separated. Default `open,pending` |
+| `priority` | One or more priority slugs that exist in Resolv, comma-separated, e.g. `urgent,high` |
+| `application` | One or more systems' slugs, comma-separated, e.g. `company-website` |
+| `sla` | `at-risk`: not resolved or closed, not breached or paused, and due within 2 hours. `breached`: not resolved or closed, and the SLA was breached |
+| `per_page` | 1 to 100, default 50 |
 | `page` | Page number, default 1 |
 
 ```json
@@ -369,23 +369,26 @@ Scope `tickets:read`. Tickets across all systems, newest first.
       "status": "open",
       "priority": "urgent",
       "application": { "slug": "company-website", "name": "Company Website" },
-      "customer": "Acme Ltd",
-      "assignee": "Alex Agent",
-      "sla": { "due_at": "2026-12-03T14:00:00+02:00", "breached_at": null, "paused": false },
+      "customer": { "id": 7, "name": "Acme Ltd" },
+      "assignee": { "name": "Alex Agent" },
+      "team": { "name": "Web" },
+      "source": "watchtowerx",
       "created_at": "2026-12-03T09:15:02+02:00",
-      "updated_at": "2026-12-03T10:02:44+02:00"
+      "first_replied_at": "2026-12-03T09:31:10+02:00",
+      "sla_due_at": "2026-12-03T14:00:00+02:00",
+      "sla_breached_at": null,
+      "url": "https://resolv.example.com/tickets/42"
     }
   ],
-  "links": { "first": "…", "last": "…", "prev": null, "next": "…" },
-  "meta": { "current_page": 1, "last_page": 3, "per_page": 25, "total": 61 }
+  "meta": { "page": 1, "per_page": 50, "total": 61, "last_page": 2 }
 }
 ```
 
-`customer` and `assignee` are names, or `null`. Requester emails and the description are never included in the list.
+`customer`, `assignee` and `team` are `null` when not set. `source` is `null` for tickets that did not come from an integration. `url` is the ticket's page in Resolv, for staff. Requester emails and the description are never included in the list.
 
 ### `GET /api/v1/tickets/{reference}`
 
-Scope `tickets:read`. One ticket by its reference: the list fields plus `description` and `thread`, oldest message first.
+Scope `tickets:read`. One ticket by its reference: the list fields plus `description`, `requester` and `thread`, oldest message first.
 
 ```json
 {
@@ -393,19 +396,20 @@ Scope `tickets:read`. One ticket by its reference: the list fields plus `descrip
     "reference_id": "TKT-00042",
     "subject": "Checkout is broken",
     "description": "The pay button does nothing.",
+    "requester": { "name": "Jane Guest", "email": "jane@example.com" },
     "thread": [
-      { "author_name": "Jane Guest", "author_type": "guest", "body": "Any news?", "is_internal": false, "created_at": "2026-12-03T09:40:00+02:00" },
-      { "author_name": "Alex Agent", "author_type": "agent", "body": "Looking into it.", "is_internal": false, "created_at": "2026-12-03T10:02:44+02:00" }
+      { "author": "Jane Guest", "author_type": "guest", "is_internal": false, "body": "Any news?", "created_at": "2026-12-03T09:40:00+02:00", "attachments": [] },
+      { "author": "Alex Agent", "author_type": "agent", "is_internal": false, "body": "Looking into it.", "created_at": "2026-12-03T10:02:44+02:00", "attachments": [{ "name": "trace.txt", "size": 2048 }] }
     ]
   }
 }
 ```
 
-The other list fields are left out of this example for brevity. `author_type` is `agent` (Resolv staff), `customer` (a signed-in customer), `guest`, or `integration` (an event an integration added; see below). Internal notes are left out unless the key also has `tickets:read-internal`. Authors' emails are never included.
+The other list fields are left out of this example for brevity. `author_type` is `agent` (Resolv staff), `customer` (a signed-in customer), `guest`, or `integration` (an event an integration added; see below). Internal notes are left out unless the key also has `tickets:read-internal`. Authors' emails are never included, and attachments give name and size only.
 
 ### `GET /api/v1/applications/summary`
 
-Scope `summary:read`. Ticket counts for every system, including inactive ones, ordered by name, with the customers who use each system.
+Scope `summary:read`. Ticket counts for every **active** system, ordered by name, with the customers who use each system.
 
 ```json
 {
@@ -413,10 +417,12 @@ Scope `summary:read`. Ticket counts for every system, including inactive ones, o
     {
       "slug": "company-website",
       "name": "Company Website",
-      "is_active": true,
       "open": 12,
+      "pending": 3,
       "urgent": 2,
       "sla_at_risk": 3,
+      "sla_breached": 1,
+      "oldest_open_at": "2026-11-28T08:12:00+02:00",
       "customers": [
         {
           "name": "Acme Ltd",
@@ -427,11 +433,12 @@ Scope `summary:read`. Ticket counts for every system, including inactive ones, o
         }
       ]
     }
-  ]
+  ],
+  "generated_at": "2026-12-03T10:05:00+02:00"
 }
 ```
 
-`open` counts tickets with status `open` or `pending`. `urgent` counts the open ones with priority `urgent`. `sla_at_risk` uses the same rule as `sla=at-risk` above.
+`open` and `pending` count tickets with that status. `urgent` counts the open and pending ones with priority `urgent`. `sla_at_risk` and `sla_breached` use the same rules as the `sla` filter above. `oldest_open_at` is when the oldest open or pending ticket was created, or `null` when there is none.
 
 `customers` lists the customers linked to the system under **Admin → Customers**, by name. Each customer's `contacts` give **name and role only**, never email or phone, with the default contact first and the rest by name. `role` can be `null`. A system with no linked customers has an empty list.
 
@@ -444,11 +451,13 @@ Scope `tickets:write`. The same endpoint and fields as intake ([section 3](#3-ap
 | `application` | yes | Slug of the system to file the ticket under |
 | `priority` | no | A priority slug that exists in Resolv; default `medium` |
 | `source` | with `external_ref` | Your system's name, e.g. `watchtowerx`: letters, numbers, `-` and `_`, max 50 |
-| `external_ref` | with `source` | Your own ID for what the ticket is about, e.g. the outage ID; max 191 |
+| `external_ref` | with `source` | Your own ID for what the ticket is about, e.g. the outage ID; max 100 |
+
+Unlike intake, `name` and `email` are optional: leave both out when nobody asked for the ticket. `name` is required when `email` is given. Without a requester nobody gets a confirmation email.
 
 `source` and `external_ref` make the request **safe to retry**. The first request with a pair opens the ticket and returns `201`. Any later request with the same pair returns `200` with that same ticket and does nothing else: no new ticket, routing or emails. This holds even if the ticket was since deleted, and for two identical requests arriving together.
 
-For `name` and `email`, WatchTowerX sends its own fixed contact address, so no customer is emailed about a system ticket. Tickets with `source` `watchtowerx` get no "ticket submitted" confirmation email at all. Resolv's staff are still notified as for any new ticket. Status is always `open`.
+Tickets with `source` `watchtowerx` get no "ticket submitted" confirmation email at all. Resolv's staff are still notified as for any new ticket. Status is always `open`. When no requester links the ticket to a customer and the system has **exactly one** customer, the ticket is filed under that customer.
 
 ```bash
 curl -X POST "https://resolv.example.com/api/v1/tickets" \
@@ -460,14 +469,12 @@ curl -X POST "https://resolv.example.com/api/v1/tickets" \
         "priority": "urgent",
         "source": "watchtowerx",
         "external_ref": "outage-8812",
-        "name": "WatchTowerX",
-        "email": "alerts@watchtowerx.example",
         "subject": "Company Website is down",
         "description": "No response since 09:46."
       }'
 ```
 
-The response has the same shape as intake's, with status `201` for a new ticket or `200` for a repeat.
+The response has the same shape as intake's, plus `url`, the ticket's page in Resolv for staff. The status is `201` for a new ticket or `200` for a repeat.
 
 ### Ticket events: `POST /api/v1/tickets/{reference}/events`
 
@@ -476,16 +483,20 @@ Scope `tickets:write`. Adds a note to a ticket, e.g. when the system recovers.
 | Field | Required | Rules |
 |---|---|---|
 | `type` | yes | `recovered` or `update` |
-| `message` | yes | max 5,000 characters |
-| `occurred_at` | no | When it happened, as an ISO 8601 date and time |
+| `external_ref` | yes | The `external_ref` the ticket was opened with |
+| `body` | yes | max 5,000 characters |
+| `occurred_at` | yes | When it happened, as an ISO 8601 date and time |
+| `internal` | no | `true` (default) for an internal note, `false` for a reply customers can see |
 
-The event becomes an **internal note** in the ticket's conversation, authored by the key's name. Its text is e.g. `Recovered: Back up after 14 min.`, followed by `Happened at …` when `occurred_at` is given. Agents see it on the ticket page with a blue background; customers never see it. Reading it back through the API needs `tickets:read-internal`, and it shows `author_type: "integration"`.
+The event is added to the ticket's conversation, authored by the key's name. Its text is e.g. `Recovered: Back up after 14 min.` followed by `Happened at …`. Agents see it on the ticket page with a blue background. An internal event is never shown to customers, and reading it back through the API needs `tickets:read-internal`. Either way it shows `author_type: "integration"`.
 
-An event never changes the ticket: status, SLA and reminders stay as they are, and nobody is emailed. Close or resolve the ticket in Resolv. A retried event adds a second note.
+An event never changes the ticket: status, SLA and reminders stay as they are, and nobody is emailed. Close or resolve the ticket in Resolv.
+
+If `external_ref` is not the one the ticket was opened with, nothing is added and Resolv returns `409`. Sending the same event again (same type, body and time) returns `200` with the note already added instead of adding another.
 
 ```json
 {
-  "data": { "reference_id": "TKT-00042", "type": "recovered", "created_at": "2026-12-03T10:00:12+00:00" }
+  "data": { "reference_id": "TKT-00042", "type": "recovered", "ticket_status": "open", "created_at": "2026-12-03T10:00:12+00:00" }
 }
 ```
 
@@ -497,5 +508,6 @@ An event never changes the ticket: status, SLA and reminders stay as they are, a
 | `403` | An application key, or an integration key without the endpoint's scope: `{"message": "This key does not have the tickets:read scope."}` (or `tickets:write`) |
 | `403` | Opening a ticket on an inactive system: `{"message": "This system is not accepting tickets."}` |
 | `404` | No ticket with that reference |
+| `409` | An event whose `external_ref` does not match the ticket's |
 | `422` | Invalid input, with `errors` per field |
 | `429` | Over 120 requests a minute; respect `Retry-After` |
