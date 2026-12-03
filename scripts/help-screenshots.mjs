@@ -78,8 +78,30 @@ const ids = JSON.parse(tinker(`
 `));
 
 // 3. Serve the app from the demo database.
-const server = spawn('php', ['artisan', 'serve', '--host=127.0.0.1', `--port=${port}`], { cwd: root, env, stdio: 'ignore' });
-process.on('exit', () => server.kill());
+// `artisan serve` runs PHP's built-in server as a child process, so stopping only `artisan`
+// would leave the server running. Give it its own process group and stop the whole tree.
+const server = spawn('php', ['artisan', 'serve', '--host=127.0.0.1', `--port=${port}`], {
+    cwd: root,
+    env,
+    stdio: 'ignore',
+    detached: process.platform !== 'win32',
+});
+
+function stopServer() {
+    if (server.exitCode !== null || server.signalCode !== null) return;
+
+    if (process.platform === 'win32') {
+        spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+        try {
+            process.kill(-server.pid);
+        } catch {
+            // Already stopped.
+        }
+    }
+}
+
+process.on('exit', stopServer);
 
 async function waitForServer() {
     for (let i = 0; i < 50; i++) {
@@ -162,7 +184,7 @@ try {
     }
 } finally {
     await browser.close();
-    server.kill();
+    stopServer();
 }
 
 console.log(`Done: screenshots are in ${outDir}`);
