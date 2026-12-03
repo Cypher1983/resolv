@@ -8,6 +8,7 @@ use App\Services\ConsulteazeImport\CustomerImporter;
 use App\Services\ConsulteazeImport\ImportContext;
 use App\Services\ConsulteazeImport\ImportStep;
 use App\Services\ConsulteazeImport\PriorityImporter;
+use App\Services\ConsulteazeImport\ReplyImporter;
 use App\Services\ConsulteazeImport\StaffImporter;
 use App\Services\ConsulteazeImport\TicketImporter;
 use Carbon\CarbonImmutable;
@@ -61,6 +62,7 @@ class ImportConsulteazeSupport extends Command
             'Priority SLA hours' => new PriorityImporter,
             'Customer contacts' => new CustomerImporter,
             'Tickets' => new TicketImporter,
+            'Replies' => new ReplyImporter,
         ];
     }
 
