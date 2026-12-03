@@ -15,10 +15,12 @@ import gettingStarted from './sections/getting-started.js';
 import customers from './sections/customers.js';
 import agents from './sections/agents.js';
 import reports from './sections/reports.js';
+import admin from './sections/admin.js';
 
 export const sections = [
 	...gettingStarted,
 	...customers,
 	...agents,
 	...reports,
+	...admin,
 ];
