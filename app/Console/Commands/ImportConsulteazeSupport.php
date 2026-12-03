@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Ticket;
+use App\Services\ConsulteazeImport\CategoryImporter;
 use App\Services\ConsulteazeImport\ImportContext;
 use App\Services\ConsulteazeImport\ImportStep;
 use App\Services\ConsulteazeImport\StaffImporter;
@@ -53,6 +54,7 @@ class ImportConsulteazeSupport extends Command
     {
         return [
             'Staff' => new StaffImporter,
+            'Categories' => new CategoryImporter,
         ];
     }
 
