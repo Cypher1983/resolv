@@ -19,6 +19,25 @@ const props = defineProps({
     requesterLinkedCustomer: { type: Object, default: null },
     activity: { type: Array, default: () => [] },
     sla: { type: Object, default: null },
+    systemStatus: { type: Object, default: null },
+});
+
+// Live state of the ticket's system from WatchTowerX; hidden when unknown or unavailable.
+const systemStatusLabel = computed(() => {
+    const status = props.systemStatus;
+
+    if (status?.state === 'up') return 'Up';
+    if (status?.state === 'maintenance') return 'In maintenance';
+    if (status?.state !== 'down') return null;
+    if (!status.down_since) return 'Down';
+
+    const minutes = Math.max(1, Math.round((Date.now() - new Date(status.down_since).getTime()) / 60000));
+    if (minutes < 60) return `Down for ${minutes} min`;
+
+    const hours = Math.floor(minutes / 60);
+    if (hours < 48) return `Down for ${hours} h ${minutes % 60} min`;
+
+    return `Down for ${Math.floor(hours / 24)} days`;
 });
 
 const activityTitle = (entry) => {
@@ -203,6 +222,19 @@ const statusTone = (status) => ({
                         <SlaBadge v-if="isStaff" :sla="sla" />
                         <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{{ ticket.category?.name || 'Uncategorized' }}</span>
                         <span v-if="ticket.application?.name" class="rounded-full bg-cyan-100 px-2.5 py-1 text-xs text-cyan-700">{{ ticket.application.name }}</span>
+                        <span
+                            v-if="isStaff && systemStatusLabel"
+                            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
+                            :class="{
+                                'bg-rose-100 text-rose-700': systemStatus.state === 'down',
+                                'bg-emerald-100 text-emerald-700': systemStatus.state === 'up',
+                                'bg-amber-100 text-amber-700': systemStatus.state === 'maintenance',
+                            }"
+                            title="Live status from WatchTowerX"
+                        >
+                            <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                            {{ systemStatusLabel }}
+                        </span>
                         <span v-if="ticket.team?.name" class="rounded-full bg-indigo-100 px-2.5 py-1 text-xs text-indigo-700">{{ ticket.team.name }}</span>
                     </div>
                     <p class="whitespace-pre-line text-sm leading-6 text-slate-700">{{ ticket.description }}</p>

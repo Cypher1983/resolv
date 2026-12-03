@@ -20,6 +20,7 @@ use App\Notifications\TicketUnassigned;
 use App\Services\SlaClock;
 use App\Services\TicketIntake;
 use App\Services\TicketRouter;
+use App\Services\WatchTowerStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -308,7 +309,7 @@ class TicketController extends Controller
             ->with('success', 'Ticket created successfully.');
     }
 
-    public function show(Request $request, Ticket $ticket): Response
+    public function show(Request $request, Ticket $ticket, WatchTowerStatus $watchTower): Response
     {
         $user = $request->user();
 
@@ -324,7 +325,7 @@ class TicketController extends Controller
             'user:id,name,email',
             'category:id,name,color,team_id',
             'category.team:id,name,color',
-            'application:id,name,color',
+            'application:id,name,slug,color',
             'team:id,name,color',
             'prioritySetting:id,name,slug,color,time_to_resolve',
             'assignedAgent:id,name,email',
@@ -367,7 +368,23 @@ class TicketController extends Controller
             'requesterLinkedCustomer' => $requesterContact?->customer,
             'activity'   => $user->isStaff() ? $this->activityTimeline($ticket) : [],
             'sla'        => (new SlaClock)->status($ticket),
+            // Agents only, and deferred so a slow WatchTowerX never holds up the page.
+            'systemStatus' => $user->isStaff() && $ticket->application
+                ? Inertia::defer(fn () => $this->systemStatus($watchTower, $ticket->application->slug))
+                : null,
         ]);
+    }
+
+    /**
+     * @return array{state: string, down_since: ?string}|null
+     */
+    private function systemStatus(WatchTowerStatus $watchTower, string $slug): ?array
+    {
+        $status = $watchTower->forApplication($slug);
+
+        return $status
+            ? ['state' => $status['state'], 'down_since' => $status['down_since']?->toIso8601String()]
+            : null;
     }
 
     public function downloadAttachment(Request $request, Ticket $ticket, TicketAttachment $attachment)
