@@ -16,6 +16,7 @@ import customers from './sections/customers.js';
 import agents from './sections/agents.js';
 import reports from './sections/reports.js';
 import admin from './sections/admin.js';
+import faq from './sections/faq.js';
 
 export const sections = [
 	...gettingStarted,
@@ -23,4 +24,5 @@ export const sections = [
 	...agents,
 	...reports,
 	...admin,
+	...faq,
 ];
