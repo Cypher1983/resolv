@@ -23,3 +23,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Source attachment dump for import:consulteaze-support (customer files)
+/database/data
