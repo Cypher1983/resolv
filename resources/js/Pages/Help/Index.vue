@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, nextTick, onMounted } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
@@ -24,6 +24,16 @@ const visibleSections = computed(() => sections.filter((section) => section.show
 const layout = computed(() => (user.value ? AuthenticatedLayout : PublicLayout));
 
 const imageUrl = (file) => `/images/help/${file}`;
+
+// The app layout scrolls an inner panel rather than the window, so the browser does not jump to
+// a #section in the URL on load. Do it ourselves, so links like /help#reports open at that section.
+onMounted(async () => {
+	const id = decodeURIComponent(window.location.hash.slice(1));
+	if (!id) return;
+
+	await nextTick();
+	document.getElementById(id)?.scrollIntoView();
+});
 </script>
 
 <template>
