@@ -7,6 +7,7 @@ import { Head, router } from '@inertiajs/vue3';
 defineProps({
     apiKeys: { type: Array, required: true },
     applications: { type: Array, required: true },
+    scopes: { type: Array, required: true },
     issuedKey: { type: Object, default: null },
 });
 
@@ -25,7 +26,7 @@ const openEdit = (apiKey) => {
 };
 
 const revokeKey = (apiKey) => {
-    if (confirm(`Revoke "${apiKey.name}"? Websites using it will stop being able to create tickets.`)) {
+    if (confirm(`Revoke "${apiKey.name}"? Anything using it will stop working.`)) {
         router.post(route('admin.api-keys.revoke', apiKey.id));
     }
 };
@@ -73,7 +74,7 @@ const formatDate = (value) => (value ? new Date(value).toLocaleString() : 'Never
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-800">Ticket API Keys</h3>
-                        <p class="text-xs text-slate-500">Keys let external websites create tickets through <code>POST /api/v1/tickets</code>.</p>
+                        <p class="text-xs text-slate-500">Application keys let external websites create tickets through <code>POST /api/v1/tickets</code>. Integration keys give other systems scoped access across all systems.</p>
                     </div>
                     <button @click="openCreate" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
                         Create API Key
@@ -99,7 +100,13 @@ const formatDate = (value) => (value ? new Date(value).toLocaleString() : 'Never
                             </tr>
                             <tr v-for="apiKey in apiKeys" :key="apiKey.id" class="text-slate-700">
                                 <td class="px-3 py-2 font-medium text-slate-900">{{ apiKey.name }}</td>
-                                <td class="px-3 py-2">
+                                <td v-if="!apiKey.application_id" class="px-3 py-2">
+                                    <span class="font-medium text-slate-900">Integration</span>
+                                    <div class="mt-1 flex flex-wrap gap-1">
+                                        <span v-for="scope in apiKey.scopes ?? []" :key="scope" class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">{{ scope }}</span>
+                                    </div>
+                                </td>
+                                <td v-else class="px-3 py-2">
                                     <span class="inline-flex items-center gap-2">
                                         <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: apiKey.application?.color }"></span>
                                         {{ apiKey.application?.name ?? 'Deleted system' }}
@@ -131,6 +138,6 @@ const formatDate = (value) => (value ? new Date(value).toLocaleString() : 'Never
             </section>
         </div>
 
-        <ApiKeyFormModal :show="showModal" :api-key="editingKey" :applications="applications" @close="showModal = false" />
+        <ApiKeyFormModal :show="showModal" :api-key="editingKey" :applications="applications" :scopes="scopes" @close="showModal = false" />
     </AuthenticatedLayout>
 </template>

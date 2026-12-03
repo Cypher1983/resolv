@@ -8,11 +8,19 @@ const props = defineProps({
     show: { type: Boolean, default: false },
     apiKey: { type: Object, default: null },
     applications: { type: Array, required: true },
+    scopes: { type: Array, required: true },
 });
+
+const scopeDescriptions = {
+    'tickets:read': 'List tickets and read a ticket with its replies',
+    'tickets:read-internal': 'Also read internal notes on a ticket',
+    'summary:read': 'Read ticket counts per system',
+    'tickets:write': 'Open tickets on any system and add events to them',
+};
 
 const emit = defineEmits(['close']);
 
-const form = useForm({ name: '', application_id: null });
+const form = useForm({ type: 'application', name: '', application_id: null, scopes: [] });
 
 watch(
     () => props.show,
@@ -23,8 +31,10 @@ watch(
 
         form.clearErrors();
         form.defaults({
+            type: 'application',
             name: props.apiKey?.name ?? '',
             application_id: props.apiKey?.application_id ?? null,
+            scopes: [],
         });
         form.reset();
     },
@@ -61,6 +71,21 @@ const submit = () => {
             </div>
 
             <div v-if="!apiKey">
+                <span class="mb-1 block text-sm font-medium text-slate-700">Key type</span>
+                <div class="flex gap-4 text-sm text-slate-700">
+                    <label class="inline-flex items-center gap-2">
+                        <input v-model="form.type" type="radio" value="application" class="border-slate-300" />
+                        Application key
+                    </label>
+                    <label class="inline-flex items-center gap-2">
+                        <input v-model="form.type" type="radio" value="integration" class="border-slate-300" />
+                        Integration key
+                    </label>
+                </div>
+                <InputError :message="form.errors.type" />
+            </div>
+
+            <div v-if="!apiKey && form.type === 'application'">
                 <label class="mb-1 block text-sm font-medium text-slate-700">System / Application</label>
                 <select v-model="form.application_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option :value="null" disabled>Select a system / application</option>
@@ -70,6 +95,21 @@ const submit = () => {
                 </select>
                 <p class="mt-1 text-xs text-slate-500">Tickets submitted with this key are filed under this system and routed to its team.</p>
                 <InputError :message="form.errors.application_id" />
+            </div>
+
+            <div v-if="!apiKey && form.type === 'integration'">
+                <span class="mb-1 block text-sm font-medium text-slate-700">Scopes</span>
+                <div class="space-y-2">
+                    <label v-for="scope in scopes" :key="scope" class="flex items-start gap-2 text-sm">
+                        <input v-model="form.scopes" type="checkbox" :value="scope" class="mt-0.5 rounded border-slate-300" />
+                        <span>
+                            <code class="text-slate-900">{{ scope }}</code>
+                            <span class="block text-xs text-slate-500">{{ scopeDescriptions[scope] }}</span>
+                        </span>
+                    </label>
+                </div>
+                <p class="mt-1 text-xs text-slate-500">Integration keys are not tied to one system. They can only do what their scopes allow.</p>
+                <InputError :message="form.errors.scopes" />
             </div>
 
             <div class="flex justify-end gap-2 pt-2">

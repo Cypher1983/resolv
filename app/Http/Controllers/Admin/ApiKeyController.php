@@ -7,6 +7,7 @@ use App\Models\ApiKey;
 use App\Models\Application;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +22,7 @@ class ApiKeyController extends Controller
         return Inertia::render('Admin/ApiKeys/Index', [
             'apiKeys' => $apiKeys,
             'applications' => Application::orderBy('name')->get(['id', 'name', 'color', 'is_active']),
+            'scopes' => ApiKey::SCOPES,
             // The plain key exists only for the request right after it was issued.
             'issuedKey' => $request->session()->get('issued_api_key'),
         ]);
@@ -30,14 +32,19 @@ class ApiKeyController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'application_id' => ['required', 'exists:applications,id'],
+            'type' => ['sometimes', Rule::in(['application', 'integration'])],
+            'application_id' => ['exclude_if:type,integration', 'required', 'exists:applications,id'],
+            'scopes' => ['exclude_unless:type,integration', 'required', 'array', 'min:1'],
+            'scopes.*' => ['exclude_unless:type,integration', 'string', Rule::in(ApiKey::SCOPES)],
         ]);
 
-        [$apiKey, $plain] = ApiKey::issue(
-            Application::findOrFail($validated['application_id']),
-            $validated['name'],
-            $request->user(),
-        );
+        [$apiKey, $plain] = ($validated['type'] ?? 'application') === 'integration'
+            ? ApiKey::issueIntegration($validated['name'], $validated['scopes'], $request->user())
+            : ApiKey::issue(
+                Application::findOrFail($validated['application_id']),
+                $validated['name'],
+                $request->user(),
+            );
 
         return back()
             ->with('success', 'API key created. Copy it now; it will not be shown again.')
