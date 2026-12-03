@@ -1,0 +1,313 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\ApiKey;
+use App\Models\Application;
+use App\Models\Ticket;
+use App\Models\TicketReply;
+use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class IntegrationApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Application $web;
+
+    private Application $portal;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Notification::fake();
+
+        $this->web = Application::create(['name' => 'Company Website', 'slug' => 'company-website', 'color' => '#2563EB', 'is_active' => true]);
+        $this->portal = Application::create(['name' => 'Customer Portal', 'slug' => 'customer-portal', 'color' => '#16A34A', 'is_active' => true]);
+    }
+
+    /**
+     * @param  list<string>  $scopes
+     */
+    private function integrationKey(array $scopes): string
+    {
+        [, $plain] = ApiKey::issueIntegration('WatchTowerX', $scopes);
+
+        return $plain;
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function ticket(array $attributes = []): Ticket
+    {
+        $sla = array_intersect_key($attributes, array_flip(['sla_due_at', 'sla_breached_at', 'sla_paused_at']));
+
+        $ticket = Ticket::create([
+            'subject' => 'Checkout is broken',
+            'description' => 'The pay button does nothing.',
+            'application_id' => $this->web->id,
+            'priority' => 'medium',
+            'status' => 'open',
+            'guest_name' => 'Jane Guest',
+            'guest_email' => 'jane@example.com',
+            ...array_diff_key($attributes, $sla),
+        ]);
+
+        // Set the SLA fields last, past the observer that computes them.
+        $ticket->forceFill(['sla_due_at' => null, 'sla_breached_at' => null, 'sla_paused_at' => null, ...$sla])->saveQuietly();
+
+        return $ticket;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function subjects(string $uri, string $key): array
+    {
+        $response = $this->withToken($key)->getJson($uri)->assertOk();
+
+        $subjects = array_column($response->json('data'), 'subject');
+        sort($subjects);
+
+        return $subjects;
+    }
+
+    public function test_the_integration_endpoints_need_a_key(): void
+    {
+        $ticket = $this->ticket();
+
+        $this->getJson('/api/v1/tickets')->assertUnauthorized();
+        $this->getJson('/api/v1/tickets/'.$ticket->reference_id)->assertUnauthorized();
+        $this->getJson('/api/v1/applications/summary')->assertUnauthorized();
+    }
+
+    public function test_application_keys_cannot_use_the_integration_endpoints(): void
+    {
+        $ticket = $this->ticket();
+        [, $key] = ApiKey::issue($this->web, 'Contact form');
+
+        $this->withToken($key)->getJson('/api/v1/tickets')->assertForbidden();
+        $this->withToken($key)->getJson('/api/v1/tickets/'.$ticket->reference_id)->assertForbidden();
+        $this->withToken($key)->getJson('/api/v1/applications/summary')->assertForbidden();
+    }
+
+    public function test_integration_keys_need_the_matching_scope(): void
+    {
+        $ticket = $this->ticket();
+        $summaryOnly = $this->integrationKey(['summary:read']);
+        $readOnly = $this->integrationKey(['tickets:read']);
+
+        $this->withToken($summaryOnly)->getJson('/api/v1/tickets')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This key does not have the tickets:read scope.');
+        $this->withToken($summaryOnly)->getJson('/api/v1/tickets/'.$ticket->reference_id)->assertForbidden();
+        $this->withToken($readOnly)->getJson('/api/v1/applications/summary')->assertForbidden();
+    }
+
+    public function test_integration_keys_cannot_open_tickets_through_intake_yet(): void
+    {
+        $key = $this->integrationKey(['tickets:read', 'tickets:write']);
+
+        $this->withToken($key)->postJson('/api/v1/tickets', [
+            'name' => 'WatchTowerX',
+            'email' => 'alerts@example.com',
+            'subject' => 'Down',
+            'description' => 'Site is down',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
+    public function test_the_ticket_list_returns_tickets_newest_first_without_contact_details(): void
+    {
+        $older = $this->ticket(['subject' => 'Older']);
+        $older->forceFill(['created_at' => now()->subDay()])->saveQuietly();
+        $this->ticket(['subject' => 'Newer']);
+
+        $response = $this->withToken($this->integrationKey(['tickets:read']))
+            ->getJson('/api/v1/tickets')
+            ->assertOk()
+            ->assertJsonPath('data.0.subject', 'Newer')
+            ->assertJsonPath('data.1.subject', 'Older')
+            ->assertJsonPath('data.0.application', ['slug' => 'company-website', 'name' => 'Company Website'])
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonMissingPath('data.0.description');
+
+        $this->assertStringNotContainsString('jane@example.com', $response->getContent());
+    }
+
+    public function test_the_ticket_list_filters_by_status_priority_and_application(): void
+    {
+        $key = $this->integrationKey(['tickets:read']);
+        $this->ticket(['subject' => 'Open web']);
+        $this->ticket(['subject' => 'Pending web', 'status' => 'pending']);
+        $this->ticket(['subject' => 'Urgent portal', 'priority' => 'urgent', 'application_id' => $this->portal->id]);
+
+        $this->assertSame(['Pending web'], $this->subjects('/api/v1/tickets?status=pending', $key));
+        $this->assertSame(['Open web', 'Pending web'], $this->subjects('/api/v1/tickets?application=company-website', $key));
+        $this->assertSame(['Urgent portal'], $this->subjects('/api/v1/tickets?application=customer-portal', $key));
+    }
+
+    public function test_the_ticket_list_filters_by_an_existing_priority(): void
+    {
+        $key = $this->integrationKey(['tickets:read']);
+        $this->ticket(['subject' => 'Urgent one', 'priority' => 'urgent']);
+        $this->ticket(['subject' => 'Normal one']);
+
+        $this->assertSame(['Urgent one'], $this->subjects('/api/v1/tickets?priority=urgent', $key));
+    }
+
+    public function test_sla_at_risk_means_breached_or_due_within_two_hours_and_not_paused(): void
+    {
+        $key = $this->integrationKey(['tickets:read']);
+        $this->ticket(['subject' => 'Breached', 'sla_due_at' => now()->subHour(), 'sla_breached_at' => now()->subHour()]);
+        $this->ticket(['subject' => 'Due soon', 'sla_due_at' => now()->addMinutes(90)]);
+        $this->ticket(['subject' => 'Due later', 'sla_due_at' => now()->addHours(3)]);
+        $this->ticket(['subject' => 'Paused', 'sla_due_at' => now()->addMinutes(30), 'sla_paused_at' => now()]);
+        $this->ticket(['subject' => 'Resolved', 'status' => 'resolved', 'sla_due_at' => now()->addMinutes(30)]);
+        $this->ticket(['subject' => 'No SLA']);
+
+        $this->assertSame(['Breached', 'Due soon'], $this->subjects('/api/v1/tickets?sla=at-risk', $key));
+    }
+
+    public function test_the_ticket_list_pages(): void
+    {
+        $key = $this->integrationKey(['tickets:read']);
+        foreach (range(1, 3) as $number) {
+            $this->ticket(['subject' => "Ticket {$number}"]);
+        }
+
+        $this->withToken($key)->getJson('/api/v1/tickets?per_page=2&page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('meta.total', 3);
+    }
+
+    public function test_the_ticket_list_rejects_invalid_filters(): void
+    {
+        $key = $this->integrationKey(['tickets:read']);
+
+        $this->withToken($key)->getJson('/api/v1/tickets?status=lost')->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->withToken($key)->getJson('/api/v1/tickets?priority=nope')->assertUnprocessable()->assertJsonValidationErrors('priority');
+        $this->withToken($key)->getJson('/api/v1/tickets?application=nope')->assertUnprocessable()->assertJsonValidationErrors('application');
+        $this->withToken($key)->getJson('/api/v1/tickets?sla=late')->assertUnprocessable()->assertJsonValidationErrors('sla');
+        $this->withToken($key)->getJson('/api/v1/tickets?per_page=101')->assertUnprocessable()->assertJsonValidationErrors('per_page');
+    }
+
+    public function test_ticket_detail_shows_the_thread_with_author_types(): void
+    {
+        $this->seed(PermissionSeeder::class);
+        $agent = User::factory()->create(['name' => 'Alex Agent', 'role' => 'agent']);
+        $agent->syncRoles(['agent']);
+        // Any signed-in user who is not staff counts as a customer.
+        $customer = User::factory()->create(['name' => 'Casey Customer', 'role' => 'customer']);
+
+        $ticket = $this->ticket();
+        TicketReply::create(['ticket_id' => $ticket->id, 'guest_name' => 'Jane Guest', 'guest_email' => 'jane@example.com', 'body' => 'Any news?']);
+        TicketReply::create(['ticket_id' => $ticket->id, 'user_id' => $agent->id, 'body' => 'Looking into it.']);
+        TicketReply::create(['ticket_id' => $ticket->id, 'user_id' => $customer->id, 'body' => 'Thanks.']);
+
+        $response = $this->withToken($this->integrationKey(['tickets:read']))
+            ->getJson('/api/v1/tickets/'.$ticket->reference_id)
+            ->assertOk()
+            ->assertJsonPath('data.reference_id', $ticket->reference_id)
+            ->assertJsonPath('data.description', 'The pay button does nothing.');
+
+        $this->assertSame(
+            [['Jane Guest', 'guest'], ['Alex Agent', 'agent'], ['Casey Customer', 'customer']],
+            array_map(fn ($reply) => [$reply['author_name'], $reply['author_type']], $response->json('data.thread')),
+        );
+        $this->assertStringNotContainsString('jane@example.com', $response->getContent());
+        $this->assertStringNotContainsString($agent->email, $response->getContent());
+    }
+
+    public function test_internal_notes_need_the_read_internal_scope(): void
+    {
+        $this->seed(PermissionSeeder::class);
+        $agent = User::factory()->create(['role' => 'agent']);
+        $agent->syncRoles(['agent']);
+
+        $ticket = $this->ticket();
+        TicketReply::create(['ticket_id' => $ticket->id, 'user_id' => $agent->id, 'body' => 'Public reply']);
+        TicketReply::create(['ticket_id' => $ticket->id, 'user_id' => $agent->id, 'body' => 'Internal note', 'is_internal' => true]);
+
+        $this->withToken($this->integrationKey(['tickets:read']))
+            ->getJson('/api/v1/tickets/'.$ticket->reference_id)
+            ->assertOk()
+            ->assertJsonCount(1, 'data.thread')
+            ->assertJsonPath('data.thread.0.body', 'Public reply');
+
+        $this->withToken($this->integrationKey(['tickets:read', 'tickets:read-internal']))
+            ->getJson('/api/v1/tickets/'.$ticket->reference_id)
+            ->assertOk()
+            ->assertJsonCount(2, 'data.thread')
+            ->assertJsonPath('data.thread.1.body', 'Internal note')
+            ->assertJsonPath('data.thread.1.is_internal', true);
+    }
+
+    public function test_ticket_detail_returns_404_for_an_unknown_reference(): void
+    {
+        $this->withToken($this->integrationKey(['tickets:read']))
+            ->getJson('/api/v1/tickets/TKT-UNKNOWN')
+            ->assertNotFound()
+            ->assertJsonStructure(['message']);
+    }
+
+    public function test_the_summary_counts_tickets_per_application(): void
+    {
+        Application::create(['name' => 'Archive', 'slug' => 'archive', 'color' => '#000000', 'is_active' => false]);
+        $this->ticket(['priority' => 'urgent', 'sla_due_at' => now()->subHour(), 'sla_breached_at' => now()->subHour()]);
+        $this->ticket(['status' => 'pending', 'sla_due_at' => now()->addHour()]);
+        $this->ticket(['status' => 'closed', 'priority' => 'urgent']);
+        $this->ticket(['application_id' => $this->portal->id]);
+
+        $this->withToken($this->integrationKey(['summary:read']))
+            ->getJson('/api/v1/applications/summary')
+            ->assertOk()
+            ->assertExactJson(['data' => [
+                ['slug' => 'archive', 'name' => 'Archive', 'is_active' => false, 'open' => 0, 'urgent' => 0, 'sla_at_risk' => 0],
+                ['slug' => 'company-website', 'name' => 'Company Website', 'is_active' => true, 'open' => 2, 'urgent' => 1, 'sla_at_risk' => 2],
+                ['slug' => 'customer-portal', 'name' => 'Customer Portal', 'is_active' => true, 'open' => 1, 'urgent' => 0, 'sla_at_risk' => 0],
+            ]]);
+    }
+
+    public function test_integration_keys_are_limited_to_120_requests_a_minute(): void
+    {
+        $this->assertSame(120, config('tickets.api.integration_rate_limit_per_minute'));
+        $key = $this->integrationKey(['summary:read']);
+
+        for ($request = 1; $request <= 120; $request++) {
+            $this->withToken($key)->getJson('/api/v1/applications/summary')->assertOk();
+        }
+
+        $this->withToken($key)->getJson('/api/v1/applications/summary')->assertTooManyRequests();
+
+        // Another integration key has its own allowance.
+        $this->withToken($this->integrationKey(['summary:read']))->getJson('/api/v1/applications/summary')->assertOk();
+    }
+
+    public function test_intake_keeps_its_own_limit(): void
+    {
+        $this->assertSame(30, config('tickets.api.rate_limit_per_minute'));
+        config(['tickets.api.integration_rate_limit_per_minute' => 1]);
+
+        $integration = $this->integrationKey(['summary:read']);
+        $this->withToken($integration)->getJson('/api/v1/applications/summary')->assertOk();
+        $this->withToken($integration)->getJson('/api/v1/applications/summary')->assertTooManyRequests();
+
+        [, $applicationKey] = ApiKey::issue($this->web, 'Contact form');
+        $this->withToken($applicationKey)->postJson('/api/v1/tickets', [
+            'name' => 'Jane Guest',
+            'email' => 'jane@example.com',
+            'subject' => 'Still works',
+            'description' => 'Intake is not throttled by the integration limit.',
+        ])->assertCreated();
+    }
+}
