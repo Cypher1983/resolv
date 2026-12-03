@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Ticket;
 use App\Services\ConsulteazeImport\ImportContext;
 use App\Services\ConsulteazeImport\ImportStep;
+use App\Services\ConsulteazeImport\StaffImporter;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -50,7 +51,9 @@ class ImportConsulteazeSupport extends Command
      */
     private function steps(): array
     {
-        return [];
+        return [
+            'Staff' => new StaffImporter,
+        ];
     }
 
     private function sourceConnection(): Connection
