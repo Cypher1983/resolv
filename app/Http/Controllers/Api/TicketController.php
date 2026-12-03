@@ -119,7 +119,10 @@ class TicketController extends Controller
         $this->intake->storeAttachments($ticket, $request->file('attachments', []));
         $this->intake->routeNewTicket($ticket);
 
-        $ticket->notifyRequester(new TicketSubmitted($ticket));
+        // WatchTowerX opens tickets for outages it detects; nobody needs a confirmation of that.
+        if ($ticket->source !== Ticket::SOURCE_WATCHTOWERX) {
+            $ticket->notifyRequester(new TicketSubmitted($ticket));
+        }
 
         return $this->ticketResponse($ticket, 201);
     }
