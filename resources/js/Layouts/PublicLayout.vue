@@ -18,6 +18,7 @@ import { Link } from '@inertiajs/vue3';
 				<nav class="flex items-center gap-4 text-sm font-medium">
 					<Link :href="route('home')" class="hidden text-slate-600 transition hover:text-slate-900 sm:inline">Submit a ticket</Link>
 					<Link :href="route('track.create')" class="text-slate-600 transition hover:text-slate-900">Track ticket</Link>
+					<Link :href="route('help')" class="text-slate-600 transition hover:text-slate-900">Help</Link>
 					<Link :href="route('login')" class="rounded-lg bg-slate-900 px-3 py-1.5 text-white shadow-sm transition hover:bg-slate-800">Sign in</Link>
 				</nav>
 			</div>
