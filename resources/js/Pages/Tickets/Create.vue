@@ -8,6 +8,7 @@ const props = defineProps({
     applications: { type: Array, required: true },
     priorities: { type: Array, required: true },
     canSubmitAsGuest: { type: Boolean, default: false },
+    canChoosePriority: { type: Boolean, default: false },
 });
 
 const form = useForm({
@@ -58,7 +59,7 @@ const submit = () => {
                     <InputError :message="form.errors.description" class="mt-1.5" />
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-3">
+                <div class="grid gap-4" :class="canChoosePriority ? 'sm:grid-cols-3' : 'sm:grid-cols-2'">
                     <div>
                         <label for="category" class="mb-1.5 block text-sm font-medium text-slate-700">Category</label>
                         <select id="category" v-model="form.category_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -77,7 +78,7 @@ const submit = () => {
                         <InputError :message="form.errors.application_id" class="mt-1.5" />
                     </div>
 
-                    <div>
+                    <div v-if="canChoosePriority">
                         <label for="priority" class="mb-1.5 block text-sm font-medium text-slate-700">Priority</label>
                         <select id="priority" v-model="form.priority" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                             <option v-for="priority in priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
