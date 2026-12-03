@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ApplicationSummaryController;
 use App\Http\Controllers\Api\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,4 +21,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['api.key', 'throttle:integrati
     Route::get('tickets/{reference}', [TicketController::class, 'show'])
         ->middleware('api.scope:tickets:read')
         ->name('tickets.show');
+    Route::get('applications/summary', ApplicationSummaryController::class)
+        ->middleware('api.scope:summary:read')
+        ->name('applications.summary');
 });
