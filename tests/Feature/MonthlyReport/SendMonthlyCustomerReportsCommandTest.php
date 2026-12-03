@@ -19,6 +19,10 @@ class SendMonthlyCustomerReportsCommandTest extends TestCase
         parent::setUp();
 
         Queue::fake();
+
+        // Customers are reported on from the month they are created, so create them well before
+        // the run dates below; otherwise the result depends on the real date the suite runs on.
+        $this->travelTo(CarbonImmutable::parse('2026-10-15 10:00', 'Africa/Johannesburg'));
     }
 
     private function customer(string $name, array $attributes = []): Customer
