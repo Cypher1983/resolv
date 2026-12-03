@@ -9,6 +9,7 @@ use App\Services\ConsulteazeImport\ImportContext;
 use App\Services\ConsulteazeImport\ImportStep;
 use App\Services\ConsulteazeImport\PriorityImporter;
 use App\Services\ConsulteazeImport\StaffImporter;
+use App\Services\ConsulteazeImport\TicketImporter;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -59,6 +60,7 @@ class ImportConsulteazeSupport extends Command
             'Categories' => new CategoryImporter,
             'Priority SLA hours' => new PriorityImporter,
             'Customer contacts' => new CustomerImporter,
+            'Tickets' => new TicketImporter,
         ];
     }
 
