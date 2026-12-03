@@ -405,17 +405,35 @@ The other list fields are left out of this example for brevity. `author_type` is
 
 ### `GET /api/v1/applications/summary`
 
-Scope `summary:read`. Ticket counts for every system, including inactive ones, ordered by name.
+Scope `summary:read`. Ticket counts for every system, including inactive ones, ordered by name, with the customers who use each system.
 
 ```json
 {
   "data": [
-    { "slug": "company-website", "name": "Company Website", "is_active": true, "open": 12, "urgent": 2, "sla_at_risk": 3 }
+    {
+      "slug": "company-website",
+      "name": "Company Website",
+      "is_active": true,
+      "open": 12,
+      "urgent": 2,
+      "sla_at_risk": 3,
+      "customers": [
+        {
+          "name": "Acme Ltd",
+          "contacts": [
+            { "name": "Ben Boss", "role": "Director" },
+            { "name": "Zara Ops", "role": "IT manager" }
+          ]
+        }
+      ]
+    }
   ]
 }
 ```
 
 `open` counts tickets with status `open` or `pending`. `urgent` counts the open ones with priority `urgent`. `sla_at_risk` uses the same rule as `sla=at-risk` above.
+
+`customers` lists the customers linked to the system under **Admin → Customers**, by name. Each customer's `contacts` give **name and role only**, never email or phone, with the default contact first and the rest by name. `role` can be `null`. A system with no linked customers has an empty list.
 
 ### Opening tickets: `POST /api/v1/tickets`
 
