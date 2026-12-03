@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Live system status for the ticket page. The URL defaults to the BeaconX hub's host.
+    'watchtower' => [
+        'url' => env('WATCHTOWER_URL'),
+        'status_token' => env('WATCHTOWER_STATUS_TOKEN'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
