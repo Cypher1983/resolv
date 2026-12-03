@@ -6,6 +6,7 @@ use App\Models\Ticket;
 use App\Services\ConsulteazeImport\CategoryImporter;
 use App\Services\ConsulteazeImport\ImportContext;
 use App\Services\ConsulteazeImport\ImportStep;
+use App\Services\ConsulteazeImport\PriorityImporter;
 use App\Services\ConsulteazeImport\StaffImporter;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
@@ -55,6 +56,7 @@ class ImportConsulteazeSupport extends Command
         return [
             'Staff' => new StaffImporter,
             'Categories' => new CategoryImporter,
+            'Priority SLA hours' => new PriorityImporter,
         ];
     }
 
