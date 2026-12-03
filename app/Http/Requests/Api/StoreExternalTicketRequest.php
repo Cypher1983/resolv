@@ -10,7 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * A ticket submitted by an external website form. With an application key
  * the system/application comes from the key; an integration key holding
- * tickets:write names it by slug in the "application" field.
+ * tickets:write names it by slug in the "application" field, and may also
+ * set the priority and its own source and external reference.
  */
 class StoreExternalTicketRequest extends FormRequest
 {
@@ -45,6 +46,9 @@ class StoreExternalTicketRequest extends FormRequest
 
         if ($this->isIntegration()) {
             $rules['application'] = ['required', 'string', 'exists:applications,slug'];
+            $rules['priority'] = ['nullable', 'string', 'exists:priorities,slug'];
+            $rules['source'] = ['nullable', 'required_with:external_ref', 'string', 'alpha_dash', 'max:50'];
+            $rules['external_ref'] = ['nullable', 'required_with:source', 'string', 'max:191'];
         }
 
         return $rules;

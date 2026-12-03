@@ -12,6 +12,7 @@ use App\Models\Application;
 use App\Models\Ticket;
 use App\Notifications\TicketSubmitted;
 use App\Services\TicketIntake;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -86,17 +87,33 @@ class TicketController extends Controller
             return response()->json(['message' => 'This system is not accepting tickets.'], 403);
         }
 
-        $ticket = Ticket::create([
-            'subject'        => $validated['subject'],
-            'description'    => $validated['description'],
-            'category_id'    => $validated['category_id'] ?? null,
-            'application_id' => $application->id,
-            'priority'       => 'medium',
-            'status'         => 'open',
-            'guest_name'     => $validated['name'],
-            'guest_email'    => $validated['email'],
-            'user_id'        => null,
-        ]);
+        // A retry for the same source and external reference gets the ticket it already opened.
+        $existing = $this->findBySourceRef($validated);
+
+        if ($existing) {
+            return $this->ticketResponse($existing, 200);
+        }
+
+        try {
+            $ticket = Ticket::create([
+                'subject'        => $validated['subject'],
+                'description'    => $validated['description'],
+                'category_id'    => $validated['category_id'] ?? null,
+                'application_id' => $application->id,
+                'priority'       => $validated['priority'] ?? 'medium',
+                'status'         => 'open',
+                'guest_name'     => $validated['name'],
+                'guest_email'    => $validated['email'],
+                'user_id'        => null,
+                'source'         => $validated['source'] ?? null,
+                'external_ref'   => $validated['external_ref'] ?? null,
+            ]);
+        } catch (UniqueConstraintViolationException $exception) {
+            // A simultaneous retry opened it first.
+            $existing = $this->findBySourceRef($validated) ?? throw $exception;
+
+            return $this->ticketResponse($existing, 200);
+        }
 
         $this->intake->linkToCustomer($ticket, $validated['email'], $validated['name']);
         $this->intake->storeAttachments($ticket, $request->file('attachments', []));
@@ -104,6 +121,28 @@ class TicketController extends Controller
 
         $ticket->notifyRequester(new TicketSubmitted($ticket));
 
+        return $this->ticketResponse($ticket, 201);
+    }
+
+    /**
+     * The ticket already opened for this source and external reference, deleted ones included.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function findBySourceRef(array $validated): ?Ticket
+    {
+        if (empty($validated['source']) || empty($validated['external_ref'])) {
+            return null;
+        }
+
+        return Ticket::withTrashed()
+            ->where('source', $validated['source'])
+            ->where('external_ref', $validated['external_ref'])
+            ->first();
+    }
+
+    private function ticketResponse(Ticket $ticket, int $status): JsonResponse
+    {
         return response()->json([
             'data' => [
                 'reference_id' => $ticket->reference_id,
@@ -112,6 +151,6 @@ class TicketController extends Controller
                 'track_url'    => $ticket->guestTrackUrl(),
                 'created_at'   => $ticket->created_at?->toIso8601String(),
             ],
-        ], 201);
+        ], $status);
     }
 }
