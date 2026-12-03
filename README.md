@@ -148,6 +148,16 @@ node scripts/help-screenshots.mjs
 
 The script never uses your normal database. It rebuilds a separate MySQL database (`resolv_demo` by default) from `HelpDemoSeeder`, serves the app from it on port 8123 with mail logged, signs in as a guest, customer, agent and admin, and saves one PNG per screen. Override the database or port with `HELP_DB` (the name must contain `demo`) and `HELP_PORT`.
 
+## User Manual
+
+`Resolv_User_Manual.docx` is generated from the help page, so the two always match. After changing the help content (`resources/js/Pages/Help/sections/`) or its screenshots, regenerate it:
+
+```bash
+node scripts/user-manual.mjs
+```
+
+The manual includes every help section, each marked with who it is for, plus a notifications reference and a roles and permissions table that live in the script. Keep those two tables in step with `app/Notifications` and `database/seeders/PermissionSeeder.php`.
+
 ## License
 
 This project is open-sourced under the MIT license.
