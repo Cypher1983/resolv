@@ -215,6 +215,7 @@ class TicketController extends Controller
             'applications' => $this->selectableApplications($request->user())->get(['id', 'name', 'color']),
             'priorities' => $this->priorities(),
             'canSubmitAsGuest' => $request->user()->isStaff(),
+            'canChoosePriority' => ! $request->user()->isCustomer(),
         ]);
     }
 
