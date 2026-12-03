@@ -70,8 +70,7 @@ const visibleReplies = computed(() => {
     return props.ticket.replies.filter((reply) => !reply.is_internal);
 });
 
-// Guests cannot post internal notes, so an internal entry without a user is an integration event.
-const isIntegrationEvent = (reply) => !reply.user_id && reply.is_internal;
+const isIntegrationEvent = (reply) => reply.source === 'integration';
 
 const replyRole = (reply) => (isIntegrationEvent(reply) ? 'integration' : reply.user?.roles?.[0]?.name || 'customer');
 

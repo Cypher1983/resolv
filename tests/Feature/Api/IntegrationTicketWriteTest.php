@@ -296,6 +296,7 @@ class IntegrationTicketWriteTest extends TestCase
         $this->assertNull($event->user_id);
         $this->assertTrue($event->is_internal);
         $this->assertSame('WatchTowerX', $event->guest_name);
+        $this->assertSame(TicketReply::SOURCE_INTEGRATION, $event->source);
         $this->assertSame("Recovered: Back up after 14 min.\n\nHappened at 2026-12-03T10:00:00+02:00", $event->body);
 
         $this->assertSame('pending', $ticket->fresh()->status);
@@ -368,7 +369,7 @@ class IntegrationTicketWriteTest extends TestCase
                 ->component('Tickets/Show')
                 ->where('ticket.source', 'watchtowerx')
                 ->has('ticket.replies', 1)
-                ->where('ticket.replies.0.user_id', null)
+                ->where('ticket.replies.0.source', 'integration')
                 ->where('ticket.replies.0.is_internal', true)
                 ->where('ticket.replies.0.body', 'Recovered: Back up.'));
     }

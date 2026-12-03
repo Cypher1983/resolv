@@ -11,7 +11,9 @@ class TicketReply extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['ticket_id', 'user_id', 'guest_name', 'guest_email', 'body', 'is_internal'];
+    public const SOURCE_INTEGRATION = 'integration';
+
+    protected $fillable = ['ticket_id', 'user_id', 'guest_name', 'guest_email', 'source', 'body', 'is_internal'];
 
     protected $appends = [
         'author_name',

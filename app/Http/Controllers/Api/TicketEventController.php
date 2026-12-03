@@ -31,12 +31,12 @@ class TicketEventController extends Controller
             $body .= "\n\nHappened at ".Carbon::parse($validated['occurred_at'])->toIso8601String();
         }
 
-        // No user and internal: a combination only integration events have.
         $event = TicketReply::create([
             'ticket_id' => $ticket->id,
             'user_id' => null,
             'guest_name' => $apiKey->name,
             'guest_email' => null,
+            'source' => TicketReply::SOURCE_INTEGRATION,
             'body' => $body,
             'is_internal' => true,
         ]);
