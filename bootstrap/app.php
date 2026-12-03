@@ -27,6 +27,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.key' => \App\Http\Middleware\AuthenticateApiKey::class,
             'api.scope' => \App\Http\Middleware\RequireApiKeyScope::class,
         ]);
+
+        // Rate limiters key on the API key, so it must be resolved before throttling.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            prepend: \App\Http\Middleware\AuthenticateApiKey::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // API clients get JSON errors even when they omit "Accept: application/json".
