@@ -327,20 +327,48 @@ class IntegrationApiTest extends TestCase
 
     public function test_the_summary_counts_tickets_per_application(): void
     {
-        Application::create(['name' => 'Archive', 'slug' => 'archive', 'color' => '#000000', 'is_active' => false]);
-        $this->ticket(['priority' => 'urgent', 'sla_due_at' => now()->subHour(), 'sla_breached_at' => now()->subHour()]);
-        $this->ticket(['status' => 'pending', 'sla_due_at' => now()->addHour()]);
+        $this->travelTo('2026-12-03 08:00:00');
+        $archive = Application::create(['name' => 'Archive', 'slug' => 'archive', 'color' => '#000000', 'is_active' => false]);
+        $this->ticket(['application_id' => $archive->id]);
         $this->ticket(['status' => 'closed', 'priority' => 'urgent']);
+
+        $this->travelTo('2026-12-03 09:00:00');
+        $this->ticket(['priority' => 'urgent', 'sla_due_at' => now()->subHour(), 'sla_breached_at' => now()->subHour()]);
+
+        $this->travelTo('2026-12-03 10:00:00');
+        $this->ticket(['status' => 'pending', 'sla_due_at' => now()->addHour()]);
         $this->ticket(['application_id' => $this->portal->id]);
 
         $this->withToken($this->integrationKey(['summary:read']))
             ->getJson('/api/v1/applications/summary')
             ->assertOk()
-            ->assertExactJson(['data' => [
-                ['slug' => 'archive', 'name' => 'Archive', 'is_active' => false, 'open' => 0, 'urgent' => 0, 'sla_at_risk' => 0, 'customers' => []],
-                ['slug' => 'company-website', 'name' => 'Company Website', 'is_active' => true, 'open' => 2, 'urgent' => 1, 'sla_at_risk' => 1, 'customers' => []],
-                ['slug' => 'customer-portal', 'name' => 'Customer Portal', 'is_active' => true, 'open' => 1, 'urgent' => 0, 'sla_at_risk' => 0, 'customers' => []],
-            ]]);
+            ->assertExactJson([
+                'data' => [
+                    [
+                        'slug' => 'company-website', 'name' => 'Company Website',
+                        'open' => 1, 'pending' => 1, 'urgent' => 1, 'sla_at_risk' => 1, 'sla_breached' => 1,
+                        'oldest_open_at' => now()->setTime(9, 0)->toIso8601String(), 'customers' => [],
+                    ],
+                    [
+                        'slug' => 'customer-portal', 'name' => 'Customer Portal',
+                        'open' => 1, 'pending' => 0, 'urgent' => 0, 'sla_at_risk' => 0, 'sla_breached' => 0,
+                        'oldest_open_at' => now()->toIso8601String(), 'customers' => [],
+                    ],
+                ],
+                'generated_at' => now()->toIso8601String(),
+            ]);
+    }
+
+    public function test_the_summary_has_no_oldest_open_time_without_open_tickets(): void
+    {
+        $this->ticket(['status' => 'resolved']);
+
+        $this->withToken($this->integrationKey(['summary:read']))
+            ->getJson('/api/v1/applications/summary')
+            ->assertOk()
+            ->assertJsonPath('data.0.slug', 'company-website')
+            ->assertJsonPath('data.0.open', 0)
+            ->assertJsonPath('data.0.oldest_open_at', null);
     }
 
     public function test_the_summary_lists_each_systems_customers_with_contact_names_and_roles_only(): void
