@@ -17,7 +17,7 @@ const enlarged = ref(false);
 			:title="`Enlarge: ${caption}`"
 			@click="enlarged = true"
 		>
-			<img :src="src" :alt="caption" loading="lazy" class="w-full" />
+			<img :src="src" :alt="caption" loading="lazy" width="1280" height="800" class="h-auto w-full" />
 		</button>
 		<figcaption class="mt-2 text-center text-xs text-slate-500">{{ caption }}</figcaption>
 
