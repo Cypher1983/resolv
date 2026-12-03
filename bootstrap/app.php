@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'api.key' => \App\Http\Middleware\AuthenticateApiKey::class,
+            'api.scope' => \App\Http\Middleware\RequireApiKeyScope::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

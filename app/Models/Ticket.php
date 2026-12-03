@@ -274,6 +274,22 @@ class Ticket extends Model
         return $query;
     }
 
+    /**
+     * Open tickets whose SLA is breached, or due within the window and not paused.
+     */
+    public function scopeSlaAtRisk($query, int $withinMinutes = 120)
+    {
+        return $query->whereNotIn('status', ['resolved', 'closed'])
+            ->where(function ($query) use ($withinMinutes) {
+                $query->whereNotNull('sla_breached_at')
+                    ->orWhere(function ($query) use ($withinMinutes) {
+                        $query->whereNull('sla_paused_at')
+                            ->whereNotNull('sla_due_at')
+                            ->where('sla_due_at', '<=', now()->addMinutes($withinMinutes));
+                    });
+            });
+    }
+
     public function notifyRequester(Notification $notification): void
     {
         if ($this->user) {

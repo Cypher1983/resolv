@@ -3,16 +3,43 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\ListTicketsRequest;
 use App\Http\Requests\Api\StoreExternalTicketRequest;
+use App\Http\Resources\IntegrationTicketResource;
 use App\Models\Application;
 use App\Models\Ticket;
 use App\Notifications\TicketSubmitted;
 use App\Services\TicketIntake;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class TicketController extends Controller
 {
     public function __construct(private readonly TicketIntake $intake) {}
+
+    /**
+     * List tickets across all systems for an integration, newest first.
+     */
+    public function index(ListTicketsRequest $request): AnonymousResourceCollection
+    {
+        $filters = $request->validated();
+
+        $tickets = Ticket::query()
+            ->with(['application:id,slug,name', 'customer:id,name', 'assignedAgent:id,name'])
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['priority'] ?? null, fn ($query, $priority) => $query->where('priority', $priority))
+            ->when($filters['application'] ?? null, fn ($query, $slug) => $query->whereHas(
+                'application',
+                fn ($query) => $query->where('slug', $slug),
+            ))
+            ->when(($filters['sla'] ?? null) === 'at-risk', fn ($query) => $query->slaAtRisk())
+            ->latest()
+            ->latest('id')
+            ->paginate($filters['per_page'] ?? 25)
+            ->withQueryString();
+
+        return IntegrationTicketResource::collection($tickets);
+    }
 
     /**
      * Create a ticket from an external website form, as a guest submission

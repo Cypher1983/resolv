@@ -32,5 +32,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(config('tickets.api.rate_limit_per_minute'))
                 ->by($key.'|'.$request->ip());
         });
+
+        // Integration endpoints: limited per integration key.
+        RateLimiter::for('integration-api', function (Request $request) {
+            $key = $request->attributes->get('api_key')?->id;
+
+            return Limit::perMinute(config('tickets.api.integration_rate_limit_per_minute'))
+                ->by($key ? 'key:'.$key : 'ip:'.$request->ip());
+        });
     }
 }

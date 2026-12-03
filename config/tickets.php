@@ -62,6 +62,8 @@ return [
 
     'api' => [
         'rate_limit_per_minute' => (int) env('TICKET_API_RATE_LIMIT', 30),
+        // Integration keys (e.g. WatchTowerX) reading and writing across systems.
+        'integration_rate_limit_per_minute' => (int) env('TICKET_INTEGRATION_API_RATE_LIMIT', 120),
     ],
 
 ];

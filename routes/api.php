@@ -5,9 +5,16 @@ use Illuminate\Support\Facades\Route;
 
 /*
 | External API, served under /api. Version 1 endpoints authenticate with an
-| application API key (see App\Http\Middleware\AuthenticateApiKey).
+| API key (see App\Http\Middleware\AuthenticateApiKey).
 */
 
 Route::prefix('v1')->name('api.v1.')->middleware(['api.key', 'throttle:ticket-api'])->group(function () {
     Route::post('tickets', [TicketController::class, 'store'])->name('tickets.store');
+});
+
+// Integration endpoints: integration keys only, each route behind its scope.
+Route::prefix('v1')->name('api.v1.')->middleware(['api.key', 'throttle:integration-api'])->group(function () {
+    Route::get('tickets', [TicketController::class, 'index'])
+        ->middleware('api.scope:tickets:read')
+        ->name('tickets.index');
 });
