@@ -12,6 +12,9 @@ Artisan::command('inspire', function () {
 // Falls back if settings are unavailable, e.g. before migrating.
 $businessTimezone = rescue(fn () => ReportFilters::timezone(), 'Africa/Johannesburg', false);
 
+// Reports Resolv's health to WatchTowerX.
+Schedule::command('beacon:transmit')->everyMinute();
+
 Schedule::command('tickets:check-sla-breaches')->hourly();
 Schedule::command('tickets:escalate')->hourly();
 
