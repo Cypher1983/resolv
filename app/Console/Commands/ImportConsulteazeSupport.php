@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Ticket;
+use App\Services\ConsulteazeImport\AttachmentImporter;
 use App\Services\ConsulteazeImport\CategoryImporter;
 use App\Services\ConsulteazeImport\CustomerImporter;
 use App\Services\ConsulteazeImport\ImportContext;
@@ -63,6 +64,7 @@ class ImportConsulteazeSupport extends Command
             'Customer contacts' => new CustomerImporter,
             'Tickets' => new TicketImporter,
             'Replies' => new ReplyImporter,
+            'Attachments' => new AttachmentImporter,
         ];
     }
 
