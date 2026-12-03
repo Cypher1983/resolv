@@ -46,6 +46,8 @@ Route::get('/track', [TrackTicketController::class, 'create'])->name('track.crea
 Route::post('/track', [TrackTicketController::class, 'lookup'])->name('track.lookup');
 Route::post('/track/resend', [TrackTicketController::class, 'resend'])->name('track.resend');
 
+Route::inertia('/help', 'Help/Index')->name('help');
+
 Route::middleware('signed')->group(function () {
     Route::get('/tickets/{ticket}/submitted', [TicketController::class, 'guestSubmitted'])->name('guest.tickets.submitted');
     Route::get('/tickets/{ticket}/feedback', [TicketFeedbackController::class, 'show'])->name('tickets.feedback.show');

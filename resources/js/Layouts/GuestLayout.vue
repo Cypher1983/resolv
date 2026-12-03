@@ -21,6 +21,12 @@ import { Link } from '@inertiajs/vue3';
                 Track ticket
             </Link>
             <Link
+                :href="route('help')"
+                class="text-slate-600 transition hover:text-slate-900"
+            >
+                Help
+            </Link>
+            <Link
                 v-if="!route().current('login')"
                 :href="route('login')"
                 class="rounded-lg bg-slate-900 px-3 py-1.5 text-white shadow-sm transition hover:bg-slate-800"

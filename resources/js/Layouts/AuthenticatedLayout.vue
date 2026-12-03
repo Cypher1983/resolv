@@ -23,6 +23,7 @@ const navigation = computed(() => {
 		{ label: 'My Tickets', href: route('tickets.index'), active: route().current('tickets.*') && !route().current('tickets.create'), icon: 'ticket', customerOnly: true },
 		{ label: 'New Ticket', href: route('tickets.create'), active: route().current('tickets.create'), icon: 'plus' },
 		{ label: 'Reports', href: route('reports.index'), active: route().current('reports.*'), icon: 'chart', permission: 'reports.view' },
+		{ label: 'Help', href: route('help'), active: route().current('help'), icon: 'help' },
 	];
 	return items.filter((item) => {
 		if (item.staffOnly && !isStaff.value) return false;
@@ -88,6 +89,9 @@ const logout = () => router.post(route('logout'));
 					</svg>
 					<svg v-else-if="item.icon === 'chart'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 						<path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7.5 15.75v-4.5m4.5 4.5V8.25m4.5 7.5v-3"/>
+					</svg>
+					<svg v-else-if="item.icon === 'help'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"/>
 					</svg>
 					{{ item.label }}
 				</Link>

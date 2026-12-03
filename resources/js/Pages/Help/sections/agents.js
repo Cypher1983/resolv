@@ -1,0 +1,67 @@
+import { staff } from '../audience.js';
+
+export default [
+	{
+		id: 'working-tickets',
+		title: 'Working tickets',
+		show: staff,
+		blocks: [
+			{ h: 'Your dashboard' },
+			{ p: 'The staff dashboard adds the average time to first reply over the last 30 days and the agents who resolved the most tickets.' },
+			{ img: 'agent-dashboard.png', caption: 'The dashboard for an agent' },
+			{ h: 'The ticket queue' },
+			{ p: 'All Tickets shows every ticket. Use the tabs to narrow it down: My tickets (assigned to you), My teams\' queue and Unassigned. The SLA column shows how much time is left on each ticket; sort by it to see the most urgent first.' },
+			{ img: 'agent-tickets.png', caption: 'The ticket queue with SLA badges' },
+			{ h: 'How tickets are assigned' },
+			{ p: 'New tickets are assigned automatically. Resolv picks the team from the ticket\'s system first, then its category, then the customer\'s team. Within that team it picks the available member with the fewest open or pending tickets, preferring people who support the ticket\'s system.' },
+			{ list: [
+				'If nobody in the team is available, the ticket waits in the team\'s queue and the whole team is notified.',
+				'If you change the category or system of an unassigned ticket, Resolv routes it again.',
+				'The ticket\'s Activity timeline records why it went to whom.',
+			] },
+			{ tip: 'Going on leave? On your profile page, under Availability, choose Mark me as away. New tickets then go to your teammates, while the tickets you already own stay with you.' },
+			{ h: 'The ticket page' },
+			{ p: 'The badges under the subject show the status, priority, the SLA hours that apply, the time left, the category, the system and the team. A red or amber banner warns you when a ticket is past or close to its deadline.' },
+			{ img: 'agent-ticket.png', caption: 'A ticket from the agent\'s side, with an internal note' },
+			{ list: [
+				'Ticket Controls: change the status, or assign the ticket. The assign list shows each person\'s open tickets and who is away. Assign to me takes the ticket yourself.',
+				'Edit: change the category, system, priority or tags. Changing the priority recalculates the SLA deadline and notifies the assignee.',
+				'Customer: link the ticket to the customer it belongs to. A ticket links to one customer at a time, and that customer\'s team is notified.',
+				'Customer Feedback: the requester\'s star rating and comment, once they have rated the ticket.',
+				'Activity: a timeline of everything that happened to the ticket, including automatic changes and escalations.',
+			] },
+			{ h: 'Replies and internal notes' },
+			{ p: 'A reply is emailed to the requester. Replying to an Open ticket moves it to Pending, which pauses the SLA clock while you wait for the customer. When they reply, it moves back to Open.' },
+			{ p: 'Tick "Internal note (hidden from customers)" to leave a note only staff can see. Internal notes do not change the status and are never shown to the customer.' },
+			{ h: 'Logging a ticket for someone else' },
+			{ p: 'On New Ticket, staff can choose any priority and can tick "Submit on behalf of a guest" to log a ticket for someone who phoned or emailed. The guest receives the confirmation email and tracking link.' },
+		],
+	},
+	{
+		id: 'sla-and-reminders',
+		title: 'SLA, reminders and escalation',
+		show: staff,
+		blocks: [
+			{ p: 'Each priority has a resolution target in hours, and a customer can have its own targets. The clock counts business hours only, skips public holidays and pauses while a ticket is Pending.' },
+			{ h: 'SLA badges' },
+			{ list: [
+				'Due in … (green): on track.',
+				'Due in … (amber): less than 20% of the time is left.',
+				'Overdue by … (red): the deadline has passed.',
+				'Paused (blue): waiting for the customer.',
+				'SLA met or SLA missed: the outcome once the ticket is resolved or closed. Reopening a ticket clears it.',
+			] },
+			{ h: 'Who is told, and when' },
+			{ list: [
+				'At 80% of the SLA time, the assignee gets a one-off warning. For unassigned tickets it goes to the team, or to the admins if there is no team.',
+				'When the deadline passes, the same people get a breach alert and the ticket is escalated to the team leads.',
+				'An Open ticket with no reply from support for a while sends the assignee a reminder. If that is ignored too, the ticket is escalated.',
+				'A ticket that nobody picks up for a few business hours is escalated as well.',
+				'A Pending ticket with no answer from the customer sends them a reminder. If they still do not answer, the ticket is resolved automatically, and resolved tickets are closed after a few more days.',
+			] },
+			{ p: 'Escalations go to the team leads, or to all admins if a team has no leads. Your admin sets the exact timings on the SLA & Reminders page.' },
+			{ h: 'The notification bell' },
+			{ p: 'The bell in the header shows unread notifications such as new assignments and SLA warnings. Click one to open its ticket, or choose Mark all as read.' },
+		],
+	},
+];
