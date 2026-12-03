@@ -122,6 +122,103 @@ class AdminApiKeyManagementTest extends TestCase
         $this->assertDatabaseMissing('api_keys', ['id' => $apiKey->id]);
     }
 
+    public function test_admin_can_create_an_integration_key_with_scopes(): void
+    {
+        $admin = $this->admin();
+
+        $response = $this->actingAs($admin)->post(route('admin.api-keys.store'), [
+            'type' => 'integration',
+            'name' => 'WatchTowerX',
+            'scopes' => ['tickets:read', 'summary:read'],
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+
+        $apiKey = ApiKey::sole();
+        $issued = session('issued_api_key');
+
+        $this->assertNull($apiKey->application_id);
+        $this->assertTrue($apiKey->isIntegration());
+        $this->assertSame(['tickets:read', 'summary:read'], $apiKey->scopes);
+        $this->assertSame($admin->id, $apiKey->created_by);
+        $this->assertSame(ApiKey::hash($issued['key']), $apiKey->key_hash);
+    }
+
+    public function test_an_integration_key_needs_at_least_one_scope(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.api-keys.store'), ['type' => 'integration', 'name' => 'WatchTowerX', 'scopes' => []])
+            ->assertSessionHasErrors('scopes');
+
+        $this->assertDatabaseCount('api_keys', 0);
+    }
+
+    public function test_an_integration_key_rejects_unknown_scopes(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.api-keys.store'), [
+                'type' => 'integration',
+                'name' => 'WatchTowerX',
+                'scopes' => ['tickets:read', 'tickets:delete'],
+            ])
+            ->assertSessionHasErrors('scopes.1');
+
+        $this->assertDatabaseCount('api_keys', 0);
+    }
+
+    public function test_an_integration_key_ignores_an_application(): void
+    {
+        $application = $this->application();
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.api-keys.store'), [
+                'type' => 'integration',
+                'name' => 'WatchTowerX',
+                'application_id' => $application->id,
+                'scopes' => ['tickets:read'],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull(ApiKey::sole()->application_id);
+    }
+
+    public function test_the_api_keys_page_lists_scopes_and_integration_keys(): void
+    {
+        ApiKey::issueIntegration('WatchTowerX', ['tickets:read', 'tickets:write']);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.api-keys.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('scopes', ApiKey::SCOPES)
+                ->where('apiKeys.0.application_id', null)
+                ->where('apiKeys.0.scopes', ['tickets:read', 'tickets:write']));
+    }
+
+    public function test_admin_can_revoke_an_integration_key(): void
+    {
+        [$apiKey, $plain] = ApiKey::issueIntegration('WatchTowerX', ['tickets:read']);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.api-keys.revoke', $apiKey))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull(ApiKey::findActive($plain));
+    }
+
+    public function test_agents_cannot_create_integration_keys(): void
+    {
+        $agent = User::factory()->create(['role' => 'agent']);
+        $agent->syncRoles(['agent']);
+
+        $this->actingAs($agent)
+            ->post(route('admin.api-keys.store'), ['type' => 'integration', 'name' => 'X', 'scopes' => ['tickets:read']])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('api_keys', 0);
+    }
+
     public function test_agents_cannot_manage_api_keys(): void
     {
         $agent = User::factory()->create(['role' => 'agent']);
