@@ -17,4 +17,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['api.key', 'throttle:integrati
     Route::get('tickets', [TicketController::class, 'index'])
         ->middleware('api.scope:tickets:read')
         ->name('tickets.index');
+    Route::get('tickets/{reference}', [TicketController::class, 'show'])
+        ->middleware('api.scope:tickets:read')
+        ->name('tickets.show');
 });

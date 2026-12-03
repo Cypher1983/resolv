@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ListTicketsRequest;
 use App\Http\Requests\Api\StoreExternalTicketRequest;
+use App\Http\Resources\IntegrationTicketDetailResource;
 use App\Http\Resources\IntegrationTicketResource;
+use App\Models\ApiKey;
 use App\Models\Application;
 use App\Models\Ticket;
 use App\Notifications\TicketSubmitted;
 use App\Services\TicketIntake;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class TicketController extends Controller
@@ -39,6 +42,30 @@ class TicketController extends Controller
             ->withQueryString();
 
         return IntegrationTicketResource::collection($tickets);
+    }
+
+    /**
+     * One ticket with its thread. Internal notes are included only for keys
+     * with the tickets:read-internal scope.
+     */
+    public function show(Request $request, string $reference): IntegrationTicketDetailResource
+    {
+        /** @var ApiKey $apiKey */
+        $apiKey = $request->attributes->get('api_key');
+
+        $ticket = Ticket::query()
+            ->with([
+                'application:id,slug,name',
+                'customer:id,name',
+                'assignedAgent:id,name',
+                'replies' => fn ($query) => $query
+                    ->with('user.roles')
+                    ->unless($apiKey->hasScope('tickets:read-internal'), fn ($query) => $query->where('is_internal', false)),
+            ])
+            ->where('reference_id', $reference)
+            ->firstOrFail();
+
+        return new IntegrationTicketDetailResource($ticket);
     }
 
     /**
