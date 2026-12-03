@@ -143,7 +143,6 @@ const shots = {
         ['agent-ticket', `/tickets/${ids.ticket}`],
     ],
     admin: [
-        ['admin-dashboard', '/dashboard'],
         ['reports', '/reports'],
         ['admin-users', '/admin/users'],
         ['admin-teams', '/admin/teams'],
