@@ -2,18 +2,30 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Models\ApiKey;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * A ticket submitted by an external website form. The system/application is
- * not part of the payload: it comes from the API key used to authenticate.
+ * A ticket submitted by an external website form. With an application key
+ * the system/application comes from the key; an integration key holding
+ * tickets:write names it by slug in the "application" field.
  */
 class StoreExternalTicketRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->attributes->has('application');
+        if ($this->attributes->has('application')) {
+            return true;
+        }
+
+        return (bool) $this->apiKey()?->hasScope('tickets:write');
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new AuthorizationException('This key does not have the tickets:write scope.');
     }
 
     /**
@@ -21,7 +33,7 @@ class StoreExternalTicketRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'name'          => ['required', 'string', 'max:255'],
             'email'         => ['required', 'email', 'max:255'],
             'subject'       => ['required', 'string', 'max:255'],
@@ -30,5 +42,21 @@ class StoreExternalTicketRequest extends FormRequest
             'attachments'   => ['nullable', 'array', 'max:5'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,webp', 'max:10240'],
         ];
+
+        if ($this->isIntegration()) {
+            $rules['application'] = ['required', 'string', 'exists:applications,slug'];
+        }
+
+        return $rules;
+    }
+
+    public function isIntegration(): bool
+    {
+        return (bool) $this->apiKey()?->isIntegration();
+    }
+
+    private function apiKey(): ?ApiKey
+    {
+        return $this->attributes->get('api_key');
     }
 }

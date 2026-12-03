@@ -109,16 +109,17 @@ class IntegrationApiTest extends TestCase
         $this->withToken($readOnly)->getJson('/api/v1/applications/summary')->assertForbidden();
     }
 
-    public function test_integration_keys_cannot_open_tickets_through_intake_yet(): void
+    public function test_integration_keys_need_tickets_write_to_open_tickets(): void
     {
-        $key = $this->integrationKey(['tickets:read', 'tickets:write']);
+        $key = $this->integrationKey(['tickets:read']);
 
         $this->withToken($key)->postJson('/api/v1/tickets', [
             'name' => 'WatchTowerX',
             'email' => 'alerts@example.com',
             'subject' => 'Down',
             'description' => 'Site is down',
-        ])->assertForbidden();
+            'application' => 'company-website',
+        ])->assertForbidden()->assertJsonPath('message', 'This key does not have the tickets:write scope.');
 
         $this->assertDatabaseCount('tickets', 0);
     }

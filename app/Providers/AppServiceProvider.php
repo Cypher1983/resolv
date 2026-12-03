@@ -27,7 +27,15 @@ class AppServiceProvider extends ServiceProvider
 
         // External ticket submissions: limited per API key and client IP.
         RateLimiter::for('ticket-api', function (Request $request) {
-            $key = $request->attributes->get('api_key')?->id ?? 'none';
+            $apiKey = $request->attributes->get('api_key');
+
+            // Integration keys opening tickets get the integration allowance.
+            if ($apiKey?->isIntegration()) {
+                return Limit::perMinute(config('tickets.api.integration_rate_limit_per_minute'))
+                    ->by('key:'.$apiKey->id);
+            }
+
+            $key = $apiKey?->id ?? 'none';
 
             return Limit::perMinute(config('tickets.api.rate_limit_per_minute'))
                 ->by($key.'|'.$request->ip());

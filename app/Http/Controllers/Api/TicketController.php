@@ -70,13 +70,21 @@ class TicketController extends Controller
 
     /**
      * Create a ticket from an external website form, as a guest submission
-     * filed under the system the API key belongs to.
+     * filed under the system the API key belongs to, or for an integration
+     * key, the system named by its slug.
      */
     public function store(StoreExternalTicketRequest $request): JsonResponse
     {
-        /** @var Application $application */
-        $application = $request->attributes->get('application');
         $validated = $request->validated();
+
+        /** @var Application $application */
+        $application = $request->isIntegration()
+            ? Application::where('slug', $validated['application'])->firstOrFail()
+            : $request->attributes->get('application');
+
+        if (! $application->is_active) {
+            return response()->json(['message' => 'This system is not accepting tickets.'], 403);
+        }
 
         $ticket = Ticket::create([
             'subject'        => $validated['subject'],
