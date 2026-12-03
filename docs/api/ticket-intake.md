@@ -7,6 +7,8 @@ Lets an external website (for example a "Contact support" form) create tickets i
 - **Formats:** `application/json`, or `multipart/form-data` when sending attachments
 - **Result:** a guest ticket filed under the system the key belongs to, routed and notified exactly like a ticket from the Resolv guest form
 
+Other systems, such as WatchTowerX, read tickets across all systems with an **integration key**. See [section 8](#8-integration-keys-and-read-endpoints).
+
 ---
 
 ## 1. How it works
@@ -43,13 +45,14 @@ Optional `.env` setting:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TICKET_API_RATE_LIMIT` | `30` | Requests allowed per minute, per API key and client IP |
+| `TICKET_API_RATE_LIMIT` | `30` | Intake requests allowed per minute, per application key and client IP |
+| `TICKET_INTEGRATION_API_RATE_LIMIT` | `120` | Requests allowed per minute, per integration key |
 
 ### Issuing a key
 
 1. Make sure the website has a **System / Application** under **Admin → Systems**. Set its **Team** so tickets are routed to the right team, and keep it **Active**.
 2. Go to **Admin → API Keys → Create API Key**.
-3. Give the key a descriptive name (e.g. `acme.com contact form`) and choose the system.
+3. Give the key a descriptive name (e.g. `acme.com contact form`), keep the type **Application key**, and choose the system. For an integration key, see [section 8](#8-integration-keys-and-read-endpoints).
 4. **Copy the key from the yellow panel straight away.** It is shown only once. Resolv stores only a hash of it.
 5. Hand the key to the website team over a secure channel (password manager, not email or chat).
 
@@ -299,14 +302,125 @@ The browser only talks to **your** site. Your backend route (above) adds the key
 | Concern | Location |
 |---|---|
 | Route | `routes/api.php`, in the `v1` group with middleware `api.key` then `throttle:ticket-api` |
-| Key authentication | `app/Http/Middleware/AuthenticateApiKey.php`, registered as the alias `api.key` in `bootstrap/app.php` |
-| Key model | `app/Models/ApiKey.php`: `issue()`, `findActive()`, `revoke()`, `markUsed()`. Keys are `rsv_` + 40 random characters, stored as a SHA-256 hash plus a 12-character display prefix. |
-| Validation | `app/Http/Requests/Api/StoreExternalTicketRequest.php` |
-| Controller | `app/Http/Controllers/Api/TicketController.php` |
+| Integration routes | `routes/api.php`, in a second `v1` group with `api.key` then `throttle:integration-api`; each route adds `api.scope:<scope>` |
+| Key authentication | `app/Http/Middleware/AuthenticateApiKey.php`, registered as the alias `api.key` in `bootstrap/app.php`, and placed before `ThrottleRequests` in the middleware priority list so limiters can key on the API key |
+| Scope check | `app/Http/Middleware/RequireApiKeyScope.php`, alias `api.scope`: lets through integration keys holding the scope |
+| Key model | `app/Models/ApiKey.php`: `issue()`, `issueIntegration()`, `findActive()`, `revoke()`, `markUsed()`, `isIntegration()`, `hasScope()`; scopes in `ApiKey::SCOPES`. Keys are `rsv_` + 40 random characters, stored as a SHA-256 hash plus a 12-character display prefix. Integration keys have no `application_id`. |
+| Validation | `app/Http/Requests/Api/StoreExternalTicketRequest.php`; list filters in `app/Http/Requests/Api/ListTicketsRequest.php` |
+| Controllers | `app/Http/Controllers/Api/TicketController.php` (`store` for intake; `index` and `show` for integrations), `app/Http/Controllers/Api/ApplicationSummaryController.php` |
+| Integration responses | `app/Http/Resources/IntegrationTicketResource.php`, `IntegrationTicketDetailResource.php`, `IntegrationReplyResource.php`; the at-risk rule is `Ticket::slaAtRisk()` |
 | Shared intake steps | `app/Services/TicketIntake.php`, also used by the web and guest forms |
-| Rate limiter | `ticket-api` in `app/Providers/AppServiceProvider.php`; config `tickets.api.rate_limit_per_minute` |
+| Rate limiters | `ticket-api` and `integration-api` in `app/Providers/AppServiceProvider.php`; config `tickets.api.rate_limit_per_minute` and `tickets.api.integration_rate_limit_per_minute` |
 | JSON errors for `/api/*` | `shouldRenderJsonWhen` in `bootstrap/app.php` |
 | Admin CRUD | `app/Http/Controllers/Admin/ApiKeyController.php` and `resources/js/Pages/Admin/ApiKeys/Index.vue` |
-| Tests | `tests/Feature/Api/TicketIntakeApiTest.php`, `tests/Feature/AdminApiKeyManagementTest.php` |
+| Tests | `tests/Feature/Api/TicketIntakeApiTest.php`, `tests/Feature/Api/IntegrationApiTest.php`, `tests/Feature/AdminApiKeyManagementTest.php` |
 
-Add new endpoints under the `/api/v1` group so they inherit key authentication and rate limiting. Read the calling system from `$request->attributes->get('application')`, and the key from `$request->attributes->get('api_key')`.
+Add new endpoints under the `/api/v1` group so they inherit key authentication and rate limiting. Read the key from `$request->attributes->get('api_key')`. For an application key, read its system from `$request->attributes->get('application')`; for an integration key that attribute is not set, which is why intake refuses it. Put integration endpoints in the integration group behind `api.scope`.
+
+---
+
+## 8. Integration keys and read endpoints
+
+An **integration key** lets another system, such as WatchTowerX, work with tickets across **all** systems. Unlike an application key it is not tied to one system, and it can only do what its scopes allow.
+
+| Scope | Allows |
+|---|---|
+| `tickets:read` | `GET /api/v1/tickets` and `GET /api/v1/tickets/{reference}` |
+| `tickets:read-internal` | With `tickets:read`: internal notes appear in a ticket's thread |
+| `summary:read` | `GET /api/v1/applications/summary` |
+| `tickets:write` | Reserved for opening tickets and adding events; not accepted yet |
+
+An application key can't call these endpoints (`403`), and an integration key can't use intake (`403`).
+
+### Issuing an integration key
+
+1. Go to **Admin → API Keys → Create API Key**.
+2. Name it after the system that will use it (e.g. `WatchTowerX production`).
+3. Choose **Integration key** and tick only the scopes it needs.
+4. Copy the key from the yellow panel straight away. It is shown only once.
+
+The list shows **Integration** and the key's scopes in the System column. Rename, revoke and delete work as for application keys, under the same `api-keys.*` permissions.
+
+### Limits
+
+120 requests a minute per integration key (`TICKET_INTEGRATION_API_RATE_LIMIT`), counted separately from intake. Over the limit, Resolv returns `429` with a `Retry-After` header.
+
+### `GET /api/v1/tickets`
+
+Scope `tickets:read`. Tickets across all systems, newest first.
+
+| Parameter | Values |
+|---|---|
+| `status` | `open`, `pending`, `resolved` or `closed` |
+| `priority` | A priority slug that exists in Resolv, e.g. `urgent` |
+| `application` | A system's slug, e.g. `company-website` |
+| `sla` | `at-risk`: not resolved or closed, and the SLA is breached, or due within 2 hours and not paused |
+| `per_page` | 1 to 100, default 25 |
+| `page` | Page number, default 1 |
+
+```json
+{
+  "data": [
+    {
+      "reference_id": "TKT-00042",
+      "subject": "Checkout is broken",
+      "status": "open",
+      "priority": "urgent",
+      "application": { "slug": "company-website", "name": "Company Website" },
+      "customer": "Acme Ltd",
+      "assignee": "Alex Agent",
+      "sla": { "due_at": "2026-12-03T14:00:00+02:00", "breached_at": null, "paused": false },
+      "created_at": "2026-12-03T09:15:02+02:00",
+      "updated_at": "2026-12-03T10:02:44+02:00"
+    }
+  ],
+  "links": { "first": "…", "last": "…", "prev": null, "next": "…" },
+  "meta": { "current_page": 1, "last_page": 3, "per_page": 25, "total": 61 }
+}
+```
+
+`customer` and `assignee` are names, or `null`. Requester emails and the description are never included in the list.
+
+### `GET /api/v1/tickets/{reference}`
+
+Scope `tickets:read`. One ticket by its reference: the list fields plus `description` and `thread`, oldest message first.
+
+```json
+{
+  "data": {
+    "reference_id": "TKT-00042",
+    "subject": "Checkout is broken",
+    "description": "The pay button does nothing.",
+    "thread": [
+      { "author_name": "Jane Guest", "author_type": "guest", "body": "Any news?", "is_internal": false, "created_at": "2026-12-03T09:40:00+02:00" },
+      { "author_name": "Alex Agent", "author_type": "agent", "body": "Looking into it.", "is_internal": false, "created_at": "2026-12-03T10:02:44+02:00" }
+    ]
+  }
+}
+```
+
+The other list fields are left out of this example for brevity. `author_type` is `agent` (Resolv staff), `customer` (a signed-in customer) or `guest`. Internal notes are left out unless the key also has `tickets:read-internal`. Authors' emails are never included.
+
+### `GET /api/v1/applications/summary`
+
+Scope `summary:read`. Ticket counts for every system, including inactive ones, ordered by name.
+
+```json
+{
+  "data": [
+    { "slug": "company-website", "name": "Company Website", "is_active": true, "open": 12, "urgent": 2, "sla_at_risk": 3 }
+  ]
+}
+```
+
+`open` counts tickets with status `open` or `pending`. `urgent` counts the open ones with priority `urgent`. `sla_at_risk` uses the same rule as `sla=at-risk` above.
+
+### Errors
+
+| Status | When |
+|---|---|
+| `401` | Key missing, unknown or revoked |
+| `403` | An application key, or an integration key without the endpoint's scope: `{"message": "This key does not have the tickets:read scope."}` |
+| `404` | No ticket with that reference |
+| `422` | An invalid filter value, with `errors` per parameter |
+| `429` | Over 120 requests a minute; respect `Retry-After` |
