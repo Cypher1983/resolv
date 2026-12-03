@@ -15,34 +15,45 @@ use App\Services\TicketIntake;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class TicketController extends Controller
 {
     public function __construct(private readonly TicketIntake $intake) {}
 
     /**
-     * List tickets across all systems for an integration, newest first.
+     * List open and pending tickets on active systems for an integration,
+     * SLA due soonest first.
      */
-    public function index(ListTicketsRequest $request): AnonymousResourceCollection
+    public function index(ListTicketsRequest $request): JsonResponse
     {
         $filters = $request->validated();
 
         $tickets = Ticket::query()
-            ->with(['application:id,slug,name', 'customer:id,name', 'assignedAgent:id,name'])
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-            ->when($filters['priority'] ?? null, fn ($query, $priority) => $query->where('priority', $priority))
-            ->when($filters['application'] ?? null, fn ($query, $slug) => $query->whereHas(
-                'application',
-                fn ($query) => $query->where('slug', $slug),
-            ))
+            ->with(['application:id,slug,name', 'customer:id,name', 'assignedAgent:id,name', 'team:id,name'])
+            // Only tickets on active systems.
+            ->whereHas('application', fn ($query) => $query
+                ->where('is_active', true)
+                ->when($filters['application'] ?? null, fn ($query, $slugs) => $query->whereIn('slug', $slugs)))
+            ->whereIn('status', $filters['status'] ?? ['open', 'pending'])
+            ->when($filters['priority'] ?? null, fn ($query, $priorities) => $query->whereIn('priority', $priorities))
             ->when(($filters['sla'] ?? null) === 'at-risk', fn ($query) => $query->slaAtRisk())
+            ->when(($filters['sla'] ?? null) === 'breached', fn ($query) => $query->slaBreached())
+            // SLA due soonest first; tickets without an SLA last, newest first.
+            ->orderByRaw('sla_due_at is null')
+            ->orderBy('sla_due_at')
             ->latest()
             ->latest('id')
-            ->paginate($filters['per_page'] ?? 25)
-            ->withQueryString();
+            ->paginate($filters['per_page'] ?? 50);
 
-        return IntegrationTicketResource::collection($tickets);
+        return response()->json([
+            'data' => IntegrationTicketResource::collection($tickets->items()),
+            'meta' => [
+                'page' => $tickets->currentPage(),
+                'per_page' => $tickets->perPage(),
+                'total' => $tickets->total(),
+                'last_page' => $tickets->lastPage(),
+            ],
+        ]);
     }
 
     /**
@@ -59,8 +70,10 @@ class TicketController extends Controller
                 'application:id,slug,name',
                 'customer:id,name',
                 'assignedAgent:id,name',
+                'team:id,name',
+                'user:id,name,email',
                 'replies' => fn ($query) => $query
-                    ->with('user.roles')
+                    ->with(['user.roles', 'attachments:id,ticket_reply_id,original_name,size'])
                     ->unless($apiKey->hasScope('tickets:read-internal'), fn ($query) => $query->where('is_internal', false)),
             ])
             ->where('reference_id', $reference)
@@ -91,31 +104,37 @@ class TicketController extends Controller
         $existing = $this->findBySourceRef($validated);
 
         if ($existing) {
-            return $this->ticketResponse($existing, 200);
+            return $this->ticketResponse($existing, 200, $request->isIntegration());
         }
 
         try {
             $ticket = Ticket::create([
-                'subject'        => $validated['subject'],
-                'description'    => $validated['description'],
-                'category_id'    => $validated['category_id'] ?? null,
+                'subject' => $validated['subject'],
+                'description' => $validated['description'],
+                'category_id' => $validated['category_id'] ?? null,
                 'application_id' => $application->id,
-                'priority'       => $validated['priority'] ?? 'medium',
-                'status'         => 'open',
-                'guest_name'     => $validated['name'],
-                'guest_email'    => $validated['email'],
-                'user_id'        => null,
-                'source'         => $validated['source'] ?? null,
-                'external_ref'   => $validated['external_ref'] ?? null,
+                'priority' => $validated['priority'] ?? 'medium',
+                'status' => 'open',
+                'guest_name' => $validated['name'] ?? null,
+                'guest_email' => $validated['email'] ?? null,
+                'user_id' => null,
+                'source' => $validated['source'] ?? null,
+                'external_ref' => $validated['external_ref'] ?? null,
             ]);
         } catch (UniqueConstraintViolationException $exception) {
             // A simultaneous retry opened it first.
             $existing = $this->findBySourceRef($validated) ?? throw $exception;
 
-            return $this->ticketResponse($existing, 200);
+            return $this->ticketResponse($existing, 200, $request->isIntegration());
         }
 
-        $this->intake->linkToCustomer($ticket, $validated['email'], $validated['name']);
+        $this->intake->linkToCustomer($ticket, $validated['email'] ?? null, $validated['name'] ?? null);
+
+        // An integration's ticket belongs to the system's only customer, when it has just one.
+        if ($request->isIntegration() && ! $ticket->customer_id) {
+            $this->linkToOnlyCustomer($ticket, $application);
+        }
+
         $this->intake->storeAttachments($ticket, $request->file('attachments', []));
         $this->intake->routeNewTicket($ticket);
 
@@ -124,7 +143,19 @@ class TicketController extends Controller
             $ticket->notifyRequester(new TicketSubmitted($ticket));
         }
 
-        return $this->ticketResponse($ticket, 201);
+        return $this->ticketResponse($ticket, 201, $request->isIntegration());
+    }
+
+    private function linkToOnlyCustomer(Ticket $ticket, Application $application): void
+    {
+        $customers = $application->customers()->limit(2)->get();
+
+        if ($customers->count() !== 1) {
+            return;
+        }
+
+        $ticket->update(['customer_id' => $customers->first()->id]);
+        $this->intake->notifyCustomerTeams($ticket, $customers->first());
     }
 
     /**
@@ -144,15 +175,19 @@ class TicketController extends Controller
             ->first();
     }
 
-    private function ticketResponse(Ticket $ticket, int $status): JsonResponse
+    /**
+     * An integration also gets the ticket's staff page, for its own links.
+     */
+    private function ticketResponse(Ticket $ticket, int $status, bool $forIntegration = false): JsonResponse
     {
         return response()->json([
             'data' => [
                 'reference_id' => $ticket->reference_id,
-                'status'       => $ticket->status,
-                'subject'      => $ticket->subject,
-                'track_url'    => $ticket->guestTrackUrl(),
-                'created_at'   => $ticket->created_at?->toIso8601String(),
+                'status' => $ticket->status,
+                'subject' => $ticket->subject,
+                'track_url' => $ticket->guestTrackUrl(),
+                'created_at' => $ticket->created_at?->toIso8601String(),
+                ...($forIntegration ? ['url' => route('tickets.show', $ticket)] : []),
             ],
         ], $status);
     }

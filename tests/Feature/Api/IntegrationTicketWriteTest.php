@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\ApiKey;
 use App\Models\Application;
+use App\Models\Customer;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\User;
@@ -79,6 +80,73 @@ class IntegrationTicketWriteTest extends TestCase
         $this->assertSame($this->web->id, $ticket->application_id);
         $this->assertSame('medium', $ticket->priority);
         $this->assertSame('open', $ticket->status);
+    }
+
+    public function test_an_integration_ticket_response_links_to_the_staff_page(): void
+    {
+        $this->postTicket($this->payload())
+            ->assertCreated()
+            ->assertJsonPath('data.url', route('tickets.show', Ticket::sole()));
+    }
+
+    public function test_application_key_responses_do_not_link_to_the_staff_page(): void
+    {
+        [, $applicationKey] = ApiKey::issue($this->web, 'Contact form');
+
+        $this->postTicket($this->payload(), $applicationKey)
+            ->assertCreated()
+            ->assertJsonMissingPath('data.url');
+    }
+
+    public function test_an_integration_may_open_a_ticket_without_a_requester(): void
+    {
+        $this->postTicket($this->outage('outage-1', ['name' => null, 'email' => null]))->assertCreated();
+
+        $ticket = Ticket::sole();
+        $this->assertNull($ticket->guest_name);
+        $this->assertNull($ticket->guest_email);
+        Notification::assertSentTimes(TicketSubmitted::class, 0);
+    }
+
+    public function test_a_requester_email_needs_a_name(): void
+    {
+        $this->postTicket($this->payload(['name' => null]))->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->postTicket($this->payload(['email' => 'not-an-email']))->assertUnprocessable()->assertJsonValidationErrors('email');
+    }
+
+    public function test_application_keys_still_need_a_requester(): void
+    {
+        [, $applicationKey] = ApiKey::issue($this->web, 'Contact form');
+
+        $this->postTicket($this->payload(['name' => null, 'email' => null]), $applicationKey)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'email']);
+    }
+
+    public function test_the_external_reference_is_at_most_100_characters(): void
+    {
+        $this->postTicket($this->outage(str_repeat('x', 101)))->assertUnprocessable()->assertJsonValidationErrors('external_ref');
+        $this->postTicket($this->outage(str_repeat('x', 100)))->assertCreated();
+    }
+
+    public function test_the_ticket_goes_to_the_systems_only_customer(): void
+    {
+        $acme = Customer::create(['name' => 'Acme Ltd']);
+        $acme->applications()->attach($this->web->id);
+
+        $this->postTicket($this->outage())->assertCreated();
+
+        $this->assertSame($acme->id, Ticket::sole()->customer_id);
+    }
+
+    public function test_the_ticket_has_no_customer_when_the_system_has_several(): void
+    {
+        Customer::create(['name' => 'Acme Ltd'])->applications()->attach($this->web->id);
+        Customer::create(['name' => 'Beta Corp'])->applications()->attach($this->web->id);
+
+        $this->postTicket($this->outage())->assertCreated();
+
+        $this->assertNull(Ticket::sole()->customer_id);
     }
 
     public function test_the_system_slug_is_required_and_must_exist(): void
@@ -207,6 +275,20 @@ class IntegrationTicketWriteTest extends TestCase
         Notification::assertSentTo($admin, TicketCreated::class);
     }
 
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function postEvent(string $reference, array $overrides = [], ?string $key = null)
+    {
+        return $this->withToken($key ?? $this->key)->postJson("/api/v1/tickets/{$reference}/events", [
+            'type' => 'recovered',
+            'external_ref' => 'outage-1',
+            'body' => 'Back up after 14 min.',
+            'occurred_at' => '2026-12-03T10:00:00+02:00',
+            ...$overrides,
+        ]);
+    }
+
     public function test_an_event_adds_an_internal_note_and_leaves_the_ticket_alone(): void
     {
         $this->postTicket($this->outage())->assertCreated();
@@ -214,24 +296,63 @@ class IntegrationTicketWriteTest extends TestCase
         $ticket->update(['status' => 'pending']);
         $notificationsBefore = count(Notification::sentNotifications());
 
-        $this->withToken($this->key)
-            ->postJson("/api/v1/tickets/{$ticket->reference_id}/events", [
-                'type' => 'recovered',
-                'message' => 'Back up after 14 min.',
-                'occurred_at' => '2026-12-03T10:00:00+02:00',
-            ])
+        $this->postEvent($ticket->reference_id)
             ->assertCreated()
             ->assertJsonPath('data.reference_id', $ticket->reference_id)
-            ->assertJsonPath('data.type', 'recovered');
+            ->assertJsonPath('data.type', 'recovered')
+            ->assertJsonPath('data.ticket_status', 'pending');
 
         $event = TicketReply::sole();
         $this->assertNull($event->user_id);
         $this->assertTrue($event->is_internal);
         $this->assertSame('WatchTowerX', $event->guest_name);
+        $this->assertSame(TicketReply::SOURCE_INTEGRATION, $event->source);
         $this->assertSame("Recovered: Back up after 14 min.\n\nHappened at 2026-12-03T10:00:00+02:00", $event->body);
 
         $this->assertSame('pending', $ticket->fresh()->status);
         $this->assertCount($notificationsBefore, Notification::sentNotifications());
+    }
+
+    public function test_an_event_may_be_a_public_reply(): void
+    {
+        $this->postTicket($this->outage())->assertCreated();
+        $reference = Ticket::sole()->reference_id;
+
+        $this->postEvent($reference, ['internal' => false])->assertCreated();
+
+        $this->assertFalse(TicketReply::sole()->is_internal);
+
+        $this->withToken($this->key)
+            ->getJson("/api/v1/tickets/{$reference}")
+            ->assertOk()
+            ->assertJsonPath('data.thread.0.author_type', 'integration')
+            ->assertJsonPath('data.thread.0.is_internal', false);
+    }
+
+    public function test_a_repeated_event_returns_the_note_it_already_added(): void
+    {
+        $this->postTicket($this->outage())->assertCreated();
+        $reference = Ticket::sole()->reference_id;
+
+        $first = $this->postEvent($reference)->assertCreated();
+        $repeat = $this->postEvent($reference)->assertOk();
+
+        $this->assertSame($first->json('data.created_at'), $repeat->json('data.created_at'));
+        $this->assertSame(1, TicketReply::count());
+
+        $this->postEvent($reference, ['occurred_at' => '2026-12-03T11:00:00+02:00'])->assertCreated();
+        $this->assertSame(2, TicketReply::count());
+    }
+
+    public function test_an_event_for_another_external_reference_is_a_conflict(): void
+    {
+        $this->postTicket($this->outage())->assertCreated();
+
+        $this->postEvent(Ticket::sole()->reference_id, ['external_ref' => 'outage-2'])
+            ->assertConflict()
+            ->assertJsonStructure(['message']);
+
+        $this->assertDatabaseCount('ticket_replies', 0);
     }
 
     public function test_an_update_event_reads_back_as_an_integration_entry(): void
@@ -239,16 +360,14 @@ class IntegrationTicketWriteTest extends TestCase
         $this->postTicket($this->outage())->assertCreated();
         $reference = Ticket::sole()->reference_id;
 
-        $this->withToken($this->key)
-            ->postJson("/api/v1/tickets/{$reference}/events", ['type' => 'update', 'message' => 'Still down.'])
-            ->assertCreated();
+        $this->postEvent($reference, ['type' => 'update', 'body' => 'Still down.'])->assertCreated();
 
         $this->withToken($this->key)
             ->getJson("/api/v1/tickets/{$reference}")
             ->assertOk()
             ->assertJsonPath('data.thread.0.author_type', 'integration')
-            ->assertJsonPath('data.thread.0.author_name', 'WatchTowerX')
-            ->assertJsonPath('data.thread.0.body', 'Update: Still down.');
+            ->assertJsonPath('data.thread.0.author', 'WatchTowerX')
+            ->assertJsonPath('data.thread.0.body', "Update: Still down.\n\nHappened at 2026-12-03T10:00:00+02:00");
     }
 
     public function test_events_are_validated(): void
@@ -256,19 +375,14 @@ class IntegrationTicketWriteTest extends TestCase
         $this->postTicket($this->outage())->assertCreated();
         $reference = Ticket::sole()->reference_id;
 
-        $this->withToken($this->key)
-            ->postJson("/api/v1/tickets/{$reference}/events", ['type' => 'exploded', 'message' => 'x'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('type');
+        $this->postEvent($reference, ['type' => 'exploded'])->assertUnprocessable()->assertJsonValidationErrors('type');
+        $this->postEvent($reference, ['body' => null])->assertUnprocessable()->assertJsonValidationErrors('body');
+        $this->postEvent($reference, ['external_ref' => null])->assertUnprocessable()->assertJsonValidationErrors('external_ref');
+        $this->postEvent($reference, ['occurred_at' => null])->assertUnprocessable()->assertJsonValidationErrors('occurred_at');
+        $this->postEvent($reference, ['internal' => 'maybe'])->assertUnprocessable()->assertJsonValidationErrors('internal');
+        $this->postEvent('TKT-UNKNOWN')->assertNotFound();
 
-        $this->withToken($this->key)
-            ->postJson("/api/v1/tickets/{$reference}/events", ['type' => 'update'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('message');
-
-        $this->withToken($this->key)
-            ->postJson('/api/v1/tickets/TKT-UNKNOWN/events', ['type' => 'update', 'message' => 'x'])
-            ->assertNotFound();
+        $this->assertDatabaseCount('ticket_replies', 0);
     }
 
     public function test_events_need_the_tickets_write_scope(): void
@@ -276,9 +390,7 @@ class IntegrationTicketWriteTest extends TestCase
         $this->postTicket($this->outage())->assertCreated();
         [, $readOnly] = ApiKey::issueIntegration('Reader', ['tickets:read']);
 
-        $this->withToken($readOnly)
-            ->postJson('/api/v1/tickets/'.Ticket::sole()->reference_id.'/events', ['type' => 'update', 'message' => 'x'])
-            ->assertForbidden();
+        $this->postEvent(Ticket::sole()->reference_id, [], $readOnly)->assertForbidden();
 
         $this->assertDatabaseCount('ticket_replies', 0);
     }
@@ -289,9 +401,7 @@ class IntegrationTicketWriteTest extends TestCase
         $this->postTicket($this->outage())->assertCreated();
         $ticket = Ticket::sole();
 
-        $this->withToken($this->key)
-            ->postJson("/api/v1/tickets/{$ticket->reference_id}/events", ['type' => 'recovered', 'message' => 'Back up.'])
-            ->assertCreated();
+        $this->postEvent($ticket->reference_id, ['body' => 'Back up.'])->assertCreated();
 
         $this->actingAs($agent)
             ->get(route('tickets.show', $ticket))
@@ -300,8 +410,8 @@ class IntegrationTicketWriteTest extends TestCase
                 ->component('Tickets/Show')
                 ->where('ticket.source', 'watchtowerx')
                 ->has('ticket.replies', 1)
-                ->where('ticket.replies.0.user_id', null)
+                ->where('ticket.replies.0.source', 'integration')
                 ->where('ticket.replies.0.is_internal', true)
-                ->where('ticket.replies.0.body', 'Recovered: Back up.'));
+                ->where('ticket.replies.0.body', "Recovered: Back up.\n\nHappened at 2026-12-03T10:00:00+02:00"));
     }
 }

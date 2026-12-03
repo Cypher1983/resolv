@@ -25,8 +25,18 @@ class StoreTicketEventRequest extends FormRequest
     {
         return [
             'type' => ['required', 'in:'.implode(',', self::TYPES)],
-            'message' => ['required', 'string', 'max:5000'],
-            'occurred_at' => ['nullable', 'date'],
+            'external_ref' => ['required', 'string', 'max:100'],
+            'body' => ['required', 'string', 'max:5000'],
+            'internal' => ['sometimes', 'boolean'],
+            'occurred_at' => ['required', 'date'],
         ];
+    }
+
+    /**
+     * Events are internal notes unless the integration says otherwise.
+     */
+    public function isInternal(): bool
+    {
+        return $this->boolean('internal', true);
     }
 }
