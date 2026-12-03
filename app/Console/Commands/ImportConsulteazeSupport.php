@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Ticket;
 use App\Services\ConsulteazeImport\CategoryImporter;
+use App\Services\ConsulteazeImport\CustomerImporter;
 use App\Services\ConsulteazeImport\ImportContext;
 use App\Services\ConsulteazeImport\ImportStep;
 use App\Services\ConsulteazeImport\PriorityImporter;
@@ -57,6 +58,7 @@ class ImportConsulteazeSupport extends Command
             'Staff' => new StaffImporter,
             'Categories' => new CategoryImporter,
             'Priority SLA hours' => new PriorityImporter,
+            'Customer contacts' => new CustomerImporter,
         ];
     }
 
