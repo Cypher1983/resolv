@@ -22,7 +22,8 @@ class TicketController extends Controller
     public function __construct(private readonly TicketIntake $intake) {}
 
     /**
-     * List tickets across all systems for an integration, newest first.
+     * List open and pending tickets on active systems for an integration,
+     * SLA due soonest first.
      */
     public function index(ListTicketsRequest $request): AnonymousResourceCollection
     {
@@ -30,16 +31,20 @@ class TicketController extends Controller
 
         $tickets = Ticket::query()
             ->with(['application:id,slug,name', 'customer:id,name', 'assignedAgent:id,name'])
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-            ->when($filters['priority'] ?? null, fn ($query, $priority) => $query->where('priority', $priority))
-            ->when($filters['application'] ?? null, fn ($query, $slug) => $query->whereHas(
-                'application',
-                fn ($query) => $query->where('slug', $slug),
-            ))
+            // Only tickets on active systems.
+            ->whereHas('application', fn ($query) => $query
+                ->where('is_active', true)
+                ->when($filters['application'] ?? null, fn ($query, $slugs) => $query->whereIn('slug', $slugs)))
+            ->whereIn('status', $filters['status'] ?? ['open', 'pending'])
+            ->when($filters['priority'] ?? null, fn ($query, $priorities) => $query->whereIn('priority', $priorities))
             ->when(($filters['sla'] ?? null) === 'at-risk', fn ($query) => $query->slaAtRisk())
+            ->when(($filters['sla'] ?? null) === 'breached', fn ($query) => $query->slaBreached())
+            // SLA due soonest first; tickets without an SLA last, newest first.
+            ->orderByRaw('sla_due_at is null')
+            ->orderBy('sla_due_at')
             ->latest()
             ->latest('id')
-            ->paginate($filters['per_page'] ?? 25)
+            ->paginate($filters['per_page'] ?? 50)
             ->withQueryString();
 
         return IntegrationTicketResource::collection($tickets);

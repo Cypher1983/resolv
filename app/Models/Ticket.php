@@ -280,19 +280,24 @@ class Ticket extends Model
     }
 
     /**
-     * Open tickets whose SLA is breached, or due within the window and not paused.
+     * Open tickets not yet breached whose SLA is due within the window and not paused.
      */
     public function scopeSlaAtRisk($query, int $withinMinutes = 120)
     {
         return $query->whereNotIn('status', ['resolved', 'closed'])
-            ->where(function ($query) use ($withinMinutes) {
-                $query->whereNotNull('sla_breached_at')
-                    ->orWhere(function ($query) use ($withinMinutes) {
-                        $query->whereNull('sla_paused_at')
-                            ->whereNotNull('sla_due_at')
-                            ->where('sla_due_at', '<=', now()->addMinutes($withinMinutes));
-                    });
-            });
+            ->whereNull('sla_breached_at')
+            ->whereNull('sla_paused_at')
+            ->whereNotNull('sla_due_at')
+            ->where('sla_due_at', '<=', now()->addMinutes($withinMinutes));
+    }
+
+    /**
+     * Open tickets whose SLA has been breached.
+     */
+    public function scopeSlaBreached($query)
+    {
+        return $query->whereNotIn('status', ['resolved', 'closed'])
+            ->whereNotNull('sla_breached_at');
     }
 
     public function notifyRequester(Notification $notification): void

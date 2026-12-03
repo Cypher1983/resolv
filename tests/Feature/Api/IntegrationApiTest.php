@@ -145,38 +145,69 @@ class IntegrationApiTest extends TestCase
         $this->assertStringNotContainsString('jane@example.com', $response->getContent());
     }
 
-    public function test_the_ticket_list_filters_by_status_priority_and_application(): void
+    public function test_the_ticket_list_shows_open_and_pending_tickets_by_default(): void
+    {
+        $key = $this->integrationKey(['tickets:read']);
+        $this->ticket(['subject' => 'Open']);
+        $this->ticket(['subject' => 'Pending', 'status' => 'pending']);
+        $this->ticket(['subject' => 'Resolved', 'status' => 'resolved']);
+        $this->ticket(['subject' => 'Closed', 'status' => 'closed']);
+
+        $this->assertSame(['Open', 'Pending'], $this->subjects('/api/v1/tickets', $key));
+        $this->assertSame(['Closed', 'Resolved'], $this->subjects('/api/v1/tickets?status=resolved,closed', $key));
+    }
+
+    public function test_the_ticket_list_filters_by_lists_of_status_priority_and_application(): void
     {
         $key = $this->integrationKey(['tickets:read']);
         $this->ticket(['subject' => 'Open web']);
-        $this->ticket(['subject' => 'Pending web', 'status' => 'pending']);
+        $this->ticket(['subject' => 'Pending web', 'status' => 'pending', 'priority' => 'high']);
         $this->ticket(['subject' => 'Urgent portal', 'priority' => 'urgent', 'application_id' => $this->portal->id]);
 
         $this->assertSame(['Pending web'], $this->subjects('/api/v1/tickets?status=pending', $key));
         $this->assertSame(['Open web', 'Pending web'], $this->subjects('/api/v1/tickets?application=company-website', $key));
-        $this->assertSame(['Urgent portal'], $this->subjects('/api/v1/tickets?application=customer-portal', $key));
+        $this->assertSame(['Open web', 'Pending web', 'Urgent portal'], $this->subjects('/api/v1/tickets?application=company-website,customer-portal', $key));
+        $this->assertSame(['Pending web', 'Urgent portal'], $this->subjects('/api/v1/tickets?priority=high,urgent', $key));
     }
 
-    public function test_the_ticket_list_filters_by_an_existing_priority(): void
+    public function test_the_ticket_list_leaves_out_inactive_systems(): void
     {
         $key = $this->integrationKey(['tickets:read']);
-        $this->ticket(['subject' => 'Urgent one', 'priority' => 'urgent']);
-        $this->ticket(['subject' => 'Normal one']);
+        $this->ticket(['subject' => 'Portal']);
+        $this->ticket(['subject' => 'Web', 'application_id' => $this->web->id]);
+        $this->portal->update(['is_active' => false]);
+        Ticket::where('subject', 'Portal')->update(['application_id' => $this->portal->id]);
 
-        $this->assertSame(['Urgent one'], $this->subjects('/api/v1/tickets?priority=urgent', $key));
+        $this->assertSame(['Web'], $this->subjects('/api/v1/tickets', $key));
     }
 
-    public function test_sla_at_risk_means_breached_or_due_within_two_hours_and_not_paused(): void
+    public function test_the_ticket_list_is_sorted_by_sla_due_time_with_no_sla_last(): void
+    {
+        $key = $this->integrationKey(['tickets:read']);
+        $this->ticket(['subject' => 'No SLA, older'])->forceFill(['created_at' => now()->subDay()])->saveQuietly();
+        $this->ticket(['subject' => 'Due later', 'sla_due_at' => now()->addHours(5)]);
+        $this->ticket(['subject' => 'No SLA, newer']);
+        $this->ticket(['subject' => 'Due soon', 'sla_due_at' => now()->addHour()]);
+
+        $response = $this->withToken($key)->getJson('/api/v1/tickets')->assertOk();
+
+        $this->assertSame(
+            ['Due soon', 'Due later', 'No SLA, newer', 'No SLA, older'],
+            array_column($response->json('data'), 'subject'),
+        );
+    }
+
+    public function test_sla_at_risk_means_due_within_two_hours_not_breached_and_not_paused(): void
     {
         $key = $this->integrationKey(['tickets:read']);
         $this->ticket(['subject' => 'Breached', 'sla_due_at' => now()->subHour(), 'sla_breached_at' => now()->subHour()]);
         $this->ticket(['subject' => 'Due soon', 'sla_due_at' => now()->addMinutes(90)]);
         $this->ticket(['subject' => 'Due later', 'sla_due_at' => now()->addHours(3)]);
         $this->ticket(['subject' => 'Paused', 'sla_due_at' => now()->addMinutes(30), 'sla_paused_at' => now()]);
-        $this->ticket(['subject' => 'Resolved', 'status' => 'resolved', 'sla_due_at' => now()->addMinutes(30)]);
         $this->ticket(['subject' => 'No SLA']);
 
-        $this->assertSame(['Breached', 'Due soon'], $this->subjects('/api/v1/tickets?sla=at-risk', $key));
+        $this->assertSame(['Due soon'], $this->subjects('/api/v1/tickets?sla=at-risk', $key));
+        $this->assertSame(['Breached'], $this->subjects('/api/v1/tickets?sla=breached', $key));
     }
 
     public function test_the_ticket_list_pages(): void
@@ -198,9 +229,9 @@ class IntegrationApiTest extends TestCase
     {
         $key = $this->integrationKey(['tickets:read']);
 
-        $this->withToken($key)->getJson('/api/v1/tickets?status=lost')->assertUnprocessable()->assertJsonValidationErrors('status');
-        $this->withToken($key)->getJson('/api/v1/tickets?priority=nope')->assertUnprocessable()->assertJsonValidationErrors('priority');
-        $this->withToken($key)->getJson('/api/v1/tickets?application=nope')->assertUnprocessable()->assertJsonValidationErrors('application');
+        $this->withToken($key)->getJson('/api/v1/tickets?status=open,lost')->assertUnprocessable()->assertJsonValidationErrors('status.1');
+        $this->withToken($key)->getJson('/api/v1/tickets?priority=nope')->assertUnprocessable()->assertJsonValidationErrors('priority.0');
+        $this->withToken($key)->getJson('/api/v1/tickets?application=nope')->assertUnprocessable()->assertJsonValidationErrors('application.0');
         $this->withToken($key)->getJson('/api/v1/tickets?sla=late')->assertUnprocessable()->assertJsonValidationErrors('sla');
         $this->withToken($key)->getJson('/api/v1/tickets?per_page=101')->assertUnprocessable()->assertJsonValidationErrors('per_page');
     }
@@ -277,7 +308,7 @@ class IntegrationApiTest extends TestCase
             ->assertOk()
             ->assertExactJson(['data' => [
                 ['slug' => 'archive', 'name' => 'Archive', 'is_active' => false, 'open' => 0, 'urgent' => 0, 'sla_at_risk' => 0, 'customers' => []],
-                ['slug' => 'company-website', 'name' => 'Company Website', 'is_active' => true, 'open' => 2, 'urgent' => 1, 'sla_at_risk' => 2, 'customers' => []],
+                ['slug' => 'company-website', 'name' => 'Company Website', 'is_active' => true, 'open' => 2, 'urgent' => 1, 'sla_at_risk' => 1, 'customers' => []],
                 ['slug' => 'customer-portal', 'name' => 'Customer Portal', 'is_active' => true, 'open' => 1, 'urgent' => 0, 'sla_at_risk' => 0, 'customers' => []],
             ]]);
     }
