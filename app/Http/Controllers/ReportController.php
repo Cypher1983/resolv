@@ -113,7 +113,11 @@ class ReportController extends Controller
         return [
             'customers' => Customer::orderBy('name')->get(['id', 'name']),
             'teams' => $teams->map(fn (Team $team) => ['id' => $team->id, 'name' => $team->name]),
-            'agents' => User::whereHas('roles', fn ($q) => $q->whereIn('name', ['agent', 'admin']))->orderBy('name')->get(['id', 'name']),
+            'agents' => User::whereHas('roles', fn ($q) => $q->whereIn('name', ['agent', 'admin']))
+                // Same scope as the team filter: non-admins only pick from their own teams' members.
+                ->unless($user->isAdmin(), fn ($q) => $q->whereHas('teams', fn ($t) => $t->whereIn('teams.id', $teams->pluck('id'))))
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'priorities' => Priority::orderBy('position')->get(['slug', 'name']),
         ];
     }
