@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Ticket;
 use App\Services\ConsulteazeImport\AttachmentImporter;
+use App\Services\ConsulteazeImport\AutomationSilencer;
 use App\Services\ConsulteazeImport\CategoryImporter;
 use App\Services\ConsulteazeImport\CustomerImporter;
 use App\Services\ConsulteazeImport\ImportContext;
@@ -65,6 +66,7 @@ class ImportConsulteazeSupport extends Command
             'Tickets' => new TicketImporter,
             'Replies' => new ReplyImporter,
             'Attachments' => new AttachmentImporter,
+            'Tickets with automations marked done' => new AutomationSilencer,
         ];
     }
 
