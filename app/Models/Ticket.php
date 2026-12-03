@@ -21,6 +21,9 @@ class Ticket extends Model
 {
     use LogsActivity, SoftDeletes;
 
+    /** Source of tickets opened by WatchTowerX through the integration API. */
+    public const SOURCE_WATCHTOWERX = 'watchtowerx';
+
     protected $fillable = [
         'reference_id',
         'subject',
@@ -29,6 +32,8 @@ class Ticket extends Model
         'priority',
         'category_id',
         'application_id',
+        'source',
+        'external_ref',
         'team_id',
         'user_id',
         'customer_id',
