@@ -7,7 +7,7 @@ Lets an external website (for example a "Contact support" form) create tickets i
 - **Formats:** `application/json`, or `multipart/form-data` when sending attachments
 - **Result:** a guest ticket filed under the system the key belongs to, routed and notified exactly like a ticket from the Resolv guest form
 
-Other systems, such as WatchTowerX, read tickets across all systems with an **integration key**. See [section 8](#8-integration-keys-and-read-endpoints).
+Other systems, such as WatchTowerX, read tickets across all systems with an **integration key**. See [section 8](#8-integration-api).
 
 ---
 
@@ -52,7 +52,7 @@ Optional `.env` setting:
 
 1. Make sure the website has a **System / Application** under **Admin → Systems**. Set its **Team** so tickets are routed to the right team, and keep it **Active**.
 2. Go to **Admin → API Keys → Create API Key**.
-3. Give the key a descriptive name (e.g. `acme.com contact form`), keep the type **Application key**, and choose the system. For an integration key, see [section 8](#8-integration-keys-and-read-endpoints).
+3. Give the key a descriptive name (e.g. `acme.com contact form`), keep the type **Application key**, and choose the system. For an integration key, see [section 8](#8-integration-api).
 4. **Copy the key from the yellow panel straight away.** It is shown only once. Resolv stores only a hash of it.
 5. Hand the key to the website team over a secure channel (password manager, not email or chat).
 
@@ -93,7 +93,7 @@ You can send the key in an `X-Api-Key: rsv_…` header instead of `Authorization
 | `category_id` | integer | no | ID of an existing Resolv category |
 | `attachments[]` | file[] | no | up to 5 files, 10 MB each; `pdf, doc, docx, xls, xlsx, csv, txt, jpg, jpeg, png, webp` (multipart only) |
 
-These are fixed by Resolv and **cannot** be set by the caller:
+With an application key, these are fixed by Resolv and **cannot** be set by the caller (integration keys can set the system and priority; see [section 8](#8-integration-api)):
 
 - **System / Application:** always the key's system.
 - **Priority:** always `medium`. Agents can change it after triage.
@@ -307,19 +307,21 @@ The browser only talks to **your** site. Your backend route (above) adds the key
 | Scope check | `app/Http/Middleware/RequireApiKeyScope.php`, alias `api.scope`: lets through integration keys holding the scope |
 | Key model | `app/Models/ApiKey.php`: `issue()`, `issueIntegration()`, `findActive()`, `revoke()`, `markUsed()`, `isIntegration()`, `hasScope()`; scopes in `ApiKey::SCOPES`. Keys are `rsv_` + 40 random characters, stored as a SHA-256 hash plus a 12-character display prefix. Integration keys have no `application_id`. |
 | Validation | `app/Http/Requests/Api/StoreExternalTicketRequest.php`; list filters in `app/Http/Requests/Api/ListTicketsRequest.php` |
-| Controllers | `app/Http/Controllers/Api/TicketController.php` (`store` for intake; `index` and `show` for integrations), `app/Http/Controllers/Api/ApplicationSummaryController.php` |
+| Controllers | `app/Http/Controllers/Api/TicketController.php` (`store` for intake and integration tickets, with repeat handling on `source` + `external_ref`; `index` and `show` for integrations), `app/Http/Controllers/Api/TicketEventController.php`, `app/Http/Controllers/Api/ApplicationSummaryController.php` |
+| Ticket source | `tickets.source` and `tickets.external_ref`, unique together; `Ticket::SOURCE_WATCHTOWERX` skips the confirmation email |
+| Integration events | Stored as `ticket_replies` with no `user_id` and `is_internal` true, a combination nothing else produces; validated by `app/Http/Requests/Api/StoreTicketEventRequest.php` |
 | Integration responses | `app/Http/Resources/IntegrationTicketResource.php`, `IntegrationTicketDetailResource.php`, `IntegrationReplyResource.php`; the at-risk rule is `Ticket::slaAtRisk()` |
 | Shared intake steps | `app/Services/TicketIntake.php`, also used by the web and guest forms |
 | Rate limiters | `ticket-api` and `integration-api` in `app/Providers/AppServiceProvider.php`; config `tickets.api.rate_limit_per_minute` and `tickets.api.integration_rate_limit_per_minute` |
 | JSON errors for `/api/*` | `shouldRenderJsonWhen` in `bootstrap/app.php` |
 | Admin CRUD | `app/Http/Controllers/Admin/ApiKeyController.php` and `resources/js/Pages/Admin/ApiKeys/Index.vue` |
-| Tests | `tests/Feature/Api/TicketIntakeApiTest.php`, `tests/Feature/Api/IntegrationApiTest.php`, `tests/Feature/AdminApiKeyManagementTest.php` |
+| Tests | `tests/Feature/Api/TicketIntakeApiTest.php`, `tests/Feature/Api/IntegrationApiTest.php`, `tests/Feature/Api/IntegrationTicketWriteTest.php`, `tests/Feature/AdminApiKeyManagementTest.php` |
 
-Add new endpoints under the `/api/v1` group so they inherit key authentication and rate limiting. Read the key from `$request->attributes->get('api_key')`. For an application key, read its system from `$request->attributes->get('application')`; for an integration key that attribute is not set, which is why intake refuses it. Put integration endpoints in the integration group behind `api.scope`.
+Add new endpoints under the `/api/v1` group so they inherit key authentication and rate limiting. Read the key from `$request->attributes->get('api_key')`. For an application key, read its system from `$request->attributes->get('application')`. For an integration key that attribute is not set: intake takes the system from the `application` slug instead, and only for keys with `tickets:write`. Put integration endpoints in the integration group behind `api.scope`.
 
 ---
 
-## 8. Integration keys and read endpoints
+## 8. Integration API
 
 An **integration key** lets another system, such as WatchTowerX, work with tickets across **all** systems. Unlike an application key it is not tied to one system, and it can only do what its scopes allow.
 
@@ -328,9 +330,9 @@ An **integration key** lets another system, such as WatchTowerX, work with ticke
 | `tickets:read` | `GET /api/v1/tickets` and `GET /api/v1/tickets/{reference}` |
 | `tickets:read-internal` | With `tickets:read`: internal notes appear in a ticket's thread |
 | `summary:read` | `GET /api/v1/applications/summary` |
-| `tickets:write` | Reserved for opening tickets and adding events; not accepted yet |
+| `tickets:write` | `POST /api/v1/tickets` on any system, and `POST /api/v1/tickets/{reference}/events` |
 
-An application key can't call these endpoints (`403`), and an integration key can't use intake (`403`).
+An application key can't call these endpoints (`403`). An integration key can open tickets only with `tickets:write`.
 
 ### Issuing an integration key
 
@@ -399,28 +401,101 @@ Scope `tickets:read`. One ticket by its reference: the list fields plus `descrip
 }
 ```
 
-The other list fields are left out of this example for brevity. `author_type` is `agent` (Resolv staff), `customer` (a signed-in customer) or `guest`. Internal notes are left out unless the key also has `tickets:read-internal`. Authors' emails are never included.
+The other list fields are left out of this example for brevity. `author_type` is `agent` (Resolv staff), `customer` (a signed-in customer), `guest`, or `integration` (an event an integration added; see below). Internal notes are left out unless the key also has `tickets:read-internal`. Authors' emails are never included.
 
 ### `GET /api/v1/applications/summary`
 
-Scope `summary:read`. Ticket counts for every system, including inactive ones, ordered by name.
+Scope `summary:read`. Ticket counts for every system, including inactive ones, ordered by name, with the customers who use each system.
 
 ```json
 {
   "data": [
-    { "slug": "company-website", "name": "Company Website", "is_active": true, "open": 12, "urgent": 2, "sla_at_risk": 3 }
+    {
+      "slug": "company-website",
+      "name": "Company Website",
+      "is_active": true,
+      "open": 12,
+      "urgent": 2,
+      "sla_at_risk": 3,
+      "customers": [
+        {
+          "name": "Acme Ltd",
+          "contacts": [
+            { "name": "Ben Boss", "role": "Director" },
+            { "name": "Zara Ops", "role": "IT manager" }
+          ]
+        }
+      ]
+    }
   ]
 }
 ```
 
 `open` counts tickets with status `open` or `pending`. `urgent` counts the open ones with priority `urgent`. `sla_at_risk` uses the same rule as `sla=at-risk` above.
 
+`customers` lists the customers linked to the system under **Admin → Customers**, by name. Each customer's `contacts` give **name and role only**, never email or phone, with the default contact first and the rest by name. `role` can be `null`. A system with no linked customers has an empty list.
+
+### Opening tickets: `POST /api/v1/tickets`
+
+Scope `tickets:write`. The same endpoint and fields as intake ([section 3](#3-api-reference)), plus:
+
+| Field | Required | Rules |
+|---|---|---|
+| `application` | yes | Slug of the system to file the ticket under |
+| `priority` | no | A priority slug that exists in Resolv; default `medium` |
+| `source` | with `external_ref` | Your system's name, e.g. `watchtowerx`: letters, numbers, `-` and `_`, max 50 |
+| `external_ref` | with `source` | Your own ID for what the ticket is about, e.g. the outage ID; max 191 |
+
+`source` and `external_ref` make the request **safe to retry**. The first request with a pair opens the ticket and returns `201`. Any later request with the same pair returns `200` with that same ticket and does nothing else: no new ticket, routing or emails. This holds even if the ticket was since deleted, and for two identical requests arriving together.
+
+For `name` and `email`, WatchTowerX sends its own fixed contact address, so no customer is emailed about a system ticket. Tickets with `source` `watchtowerx` get no "ticket submitted" confirmation email at all. Resolv's staff are still notified as for any new ticket. Status is always `open`.
+
+```bash
+curl -X POST "https://resolv.example.com/api/v1/tickets" \
+  -H "Authorization: Bearer $RESOLV_INTEGRATION_KEY" \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "application": "company-website",
+        "priority": "urgent",
+        "source": "watchtowerx",
+        "external_ref": "outage-8812",
+        "name": "WatchTowerX",
+        "email": "alerts@watchtowerx.example",
+        "subject": "Company Website is down",
+        "description": "No response since 09:46."
+      }'
+```
+
+The response has the same shape as intake's, with status `201` for a new ticket or `200` for a repeat.
+
+### Ticket events: `POST /api/v1/tickets/{reference}/events`
+
+Scope `tickets:write`. Adds a note to a ticket, e.g. when the system recovers.
+
+| Field | Required | Rules |
+|---|---|---|
+| `type` | yes | `recovered` or `update` |
+| `message` | yes | max 5,000 characters |
+| `occurred_at` | no | When it happened, as an ISO 8601 date and time |
+
+The event becomes an **internal note** in the ticket's conversation, authored by the key's name. Its text is e.g. `Recovered: Back up after 14 min.`, followed by `Happened at …` when `occurred_at` is given. Agents see it on the ticket page with a blue background; customers never see it. Reading it back through the API needs `tickets:read-internal`, and it shows `author_type: "integration"`.
+
+An event never changes the ticket: status, SLA and reminders stay as they are, and nobody is emailed. Close or resolve the ticket in Resolv. A retried event adds a second note.
+
+```json
+{
+  "data": { "reference_id": "TKT-00042", "type": "recovered", "created_at": "2026-12-03T10:00:12+00:00" }
+}
+```
+
 ### Errors
 
 | Status | When |
 |---|---|
 | `401` | Key missing, unknown or revoked |
-| `403` | An application key, or an integration key without the endpoint's scope: `{"message": "This key does not have the tickets:read scope."}` |
+| `403` | An application key, or an integration key without the endpoint's scope: `{"message": "This key does not have the tickets:read scope."}` (or `tickets:write`) |
+| `403` | Opening a ticket on an inactive system: `{"message": "This system is not accepting tickets."}` |
 | `404` | No ticket with that reference |
-| `422` | An invalid filter value, with `errors` per parameter |
+| `422` | Invalid input, with `errors` per field |
 | `429` | Over 120 requests a minute; respect `Retry-After` |

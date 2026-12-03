@@ -31,7 +31,8 @@ class IntegrationReplyResource extends JsonResource
     private function authorType(): string
     {
         if (! $this->user) {
-            return 'guest';
+            // Guests cannot post internal notes; integration events are the only ones.
+            return $this->is_internal ? 'integration' : 'guest';
         }
 
         return $this->user->isStaff() ? 'agent' : 'customer';

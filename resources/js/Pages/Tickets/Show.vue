@@ -70,7 +70,10 @@ const visibleReplies = computed(() => {
     return props.ticket.replies.filter((reply) => !reply.is_internal);
 });
 
-const replyRole = (reply) => reply.user?.roles?.[0]?.name || 'customer';
+// Guests cannot post internal notes, so an internal entry without a user is an integration event.
+const isIntegrationEvent = (reply) => !reply.user_id && reply.is_internal;
+
+const replyRole = (reply) => (isIntegrationEvent(reply) ? 'integration' : reply.user?.roles?.[0]?.name || 'customer');
 
 const formatFileSize = (size = 0) => {
     if (size < 1024) return `${size} B`;
@@ -157,7 +160,10 @@ const statusTone = (status) => ({
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-slate-800">{{ ticket.reference_id }}</h2>
+                    <h2 class="flex items-center gap-2 text-xl font-semibold text-slate-800">
+                        {{ ticket.reference_id }}
+                        <span v-if="ticket.source === 'watchtowerx'" class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">From WatchTowerX</span>
+                    </h2>
                     <p class="text-sm text-slate-500">{{ ticket.subject }}</p>
                 </div>
                 <Link :href="route('tickets.index')" class="text-sm font-medium text-blue-700 hover:text-blue-800">Back to tickets</Link>
@@ -225,7 +231,12 @@ const statusTone = (status) => ({
                 <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h3 class="mb-4 text-sm font-semibold text-slate-800">Conversation</h3>
                     <div class="space-y-4">
-                        <div v-for="reply in visibleReplies" :key="reply.id" class="rounded-lg border border-slate-200 p-4">
+                        <div
+                            v-for="reply in visibleReplies"
+                            :key="reply.id"
+                            class="rounded-lg border p-4"
+                            :class="isIntegrationEvent(reply) ? 'border-sky-200 bg-sky-50' : 'border-slate-200'"
+                        >
                             <div class="mb-2 flex items-center justify-between text-xs text-slate-500">
                                 <p>
                                     <span class="font-medium text-slate-700">{{ reply.author_name }}</span>

@@ -137,6 +137,17 @@ Run the automated checks with:
 composer run-script test
 ```
 
+## Help Page Screenshots
+
+The screenshots on the help page live in `public/images/help/` and are captured with Playwright from fictional demo data. To regenerate them after a UI change:
+
+```bash
+npm run build
+node scripts/help-screenshots.mjs
+```
+
+The script never uses your normal database. It rebuilds a separate MySQL database (`resolv_demo` by default) from `HelpDemoSeeder`, serves the app from it on port 8123 with mail logged, signs in as a guest, customer, agent and admin, and saves one PNG per screen. Override the database or port with `HELP_DB` (the name must contain `demo`) and `HELP_PORT`.
+
 ## License
 
 This project is open-sourced under the MIT license.

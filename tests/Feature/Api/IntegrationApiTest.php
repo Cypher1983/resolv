@@ -4,11 +4,14 @@ namespace Tests\Feature\Api;
 
 use App\Models\ApiKey;
 use App\Models\Application;
+use App\Models\Customer;
+use App\Models\CustomerContact;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -273,10 +276,62 @@ class IntegrationApiTest extends TestCase
             ->getJson('/api/v1/applications/summary')
             ->assertOk()
             ->assertExactJson(['data' => [
-                ['slug' => 'archive', 'name' => 'Archive', 'is_active' => false, 'open' => 0, 'urgent' => 0, 'sla_at_risk' => 0],
-                ['slug' => 'company-website', 'name' => 'Company Website', 'is_active' => true, 'open' => 2, 'urgent' => 1, 'sla_at_risk' => 2],
-                ['slug' => 'customer-portal', 'name' => 'Customer Portal', 'is_active' => true, 'open' => 1, 'urgent' => 0, 'sla_at_risk' => 0],
+                ['slug' => 'archive', 'name' => 'Archive', 'is_active' => false, 'open' => 0, 'urgent' => 0, 'sla_at_risk' => 0, 'customers' => []],
+                ['slug' => 'company-website', 'name' => 'Company Website', 'is_active' => true, 'open' => 2, 'urgent' => 1, 'sla_at_risk' => 2, 'customers' => []],
+                ['slug' => 'customer-portal', 'name' => 'Customer Portal', 'is_active' => true, 'open' => 1, 'urgent' => 0, 'sla_at_risk' => 0, 'customers' => []],
             ]]);
+    }
+
+    public function test_the_summary_lists_each_systems_customers_with_contact_names_and_roles_only(): void
+    {
+        $acme = Customer::create(['name' => 'Acme Ltd']);
+        $beta = Customer::create(['name' => 'Beta Corp']);
+        $acme->applications()->attach([$this->web->id, $this->portal->id]);
+        $beta->applications()->attach($this->web->id);
+
+        CustomerContact::create(['customer_id' => $acme->id, 'name' => 'Zara Ops', 'email' => 'zara@acme.test', 'phone' => '+27 11 555 0101', 'role' => 'IT manager']);
+        CustomerContact::create(['customer_id' => $acme->id, 'name' => 'Ben Boss', 'email' => 'ben@acme.test', 'phone' => '+27 11 555 0102', 'role' => 'Director', 'is_default' => true]);
+
+        $response = $this->withToken($this->integrationKey(['summary:read']))
+            ->getJson('/api/v1/applications/summary')
+            ->assertOk()
+            ->assertJsonPath('data.0.slug', 'company-website')
+            ->assertJsonPath('data.0.customers', [
+                ['name' => 'Acme Ltd', 'contacts' => [
+                    ['name' => 'Ben Boss', 'role' => 'Director'],
+                    ['name' => 'Zara Ops', 'role' => 'IT manager'],
+                ]],
+                ['name' => 'Beta Corp', 'contacts' => []],
+            ])
+            ->assertJsonPath('data.1.slug', 'customer-portal')
+            ->assertJsonPath('data.1.customers.0.name', 'Acme Ltd')
+            ->assertJsonCount(1, 'data.1.customers');
+
+        $this->assertStringNotContainsString('acme.test', $response->getContent());
+        $this->assertStringNotContainsString('555', $response->getContent());
+    }
+
+    public function test_the_summary_query_count_does_not_grow_with_customers(): void
+    {
+        $key = $this->integrationKey(['summary:read']);
+
+        $queries = function () use ($key): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->withToken($key)->getJson('/api/v1/applications/summary')->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+
+        $before = $queries();
+
+        foreach (range(1, 5) as $number) {
+            $customer = Customer::create(['name' => "Customer {$number}"]);
+            $customer->applications()->attach([$this->web->id, $this->portal->id]);
+            CustomerContact::create(['customer_id' => $customer->id, 'name' => "Contact {$number}", 'email' => "c{$number}@example.test"]);
+        }
+
+        $this->assertSame($before, $queries());
     }
 
     public function test_integration_keys_are_limited_to_120_requests_a_minute(): void
