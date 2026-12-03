@@ -273,9 +273,9 @@ class IntegrationApiTest extends TestCase
             ->getJson('/api/v1/applications/summary')
             ->assertOk()
             ->assertExactJson(['data' => [
-                ['slug' => 'archive', 'name' => 'Archive', 'is_active' => false, 'open' => 0, 'urgent' => 0, 'sla_at_risk' => 0],
-                ['slug' => 'company-website', 'name' => 'Company Website', 'is_active' => true, 'open' => 2, 'urgent' => 1, 'sla_at_risk' => 2],
-                ['slug' => 'customer-portal', 'name' => 'Customer Portal', 'is_active' => true, 'open' => 1, 'urgent' => 0, 'sla_at_risk' => 0],
+                ['slug' => 'archive', 'name' => 'Archive', 'is_active' => false, 'open' => 0, 'urgent' => 0, 'sla_at_risk' => 0, 'customers' => []],
+                ['slug' => 'company-website', 'name' => 'Company Website', 'is_active' => true, 'open' => 2, 'urgent' => 1, 'sla_at_risk' => 2, 'customers' => []],
+                ['slug' => 'customer-portal', 'name' => 'Customer Portal', 'is_active' => true, 'open' => 1, 'urgent' => 0, 'sla_at_risk' => 0, 'customers' => []],
             ]]);
     }
 
