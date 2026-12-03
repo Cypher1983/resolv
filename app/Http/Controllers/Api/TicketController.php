@@ -104,31 +104,37 @@ class TicketController extends Controller
         $existing = $this->findBySourceRef($validated);
 
         if ($existing) {
-            return $this->ticketResponse($existing, 200);
+            return $this->ticketResponse($existing, 200, $request->isIntegration());
         }
 
         try {
             $ticket = Ticket::create([
-                'subject'        => $validated['subject'],
-                'description'    => $validated['description'],
-                'category_id'    => $validated['category_id'] ?? null,
+                'subject' => $validated['subject'],
+                'description' => $validated['description'],
+                'category_id' => $validated['category_id'] ?? null,
                 'application_id' => $application->id,
-                'priority'       => $validated['priority'] ?? 'medium',
-                'status'         => 'open',
-                'guest_name'     => $validated['name'],
-                'guest_email'    => $validated['email'],
-                'user_id'        => null,
-                'source'         => $validated['source'] ?? null,
-                'external_ref'   => $validated['external_ref'] ?? null,
+                'priority' => $validated['priority'] ?? 'medium',
+                'status' => 'open',
+                'guest_name' => $validated['name'] ?? null,
+                'guest_email' => $validated['email'] ?? null,
+                'user_id' => null,
+                'source' => $validated['source'] ?? null,
+                'external_ref' => $validated['external_ref'] ?? null,
             ]);
         } catch (UniqueConstraintViolationException $exception) {
             // A simultaneous retry opened it first.
             $existing = $this->findBySourceRef($validated) ?? throw $exception;
 
-            return $this->ticketResponse($existing, 200);
+            return $this->ticketResponse($existing, 200, $request->isIntegration());
         }
 
-        $this->intake->linkToCustomer($ticket, $validated['email'], $validated['name']);
+        $this->intake->linkToCustomer($ticket, $validated['email'] ?? null, $validated['name'] ?? null);
+
+        // An integration's ticket belongs to the system's only customer, when it has just one.
+        if ($request->isIntegration() && ! $ticket->customer_id) {
+            $this->linkToOnlyCustomer($ticket, $application);
+        }
+
         $this->intake->storeAttachments($ticket, $request->file('attachments', []));
         $this->intake->routeNewTicket($ticket);
 
@@ -137,7 +143,19 @@ class TicketController extends Controller
             $ticket->notifyRequester(new TicketSubmitted($ticket));
         }
 
-        return $this->ticketResponse($ticket, 201);
+        return $this->ticketResponse($ticket, 201, $request->isIntegration());
+    }
+
+    private function linkToOnlyCustomer(Ticket $ticket, Application $application): void
+    {
+        $customers = $application->customers()->limit(2)->get();
+
+        if ($customers->count() !== 1) {
+            return;
+        }
+
+        $ticket->update(['customer_id' => $customers->first()->id]);
+        $this->intake->notifyCustomerTeams($ticket, $customers->first());
     }
 
     /**
@@ -157,15 +175,19 @@ class TicketController extends Controller
             ->first();
     }
 
-    private function ticketResponse(Ticket $ticket, int $status): JsonResponse
+    /**
+     * An integration also gets the ticket's staff page, for its own links.
+     */
+    private function ticketResponse(Ticket $ticket, int $status, bool $forIntegration = false): JsonResponse
     {
         return response()->json([
             'data' => [
                 'reference_id' => $ticket->reference_id,
-                'status'       => $ticket->status,
-                'subject'      => $ticket->subject,
-                'track_url'    => $ticket->guestTrackUrl(),
-                'created_at'   => $ticket->created_at?->toIso8601String(),
+                'status' => $ticket->status,
+                'subject' => $ticket->subject,
+                'track_url' => $ticket->guestTrackUrl(),
+                'created_at' => $ticket->created_at?->toIso8601String(),
+                ...($forIntegration ? ['url' => route('tickets.show', $ticket)] : []),
             ],
         ], $status);
     }

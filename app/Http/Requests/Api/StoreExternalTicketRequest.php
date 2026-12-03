@@ -10,8 +10,9 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * A ticket submitted by an external website form. With an application key
  * the system/application comes from the key; an integration key holding
- * tickets:write names it by slug in the "application" field, and may also
- * set the priority and its own source and external reference.
+ * tickets:write names it by slug in the "application" field, may leave out
+ * the requester, and may also set the priority and its own source and
+ * external reference.
  */
 class StoreExternalTicketRequest extends FormRequest
 {
@@ -35,20 +36,23 @@ class StoreExternalTicketRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'name'          => ['required', 'string', 'max:255'],
-            'email'         => ['required', 'email', 'max:255'],
-            'subject'       => ['required', 'string', 'max:255'],
-            'description'   => ['required', 'string', 'max:20000'],
-            'category_id'   => ['nullable', 'integer', 'exists:categories,id'],
-            'attachments'   => ['nullable', 'array', 'max:5'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'subject' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:20000'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'attachments' => ['nullable', 'array', 'max:5'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,webp', 'max:10240'],
         ];
 
         if ($this->isIntegration()) {
+            // An integration may open a ticket nobody asked for, so the requester is optional.
+            $rules['name'] = ['nullable', 'required_with:email', 'string', 'max:255'];
+            $rules['email'] = ['nullable', 'email', 'max:255'];
             $rules['application'] = ['required', 'string', 'exists:applications,slug'];
             $rules['priority'] = ['nullable', 'string', 'exists:priorities,slug'];
             $rules['source'] = ['nullable', 'required_with:external_ref', 'string', 'alpha_dash', 'max:50'];
-            $rules['external_ref'] = ['nullable', 'required_with:source', 'string', 'max:191'];
+            $rules['external_ref'] = ['nullable', 'required_with:source', 'string', 'max:100'];
         }
 
         return $rules;

@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\ApiKey;
 use App\Models\Application;
+use App\Models\Customer;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\User;
@@ -79,6 +80,73 @@ class IntegrationTicketWriteTest extends TestCase
         $this->assertSame($this->web->id, $ticket->application_id);
         $this->assertSame('medium', $ticket->priority);
         $this->assertSame('open', $ticket->status);
+    }
+
+    public function test_an_integration_ticket_response_links_to_the_staff_page(): void
+    {
+        $this->postTicket($this->payload())
+            ->assertCreated()
+            ->assertJsonPath('data.url', route('tickets.show', Ticket::sole()));
+    }
+
+    public function test_application_key_responses_do_not_link_to_the_staff_page(): void
+    {
+        [, $applicationKey] = ApiKey::issue($this->web, 'Contact form');
+
+        $this->postTicket($this->payload(), $applicationKey)
+            ->assertCreated()
+            ->assertJsonMissingPath('data.url');
+    }
+
+    public function test_an_integration_may_open_a_ticket_without_a_requester(): void
+    {
+        $this->postTicket($this->outage('outage-1', ['name' => null, 'email' => null]))->assertCreated();
+
+        $ticket = Ticket::sole();
+        $this->assertNull($ticket->guest_name);
+        $this->assertNull($ticket->guest_email);
+        Notification::assertSentTimes(TicketSubmitted::class, 0);
+    }
+
+    public function test_a_requester_email_needs_a_name(): void
+    {
+        $this->postTicket($this->payload(['name' => null]))->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->postTicket($this->payload(['email' => 'not-an-email']))->assertUnprocessable()->assertJsonValidationErrors('email');
+    }
+
+    public function test_application_keys_still_need_a_requester(): void
+    {
+        [, $applicationKey] = ApiKey::issue($this->web, 'Contact form');
+
+        $this->postTicket($this->payload(['name' => null, 'email' => null]), $applicationKey)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'email']);
+    }
+
+    public function test_the_external_reference_is_at_most_100_characters(): void
+    {
+        $this->postTicket($this->outage(str_repeat('x', 101)))->assertUnprocessable()->assertJsonValidationErrors('external_ref');
+        $this->postTicket($this->outage(str_repeat('x', 100)))->assertCreated();
+    }
+
+    public function test_the_ticket_goes_to_the_systems_only_customer(): void
+    {
+        $acme = Customer::create(['name' => 'Acme Ltd']);
+        $acme->applications()->attach($this->web->id);
+
+        $this->postTicket($this->outage())->assertCreated();
+
+        $this->assertSame($acme->id, Ticket::sole()->customer_id);
+    }
+
+    public function test_the_ticket_has_no_customer_when_the_system_has_several(): void
+    {
+        Customer::create(['name' => 'Acme Ltd'])->applications()->attach($this->web->id);
+        Customer::create(['name' => 'Beta Corp'])->applications()->attach($this->web->id);
+
+        $this->postTicket($this->outage())->assertCreated();
+
+        $this->assertNull(Ticket::sole()->customer_id);
     }
 
     public function test_the_system_slug_is_required_and_must_exist(): void
