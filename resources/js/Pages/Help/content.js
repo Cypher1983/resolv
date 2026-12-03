@@ -12,7 +12,9 @@
  *     { img: 'file.png', caption: '' }  from public/images/help (scripts/help-screenshots.mjs)
  */
 import gettingStarted from './sections/getting-started.js';
+import customers from './sections/customers.js';
 
 export const sections = [
 	...gettingStarted,
+	...customers,
 ];
