@@ -199,7 +199,8 @@ class Ticket extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        // A deleted customer stays on its tickets, keeping their history and SLA targets
+        return $this->belongsTo(Customer::class)->withTrashed();
     }
 
     public function effectiveSlaHours(): ?int
