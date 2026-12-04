@@ -147,12 +147,20 @@ class CustomerController extends Controller
 
     private function syncContacts(Customer $customer, array $contacts): void
     {
+        // Contacts are recreated on every save, so carry each one's account link over by email
+        $userIds = $customer->contacts()
+            ->whereNotNull('user_id')
+            ->pluck('user_id', 'email')
+            ->mapWithKeys(fn ($userId, $email) => [strtolower($email) => $userId]);
+
         // Free the unique user_id before soft-deleting, so the link can move to the new row
         $customer->contacts()->update(['user_id' => null]);
         $customer->contacts()->delete();
 
         foreach ($contacts as $contact) {
-            $customer->contacts()->create($contact);
+            $email = strtolower($contact['email'] ?? '');
+
+            $customer->contacts()->create($contact + ['user_id' => $userIds[$email] ?? null]);
         }
     }
 
