@@ -114,6 +114,20 @@ class IntegrationApiTest extends TestCase
         $this->withToken($readOnly)->getJson('/api/v1/applications/summary')->assertForbidden();
     }
 
+    public function test_a_call_refused_for_a_missing_scope_does_not_mark_the_key_used(): void
+    {
+        [$apiKey, $plain] = ApiKey::issueIntegration('WatchTowerX', ['summary:read']);
+
+        $this->withToken($plain)->getJson('/api/v1/tickets')->assertForbidden();
+        $this->withToken($plain)->postJson('/api/v1/tickets', [])->assertForbidden();
+
+        $this->assertNull($apiKey->fresh()->last_used_at);
+
+        $this->withToken($plain)->getJson('/api/v1/applications/summary')->assertOk();
+
+        $this->assertNotNull($apiKey->fresh()->last_used_at);
+    }
+
     public function test_integration_keys_need_tickets_write_to_open_tickets(): void
     {
         $key = $this->integrationKey(['tickets:read']);
