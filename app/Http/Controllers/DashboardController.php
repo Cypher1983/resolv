@@ -50,11 +50,12 @@ class DashboardController extends Controller
         // Avg first-reply time in hours (last 30 days, staff only)
         $avgReplyHours = null;
         if ($user->isStaff()) {
-            $avgReplyHours = Ticket::whereNotNull('first_replied_at')
+            // Averaged in PHP: TIMESTAMPDIFF is MySQL-only and fails on PostgreSQL and SQLite
+            $avgMinutes = Ticket::whereNotNull('first_replied_at')
                 ->where('created_at', '>=', now()->subDays(30))
-                ->selectRaw('AVG(TIMESTAMPDIFF(MINUTE, created_at, first_replied_at)) as avg_minutes')
-                ->value('avg_minutes');
-            $avgReplyHours = $avgReplyHours ? round($avgReplyHours / 60, 1) : null;
+                ->get(['created_at', 'first_replied_at'])
+                ->avg(fn (Ticket $ticket) => (int) $ticket->created_at->diffInMinutes($ticket->first_replied_at));
+            $avgReplyHours = $avgMinutes ? round($avgMinutes / 60, 1) : null;
         }
 
         // Recent tickets
