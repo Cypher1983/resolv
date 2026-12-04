@@ -147,6 +147,8 @@ class CustomerController extends Controller
 
     private function syncContacts(Customer $customer, array $contacts): void
     {
+        // Free the unique user_id before soft-deleting, so the link can move to the new row
+        $customer->contacts()->update(['user_id' => null]);
         $customer->contacts()->delete();
 
         foreach ($contacts as $contact) {
