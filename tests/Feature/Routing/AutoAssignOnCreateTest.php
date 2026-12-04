@@ -120,7 +120,10 @@ class AutoAssignOnCreateTest extends TestCase
 
         $this->submitGuestTicket(['category_id' => $this->category($this->team)->id]);
 
-        Notification::assertSentTo($admin, TicketCreated::class);
+        Notification::assertSentTo($admin, TicketCreated::class, fn (TicketCreated $notification) => in_array(
+            'You are receiving this because you are an administrator.',
+            $notification->toMail($admin)->outroLines,
+        ));
     }
 
     public function test_ticket_stays_in_the_team_queue_when_no_agent_is_available(): void
@@ -132,7 +135,10 @@ class AutoAssignOnCreateTest extends TestCase
 
         $this->assertSame($this->team->id, $ticket->team_id);
         $this->assertNull($ticket->assigned_to);
-        Notification::assertSentTo($member, TicketCreated::class);
+        Notification::assertSentTo($member, TicketCreated::class, fn (TicketCreated $notification) => in_array(
+            "You are receiving this because you are in the {$this->team->name} team and nobody could be assigned automatically.",
+            $notification->toMail($member)->outroLines,
+        ));
     }
 
     public function test_ticket_without_any_team_link_stays_unrouted(): void
