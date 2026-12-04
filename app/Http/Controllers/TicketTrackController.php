@@ -70,6 +70,7 @@ class TicketTrackController extends Controller
     public function downloadAttachment(Ticket $ticket, TicketAttachment $attachment)
     {
         abort_unless($attachment->ticket_id === $ticket->id, 404);
+        abort_if($attachment->reply?->is_internal, 404);
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
         return Storage::disk('local')->download($attachment->path, $attachment->original_name);
