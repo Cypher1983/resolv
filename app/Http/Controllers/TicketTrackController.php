@@ -16,7 +16,10 @@ class TicketTrackController extends Controller
         $ticket->load([
             'replies' => fn($query) => $query->where('is_internal', false)->orderBy('created_at'),
             'replies.attachments',
-            'attachments',
+            // Files on internal notes are for staff only
+            'attachments' => fn($query) => $query->where(fn($query) => $query
+                ->whereNull('ticket_reply_id')
+                ->orWhereHas('reply', fn($query) => $query->where('is_internal', false))),
         ]);
 
         return Inertia::render('Tickets/TrackShow', [
@@ -67,6 +70,7 @@ class TicketTrackController extends Controller
     public function downloadAttachment(Ticket $ticket, TicketAttachment $attachment)
     {
         abort_unless($attachment->ticket_id === $ticket->id, 404);
+        abort_if($attachment->reply?->is_internal, 404);
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
         return Storage::disk('local')->download($attachment->path, $attachment->original_name);
