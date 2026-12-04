@@ -16,7 +16,10 @@ class TicketTrackController extends Controller
         $ticket->load([
             'replies' => fn($query) => $query->where('is_internal', false)->orderBy('created_at'),
             'replies.attachments',
-            'attachments',
+            // Files on internal notes are for staff only
+            'attachments' => fn($query) => $query->where(fn($query) => $query
+                ->whereNull('ticket_reply_id')
+                ->orWhereHas('reply', fn($query) => $query->where('is_internal', false))),
         ]);
 
         return Inertia::render('Tickets/TrackShow', [
