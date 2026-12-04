@@ -14,6 +14,8 @@ class TicketUnassigned extends Notification implements ShouldQueue
 
     public function __construct(
         public Ticket $ticket,
+        // False when the ticket was left with nobody assigned, rather than passed to someone else
+        public bool $reassigned = true,
     ) {
     }
 
@@ -25,8 +27,8 @@ class TicketUnassigned extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("Ticket reassigned: {$this->ticket->reference_id}")
-            ->line("Ticket {$this->ticket->reference_id} has been reassigned to another agent.")
+            ->subject(($this->reassigned ? 'Ticket reassigned' : 'Ticket unassigned').": {$this->ticket->reference_id}")
+            ->line("Ticket {$this->ticket->reference_id} has been ".($this->reassigned ? 'reassigned to another agent.' : 'unassigned and nobody is assigned to it now.'))
             ->line("Subject: {$this->ticket->subject}")
             ->action('View Ticket', route('tickets.show', $this->ticket))
             ->line('You are receiving this because you were previously assigned to this ticket.');
@@ -37,7 +39,7 @@ class TicketUnassigned extends Notification implements ShouldQueue
         return [
             'ticket_id' => $this->ticket->id,
             'reference_id' => $this->ticket->reference_id,
-            'message' => "Ticket {$this->ticket->reference_id} was reassigned to another agent: {$this->ticket->subject}",
+            'message' => "Ticket {$this->ticket->reference_id} was ".($this->reassigned ? 'reassigned to another agent' : 'unassigned').": {$this->ticket->subject}",
             'url' => route('tickets.show', $this->ticket),
         ];
     }
