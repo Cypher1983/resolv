@@ -29,10 +29,16 @@ class AuthenticateApiKey
         // An integration key has no application; each endpoint checks its scopes.
         // The application attribute stays unset, so intake still refuses it.
         if ($apiKey->isIntegration()) {
-            $apiKey->markUsed();
             $request->attributes->set('api_key', $apiKey);
 
-            return $next($request);
+            $response = $next($request);
+
+            // A call its scopes refused does not count as using the key.
+            if ($response->getStatusCode() !== Response::HTTP_FORBIDDEN) {
+                $apiKey->markUsed();
+            }
+
+            return $response;
         }
 
         if (! $apiKey->application) {
