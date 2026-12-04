@@ -124,7 +124,7 @@ class TicketIntake
         );
 
         if ($users->isNotEmpty()) {
-            Notification::send($users, new TicketCreated($ticket));
+            Notification::send($users, new TicketCreated($ticket, toTeam: true));
         }
     }
 }
