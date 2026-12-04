@@ -67,6 +67,9 @@ class UserController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        // The admin entered this address themselves, so treat it as verified
+        $user->markEmailAsVerified();
+
         $user->teams()->sync($validated['team_ids'] ?? []);
         $user->supportedApplications()->sync($validated['application_ids'] ?? []);
 
