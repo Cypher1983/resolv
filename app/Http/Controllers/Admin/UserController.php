@@ -123,7 +123,7 @@ class UserController extends Controller
     public function destroy(Request $request, User $user): RedirectResponse
     {
         if ($user->id === $request->user()->id) {
-            return back()->withErrors(['error' => 'You cannot delete your own account.']);
+            return back()->with('error', 'You cannot delete your own account.');
         }
 
         $user->delete();
