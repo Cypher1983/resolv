@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Priority;
 use App\Models\Ticket;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,8 +29,16 @@ class TicketPriorityChanged extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject("Ticket priority changed: {$this->ticket->reference_id}")
-            ->line("The priority of ticket {$this->ticket->reference_id} changed from {$this->previousPriority} to {$this->newPriority}.")
+            ->line("The priority of ticket {$this->ticket->reference_id} changed from {$this->name($this->previousPriority)} to {$this->name($this->newPriority)}.")
             ->line("Subject: {$this->ticket->subject}")
             ->action('View Ticket', route('tickets.show', $this->ticket));
+    }
+
+    /**
+     * The priority's display name, falling back to its slug if it no longer exists.
+     */
+    private function name(string $slug): string
+    {
+        return Priority::withTrashed()->where('slug', $slug)->value('name') ?? $slug;
     }
 }

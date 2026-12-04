@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Priority;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Category;
@@ -354,6 +355,24 @@ class TicketNotificationTest extends TestCase
             TicketPriorityChanged::class,
             fn($notification) => $notification->previousPriority === 'medium' && $notification->newPriority === 'urgent',
         );
+    }
+
+    public function test_priority_changed_email_uses_the_priority_names(): void
+    {
+        Notification::fake();
+
+        Priority::where('slug', 'urgent')->update(['name' => 'P1 Critical']);
+        $agent = $this->makeAgent();
+        $ticket = $this->makeTicket($this->makeCustomer(), ['assigned_to' => $agent->id, 'priority' => 'medium']);
+
+        $this->actingAs($this->makeAdmin())
+            ->patch(route('tickets.update', $ticket), ['priority' => 'urgent'])
+            ->assertRedirect();
+
+        Notification::assertSentTo($agent, TicketPriorityChanged::class, fn (TicketPriorityChanged $notification) => in_array(
+            "The priority of ticket {$ticket->reference_id} changed from Medium to P1 Critical.",
+            $notification->toMail($agent)->introLines,
+        ));
     }
 
     public function test_updating_a_ticket_without_changing_priority_does_not_notify(): void
