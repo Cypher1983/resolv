@@ -468,6 +468,8 @@ class TicketController extends Controller
             if ($previousAssignee) {
                 User::find($previousAssignee)?->notify(new TicketUnassigned($ticket));
             }
+        } elseif (! $request->assigned_to && $previousAssignee) {
+            User::find($previousAssignee)?->notify(new TicketUnassigned($ticket, reassigned: false));
         }
 
         return back()->with('success', 'Ticket assigned.');

@@ -107,6 +107,27 @@ class TicketNotificationTest extends TestCase
         Notification::assertNotSentTo($secondAgent, TicketUnassigned::class);
     }
 
+    public function test_unassigning_a_ticket_notifies_the_previous_assignee(): void
+    {
+        Notification::fake();
+
+        $admin = $this->makeAgent();
+        $agent = $this->makeAgent();
+        $customer = $this->makeCustomer();
+        $ticket = $this->makeTicket($customer, ['assigned_to' => $agent->id]);
+
+        $this->actingAs($admin)
+            ->patch(route('tickets.assign', $ticket), ['assigned_to' => null])
+            ->assertRedirect();
+
+        Notification::assertSentTo($agent, TicketUnassigned::class, function (TicketUnassigned $notification) use ($agent) {
+            $mail = $notification->toMail($agent);
+
+            return ! $notification->reassigned
+                && $mail->subject === "Ticket unassigned: {$notification->ticket->reference_id}";
+        });
+    }
+
     public function test_assigning_a_previously_unassigned_ticket_does_not_send_unassigned_notice(): void
     {
         Notification::fake();
