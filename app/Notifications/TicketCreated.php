@@ -14,6 +14,8 @@ class TicketCreated extends Notification implements ShouldQueue
 
     public function __construct(
         public Ticket $ticket,
+        // True for the team alert sent when nobody could be assigned, rather than the admin copy
+        public bool $toTeam = false,
     ) {
     }
 
@@ -29,7 +31,9 @@ class TicketCreated extends Notification implements ShouldQueue
             ->line("A new ticket has been submitted: {$this->ticket->reference_id}.")
             ->line("Subject: {$this->ticket->subject}")
             ->action('View Ticket', route('tickets.show', $this->ticket))
-            ->line('You are receiving this because you are an administrator.');
+            ->line($this->toTeam
+                ? "You are receiving this because you are in the {$this->ticket->team?->name} team and nobody could be assigned automatically."
+                : 'You are receiving this because you are an administrator.');
     }
 
     public function toArray(object $notifiable): array
