@@ -7,6 +7,7 @@ use App\Models\TicketReply;
 use App\Models\User;
 use App\Notifications\TicketReopened;
 use App\Notifications\TicketReplyPosted;
+use App\Services\TicketRecipients;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -147,6 +148,13 @@ class TicketReplyController extends Controller
 
         if ($ticket->assigned_to && (! $author || $ticket->assigned_to !== $author->id)) {
             $ticket->assignedAgent?->notify($notification);
+
+            return;
+        }
+
+        // Nobody owns it yet: tell whoever would pick it up, so the reply isn't missed
+        if (! $ticket->assigned_to) {
+            Notification::send(TicketRecipients::responders($ticket), $notification);
         }
     }
 

@@ -16,6 +16,7 @@ use App\Notifications\TicketUnassigned;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -187,6 +188,46 @@ class TicketNotificationTest extends TestCase
             ->assertRedirect();
 
         Notification::assertSentTo($agent, TicketReplyPosted::class);
+    }
+
+    public function test_customer_reply_to_an_unassigned_ticket_notifies_the_available_team_members(): void
+    {
+        Notification::fake();
+
+        $team = Team::create(['name' => 'Service Desk', 'color' => '#2563EB']);
+        $available = $this->makeAgent();
+        $away = $this->makeAgent();
+        $away->update(['is_available' => false]);
+        $team->users()->attach([$available->id, $away->id]);
+        $customer = $this->makeCustomer();
+        $ticket = $this->makeTicket($customer, ['team_id' => $team->id]);
+
+        $this->actingAs($customer)
+            ->post(route('tickets.replies.store', $ticket), ['body' => 'Any update?'])
+            ->assertRedirect();
+
+        Notification::assertSentTo($available, TicketReplyPosted::class);
+        Notification::assertNotSentTo($away, TicketReplyPosted::class);
+    }
+
+    public function test_guest_reply_to_an_unassigned_ticket_without_a_team_notifies_admins(): void
+    {
+        Notification::fake();
+
+        $admin = $this->makeAdmin();
+        $ticket = Ticket::create([
+            'subject' => 'Guest ticket',
+            'description' => 'Something is broken',
+            'priority' => 'medium',
+            'status' => 'open',
+            'guest_name' => 'Guest',
+            'guest_email' => 'guest@example.com',
+        ]);
+
+        $this->post(URL::temporarySignedRoute('tickets.track.replies.store', now()->addHour(), ['ticket' => $ticket->id]), ['body' => 'Any update?'])
+            ->assertRedirect();
+
+        Notification::assertSentTo($admin, TicketReplyPosted::class);
     }
 
     public function test_internal_note_notifies_the_assigned_agent_but_not_the_requester(): void
