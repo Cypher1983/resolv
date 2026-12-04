@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class TicketAssignPickerTest extends TestCase
@@ -78,5 +79,20 @@ class TicketAssignPickerTest extends TestCase
             ->patch(route('tickets.assign', $this->ticket()), ['assigned_to' => $agent->id]);
 
         $this->assertNotNull($agent->fresh()->last_assigned_at);
+    }
+
+    public function test_a_ticket_cannot_be_assigned_to_a_customer(): void
+    {
+        $agent = $this->agent('Sarah');
+        Role::findOrCreate('customer', 'web');
+        $customer = User::factory()->create(['role' => 'customer']);
+        $customer->syncRoles(['customer']);
+        $ticket = $this->ticket(['assigned_to' => $agent->id]);
+
+        $this->actingAs($agent)
+            ->patch(route('tickets.assign', $ticket), ['assigned_to' => $customer->id])
+            ->assertSessionHasErrors('assigned_to');
+
+        $this->assertSame($agent->id, $ticket->fresh()->assigned_to);
     }
 }
