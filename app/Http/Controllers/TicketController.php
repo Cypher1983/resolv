@@ -450,7 +450,11 @@ class TicketController extends Controller
         }
 
         $request->validate([
-            'assigned_to' => ['nullable', 'exists:users,id'],
+            'assigned_to' => ['nullable', 'exists:users,id', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! User::find($value)?->isStaff()) {
+                    $fail('Tickets can only be assigned to an admin or agent.');
+                }
+            }],
         ]);
 
         $previousAssignee = $ticket->assigned_to;
