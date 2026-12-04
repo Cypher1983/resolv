@@ -63,7 +63,7 @@ class PriorityController extends Controller
     public function destroy(Priority $priority): RedirectResponse
     {
         if (Ticket::where('priority', $priority->slug)->exists()) {
-            return back()->withErrors(['error' => 'Cannot delete a priority that is in use by tickets.']);
+            return back()->with('error', 'Cannot delete a priority that is in use by tickets.');
         }
 
         $priority->delete();
