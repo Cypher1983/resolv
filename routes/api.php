@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ApplicationSummaryController;
 use App\Http\Controllers\Api\FeedbackController;
+use App\Http\Controllers\Api\TicketActivityController;
 use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\TicketEventController;
 use Illuminate\Support\Facades\Route;
@@ -32,4 +33,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['api.key', 'throttle:integrati
     Route::get('feedback', FeedbackController::class)
         ->middleware('api.scope:feedback:read')
         ->name('feedback.index');
+    Route::get('ticket-activity', TicketActivityController::class)
+        ->middleware('api.scope:tickets:read')
+        ->name('ticket-activity.index');
 });

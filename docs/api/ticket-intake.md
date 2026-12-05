@@ -327,7 +327,7 @@ An **integration key** lets another system, such as WatchTowerX, work with ticke
 
 | Scope | Allows |
 |---|---|
-| `tickets:read` | `GET /api/v1/tickets` and `GET /api/v1/tickets/{reference}` |
+| `tickets:read` | `GET /api/v1/tickets`, `GET /api/v1/tickets/{reference}` and `GET /api/v1/ticket-activity` |
 | `tickets:read-internal` | With `tickets:read`: internal notes appear in a ticket's thread |
 | `summary:read` | `GET /api/v1/applications/summary` |
 | `feedback:read` | `GET /api/v1/feedback` |
@@ -473,6 +473,45 @@ Scope `feedback:read`. The satisfaction ratings clients left on tickets on **act
 ```
 
 `rating` is 1 to 5 stars, 5 being best. `comment` and `customer` are `null` when not given. As in the ticket list, requester contact details are never included.
+
+### `GET /api/v1/ticket-activity`
+
+Scope `tickets:read`. What happened to tickets on **active** systems recently, newest first, read from the tickets' activity log. WatchTowerX shows it on its Ops Board timeline.
+
+| Parameter | Values |
+|---|---|
+| `since` | ISO 8601 time, at most 24 hours ago. Default: 24 hours ago |
+| `application` | One or more systems' slugs, comma-separated |
+| `limit` | 1 to 100 events, default 50 |
+
+```json
+{
+  "data": [
+    {
+      "type": "assigned",
+      "at": "2026-12-05T09:31:02+02:00",
+      "reference_id": "TKT-00412",
+      "subject": "Payments API not responding",
+      "application": { "slug": "payments-api", "name": "Payments API" },
+      "actor": "Thandi M.",
+      "from": null,
+      "to": "Thandi M.",
+      "url": "https://resolv.example.com/tickets/412"
+    }
+  ],
+  "meta": { "since": "2026-12-04T09:42:00+02:00" }
+}
+```
+
+| `type` | `from` → `to` |
+|---|---|
+| `opened` | `null` → the ticket's priority |
+| `assigned` | previous agent or `null` → new agent. Also when routing assigns a ticket |
+| `unassigned` | previous agent → `null` |
+| `status` | old → new status: `open`, `pending`, `resolved` or `closed`. Resolved or closed → open is a reopen |
+| `priority` | old → new priority slug |
+
+`actor` is the person who made the change, or `null` when Resolv itself or an integration did (a guest opening a ticket, routing, automatic closing). Changes to subject, category, team, customer or tags are not events. A `since` further back than 24 hours gets `422`.
 
 ### Opening tickets: `POST /api/v1/tickets`
 
