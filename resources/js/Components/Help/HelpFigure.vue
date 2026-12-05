@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 
 defineProps({
 	src: { type: String, required: true },
@@ -7,6 +7,23 @@ defineProps({
 });
 
 const enlarged = ref(false);
+
+// Escape closes the enlarged view, like a click does
+const closeOnEscape = (event) => {
+	if (event.key === 'Escape') {
+		enlarged.value = false;
+	}
+};
+
+watch(enlarged, (open) => {
+	if (open) {
+		window.addEventListener('keydown', closeOnEscape);
+	} else {
+		window.removeEventListener('keydown', closeOnEscape);
+	}
+});
+
+onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape));
 </script>
 
 <template>
