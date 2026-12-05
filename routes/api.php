@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ApplicationSummaryController;
+use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\TicketEventController;
 use Illuminate\Support\Facades\Route;
@@ -28,4 +29,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['api.key', 'throttle:integrati
     Route::get('applications/summary', ApplicationSummaryController::class)
         ->middleware('api.scope:summary:read')
         ->name('applications.summary');
+    Route::get('feedback', FeedbackController::class)
+        ->middleware('api.scope:feedback:read')
+        ->name('feedback.index');
 });
