@@ -330,6 +330,7 @@ An **integration key** lets another system, such as WatchTowerX, work with ticke
 | `tickets:read` | `GET /api/v1/tickets` and `GET /api/v1/tickets/{reference}` |
 | `tickets:read-internal` | With `tickets:read`: internal notes appear in a ticket's thread |
 | `summary:read` | `GET /api/v1/applications/summary` |
+| `feedback:read` | `GET /api/v1/feedback` |
 | `tickets:write` | `POST /api/v1/tickets` on any system, and `POST /api/v1/tickets/{reference}/events` |
 
 An application key can't call these endpoints (`403`). An integration key can open tickets only with `tickets:write`.
@@ -441,6 +442,37 @@ Scope `summary:read`. Ticket counts for every **active** system, ordered by name
 `open` and `pending` count tickets with that status. `urgent` counts the open and pending ones with priority `urgent`. `sla_at_risk` and `sla_breached` use the same rules as the `sla` filter above. `oldest_open_at` is when the oldest open or pending ticket was created, or `null` when there is none.
 
 `customers` lists the customers linked to the system under **Admin → Customers**, by name. Each customer's `contacts` give **name and role only**, never email or phone, with the default contact first and the rest by name. `role` can be `null`. A system with no linked customers has an empty list.
+
+### `GET /api/v1/feedback`
+
+Scope `feedback:read`. The satisfaction ratings clients left on tickets on **active** systems, newest first. Tickets without a rating are left out.
+
+| Parameter | Values |
+|---|---|
+| `application` | One or more systems' slugs, comma-separated, e.g. `company-website` |
+| `per_page` | 1 to 50, default 10 |
+| `page` | Page number, default 1 |
+
+```json
+{
+  "data": [
+    {
+      "reference_id": "TKT-00042",
+      "subject": "Checkout is broken",
+      "status": "closed",
+      "rating": 4,
+      "comment": "Fixed quickly, thanks.",
+      "submitted_at": "2026-12-04T16:20:11+02:00",
+      "application": { "slug": "company-website", "name": "Company Website" },
+      "customer": { "id": 7, "name": "Acme Ltd" },
+      "url": "https://resolv.example.com/tickets/42"
+    }
+  ],
+  "meta": { "page": 1, "per_page": 10, "total": 37, "last_page": 4 }
+}
+```
+
+`rating` is 1 to 5 stars, 5 being best. `comment` and `customer` are `null` when not given. As in the ticket list, requester contact details are never included.
 
 ### Opening tickets: `POST /api/v1/tickets`
 

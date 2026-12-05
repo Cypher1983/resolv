@@ -16,6 +16,7 @@ class ApiKey extends Model
         'tickets:read',
         'tickets:read-internal',
         'summary:read',
+        'feedback:read',
         'tickets:write',
     ];
 

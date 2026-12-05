@@ -15,6 +15,7 @@ const scopeDescriptions = {
     'tickets:read': 'List tickets and read a ticket with its replies',
     'tickets:read-internal': 'Also read internal notes on a ticket',
     'summary:read': 'Read ticket counts per system',
+    'feedback:read': 'Read client feedback ratings and comments',
     'tickets:write': 'Open tickets on any system and add events to them',
 };
 
