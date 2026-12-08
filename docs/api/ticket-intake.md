@@ -344,6 +344,18 @@ The browser only talks to **your** site. Your backend route (above) adds the key
 - [ ] Don't retry automatically after a `422`. Retry `429` and `5xx` only, with backoff (respect `Retry-After`), so you don't create duplicate tickets.
 - [ ] Use a separate key per website or environment (production, staging) so each can be revoked on its own.
 
+### Testing before go-live
+
+Test against a staging Resolv with a staging key where you can. Every successful test creates a real ticket and sends a real email, so on production, tell the support team first and use an inbox you control.
+
+- [ ] A valid submission returns `201` with a `reference_id` and `track_url`.
+- [ ] The ticket appears in Resolv under the right **System / Application** and team.
+- [ ] The requester receives "We've received your ticket: TKT-…", and its link opens the ticket's tracking page.
+- [ ] An invalid email returns `422`, and your form shows the error next to the email field.
+- [ ] A submission with an attachment arrives with the file attached (if your form allows attachments).
+- [ ] A wrong key returns `401`, and your site shows the visitor a friendly message and alerts your team.
+- [ ] The key does not appear in your page source, browser network tab, repository or logs.
+
 ---
 
 ## 6. Troubleshooting
