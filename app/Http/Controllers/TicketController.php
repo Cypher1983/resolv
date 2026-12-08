@@ -226,7 +226,7 @@ class TicketController extends Controller
             'email'         => ['required', 'email', 'max:255'],
             'subject'       => ['required', 'string', 'max:255'],
             'description'   => ['required', 'string'],
-            'category_id'   => ['nullable', 'exists:categories,id'],
+            'category_id'   => ['nullable', Rule::exists('categories', 'id')->withoutTrashed()],
             'application_id' => ['nullable', Rule::exists('applications', 'id')->where('is_active', true)],
             'attachments'   => ['nullable', 'array', 'max:5'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,webp', 'max:10240'],
@@ -274,7 +274,7 @@ class TicketController extends Controller
         $validated = $request->validate([
             'subject'       => ['required', 'string', 'max:255'],
             'description'   => ['required', 'string'],
-            'category_id'   => ['nullable', 'exists:categories,id'],
+            'category_id'   => ['nullable', Rule::exists('categories', 'id')->withoutTrashed()],
             'application_id' => ['nullable', Rule::in($this->selectableApplications($request->user())->pluck('id'))],
             'priority'      => ['nullable', Rule::in($this->prioritySlugs())],
             'guest_name'    => [$asGuest ? 'required' : 'nullable', 'string', 'max:255'],
