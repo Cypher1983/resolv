@@ -364,7 +364,7 @@ Test against a staging Resolv with a staging key where you can. Every successful
 |---|---|
 | `401` on every call | Key copied completely, including the `rsv_` prefix? Not revoked under **Admin → API Keys**? Header spelled `Authorization: Bearer <key>`? |
 | `403` | The key's system is inactive. Activate it under **Admin → Systems**. |
-| `422` on `category_id` | No category has that ID. Ask a Resolv administrator for a current ID, or leave the field out. |
+| `422` on `category_id` | No category has that ID, or the category was deleted. Ask a Resolv administrator for a current ID, or leave the field out. |
 | `422` on attachments | Send as `multipart/form-data` with the field name `attachments[]`; check the file types and the 10 MB limit. |
 | `429` | You hit `TICKET_API_RATE_LIMIT`. Slow down or ask an admin to raise the limit. |
 | Ticket not reaching the expected team | The system's **Team** decides routing. Set it under **Admin → Systems**. |
