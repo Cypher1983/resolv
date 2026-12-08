@@ -9,6 +9,27 @@ Lets an external website (for example a "Contact support" form) create tickets i
 
 Other systems, such as WatchTowerX, read tickets across all systems with an **integration key**. See [section 8](#8-integration-api).
 
+**Contents:** [Quick start](#quick-start) · [1. How it works](#1-how-it-works) · [2. Setup](#2-setup-resolv-administrators) · [3. API reference](#3-api-reference) · [4. Examples](#4-examples) · [5. Security checklist](#5-security-checklist-for-website-developers) · [6. Troubleshooting](#6-troubleshooting) · [7. Implementation notes](#7-implementation-notes-resolv-developers) · [8. Integration API](#8-integration-api)
+
+---
+
+## Quick start
+
+1. **Get a key.** Ask a Resolv administrator for an application key for your website ([section 2](#2-setup-resolv-administrators)). It starts with `rsv_`. Keep it on your server.
+2. **Send a ticket** from your server:
+
+   ```bash
+   curl -X POST "https://<your-resolv-host>/api/v1/tickets" \
+     -H "Authorization: Bearer $RESOLV_API_KEY" \
+     -H "Accept: application/json" \
+     -H "Content-Type: application/json" \
+     -d '{"name": "Jane Visitor", "email": "jane@example.com", "subject": "Cannot log in", "description": "The login page keeps refreshing."}'
+   ```
+
+3. **Read the result.** A `201 Created` response contains `data.reference_id` (e.g. `TKT-00042`) and `data.track_url`. Show both to the visitor. A `422` response lists `errors` per field.
+
+For the full field list see [section 3](#3-api-reference). For code examples in other languages see [section 4](#4-examples).
+
 ---
 
 ## 1. How it works
@@ -90,7 +111,7 @@ You can send the key in an `X-Api-Key: rsv_…` header instead of `Authorization
 | `email` | string | yes | valid email, max 255. Used for the confirmation email and customer matching. |
 | `subject` | string | yes | max 255 |
 | `description` | string | yes | max 20,000 characters |
-| `category_id` | integer | no | ID of an existing Resolv category |
+| `category_id` | integer | no | ID of an existing Resolv category. The admin screens don't show category IDs, so ask a Resolv administrator for the ID you need. If you're unsure, leave the field out: agents set the category during triage. |
 | `attachments[]` | file[] | no | up to 5 files, 10 MB each; `pdf, doc, docx, xls, xlsx, csv, txt, jpg, jpeg, png, webp` (multipart only) |
 
 With an application key, these are fixed by Resolv and **cannot** be set by the caller (integration keys can set the system and priority; see [section 8](#8-integration-api)):
@@ -252,6 +273,48 @@ app.post('/support', express.json(), async (req, res) => {
 });
 ```
 
+### Python (requests)
+
+```python
+import os
+import requests
+
+RESOLV_URL = os.environ["RESOLV_URL"]
+HEADERS = {
+    "Authorization": f"Bearer {os.environ['RESOLV_API_KEY']}",
+    "Accept": "application/json",
+}
+
+def create_ticket(name, email, subject, description, files=()):
+    fields = {"name": name, "email": email, "subject": subject, "description": description}
+
+    if files:
+        # Multipart: one ("attachments[]", (filename, bytes)) pair per file.
+        attachments = []
+        for path in files:
+            with open(path, "rb") as f:
+                attachments.append(("attachments[]", (os.path.basename(path), f.read())))
+
+        response = requests.post(
+            f"{RESOLV_URL}/api/v1/tickets",
+            headers=HEADERS,
+            data=fields,
+            files=attachments,
+            timeout=15,
+        )
+    else:
+        response = requests.post(f"{RESOLV_URL}/api/v1/tickets", headers=HEADERS, json=fields, timeout=15)
+
+    if response.status_code == 201:
+        return response.json()["data"]          # reference_id, track_url, ...
+    if response.status_code == 422:
+        raise ValueError(response.json()["errors"])  # show these next to the form fields
+
+    response.raise_for_status()                 # 401, 403, 429, 5xx: log and alert
+```
+
+Don't set `Content-Type` yourself: `requests` sets it for both `json=` and `files=`.
+
 ### HTML form posting to your own backend
 
 The browser only talks to **your** site. Your backend route (above) adds the key and calls Resolv.
@@ -281,6 +344,18 @@ The browser only talks to **your** site. Your backend route (above) adds the key
 - [ ] Don't retry automatically after a `422`. Retry `429` and `5xx` only, with backoff (respect `Retry-After`), so you don't create duplicate tickets.
 - [ ] Use a separate key per website or environment (production, staging) so each can be revoked on its own.
 
+### Testing before go-live
+
+Test against a staging Resolv with a staging key where you can. Every successful test creates a real ticket and sends a real email, so on production, tell the support team first and use an inbox you control.
+
+- [ ] A valid submission returns `201` with a `reference_id` and `track_url`.
+- [ ] The ticket appears in Resolv under the right **System / Application** and team.
+- [ ] The requester receives "We've received your ticket: TKT-…", and its link opens the ticket's tracking page.
+- [ ] An invalid email returns `422`, and your form shows the error next to the email field.
+- [ ] A submission with an attachment arrives with the file attached (if your form allows attachments).
+- [ ] A wrong key returns `401`, and your site shows the visitor a friendly message and alerts your team.
+- [ ] The key does not appear in your page source, browser network tab, repository or logs.
+
 ---
 
 ## 6. Troubleshooting
@@ -289,7 +364,7 @@ The browser only talks to **your** site. Your backend route (above) adds the key
 |---|---|
 | `401` on every call | Key copied completely, including the `rsv_` prefix? Not revoked under **Admin → API Keys**? Header spelled `Authorization: Bearer <key>`? |
 | `403` | The key's system is inactive. Activate it under **Admin → Systems**. |
-| `422` on `category_id` | Use a category ID that exists in Resolv, or leave the field out. |
+| `422` on `category_id` | No category has that ID. Ask a Resolv administrator for a current ID, or leave the field out. |
 | `422` on attachments | Send as `multipart/form-data` with the field name `attachments[]`; check the file types and the 10 MB limit. |
 | `429` | You hit `TICKET_API_RATE_LIMIT`. Slow down or ask an admin to raise the limit. |
 | Ticket not reaching the expected team | The system's **Team** decides routing. Set it under **Admin → Systems**. |
@@ -519,7 +594,7 @@ Scope `tickets:write`. The same endpoint and fields as intake ([section 3](#3-ap
 
 | Field | Required | Rules |
 |---|---|---|
-| `application` | yes | Slug of the system to file the ticket under |
+| `application` | yes | Slug of the system to file the ticket under. An unknown slug returns `422`; an inactive system returns `403` |
 | `priority` | no | A priority slug that exists in Resolv; default `medium` |
 | `source` | with `external_ref` | Your system's name, e.g. `watchtowerx`: letters, numbers, `-` and `_`, max 50 |
 | `external_ref` | with `source` | Your own ID for what the ticket is about, e.g. the outage ID; max 100 |
@@ -545,7 +620,7 @@ curl -X POST "https://resolv.example.com/api/v1/tickets" \
       }'
 ```
 
-The response has the same shape as intake's, plus `url`, the ticket's page in Resolv for staff. The status is `201` for a new ticket or `200` for a repeat.
+The response has the same shape as intake's, plus `url`, the ticket's page in Resolv for staff. The status is `201` for a new ticket or `200` for a repeat. `track_url` is always included, even for a ticket with no requester. Nobody is emailed it then, so pass it on yourself if anyone should follow the ticket.
 
 ### Ticket events: `POST /api/v1/tickets/{reference}/events`
 
