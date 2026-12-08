@@ -594,7 +594,7 @@ Scope `tickets:write`. The same endpoint and fields as intake ([section 3](#3-ap
 
 | Field | Required | Rules |
 |---|---|---|
-| `application` | yes | Slug of the system to file the ticket under |
+| `application` | yes | Slug of the system to file the ticket under. An unknown slug returns `422`; an inactive system returns `403` |
 | `priority` | no | A priority slug that exists in Resolv; default `medium` |
 | `source` | with `external_ref` | Your system's name, e.g. `watchtowerx`: letters, numbers, `-` and `_`, max 50 |
 | `external_ref` | with `source` | Your own ID for what the ticket is about, e.g. the outage ID; max 100 |
@@ -620,7 +620,7 @@ curl -X POST "https://resolv.example.com/api/v1/tickets" \
       }'
 ```
 
-The response has the same shape as intake's, plus `url`, the ticket's page in Resolv for staff. The status is `201` for a new ticket or `200` for a repeat.
+The response has the same shape as intake's, plus `url`, the ticket's page in Resolv for staff. The status is `201` for a new ticket or `200` for a repeat. `track_url` is always included, even for a ticket with no requester. Nobody is emailed it then, so pass it on yourself if anyone should follow the ticket.
 
 ### Ticket events: `POST /api/v1/tickets/{reference}/events`
 
