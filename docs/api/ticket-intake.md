@@ -273,6 +273,48 @@ app.post('/support', express.json(), async (req, res) => {
 });
 ```
 
+### Python (requests)
+
+```python
+import os
+import requests
+
+RESOLV_URL = os.environ["RESOLV_URL"]
+HEADERS = {
+    "Authorization": f"Bearer {os.environ['RESOLV_API_KEY']}",
+    "Accept": "application/json",
+}
+
+def create_ticket(name, email, subject, description, files=()):
+    fields = {"name": name, "email": email, "subject": subject, "description": description}
+
+    if files:
+        # Multipart: one ("attachments[]", (filename, bytes)) pair per file.
+        attachments = []
+        for path in files:
+            with open(path, "rb") as f:
+                attachments.append(("attachments[]", (os.path.basename(path), f.read())))
+
+        response = requests.post(
+            f"{RESOLV_URL}/api/v1/tickets",
+            headers=HEADERS,
+            data=fields,
+            files=attachments,
+            timeout=15,
+        )
+    else:
+        response = requests.post(f"{RESOLV_URL}/api/v1/tickets", headers=HEADERS, json=fields, timeout=15)
+
+    if response.status_code == 201:
+        return response.json()["data"]          # reference_id, track_url, ...
+    if response.status_code == 422:
+        raise ValueError(response.json()["errors"])  # show these next to the form fields
+
+    response.raise_for_status()                 # 401, 403, 429, 5xx: log and alert
+```
+
+Don't set `Content-Type` yourself: `requests` sets it for both `json=` and `files=`.
+
 ### HTML form posting to your own backend
 
 The browser only talks to **your** site. Your backend route (above) adds the key and calls Resolv.
