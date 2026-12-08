@@ -9,6 +9,8 @@ Lets an external website (for example a "Contact support" form) create tickets i
 
 Other systems, such as WatchTowerX, read tickets across all systems with an **integration key**. See [section 8](#8-integration-api).
 
+**Contents:** [Quick start](#quick-start) · [1. How it works](#1-how-it-works) · [2. Setup](#2-setup-resolv-administrators) · [3. API reference](#3-api-reference) · [4. Examples](#4-examples) · [5. Security checklist](#5-security-checklist-for-website-developers) · [6. Troubleshooting](#6-troubleshooting) · [7. Implementation notes](#7-implementation-notes-resolv-developers) · [8. Integration API](#8-integration-api)
+
 ---
 
 ## Quick start
