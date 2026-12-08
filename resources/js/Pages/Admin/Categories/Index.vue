@@ -54,6 +54,7 @@ const deleteCategory = (id) => {
                     <table class="min-w-full divide-y divide-slate-200 text-sm">
                         <thead>
                             <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                                <th class="w-px whitespace-nowrap px-3 py-2" title="Use this as category_id in the ticket API">ID</th>
                                 <th class="px-3 py-2">Name</th>
                                 <th class="px-3 py-2">Description</th>
                                 <th class="px-3 py-2">Team</th>
@@ -63,6 +64,7 @@ const deleteCategory = (id) => {
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <tr v-for="category in categories" :key="category.id" class="text-slate-700">
+                                <td class="w-px whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-500">{{ category.id }}</td>
                                 <td class="px-3 py-2 font-medium text-slate-900">
                                     <span class="inline-flex items-center gap-2">
                                         <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: category.color }"></span>
