@@ -483,7 +483,10 @@ class TicketController extends Controller
 
         $validated = $request->validate([
             'subject'        => ['sometimes', 'string', 'max:255'],
-            'category_id'    => ['nullable', 'exists:categories,id'],
+            // A deleted category can't be chosen, but a ticket may keep the one it already has.
+            'category_id'    => ['nullable', Rule::exists('categories', 'id')->where(fn ($query) => $query
+                ->whereNull('deleted_at')
+                ->orWhere('id', $ticket->category_id))],
             'application_id' => ['nullable', 'exists:applications,id'],
             'priority'       => ['sometimes', Rule::in($this->prioritySlugs())],
             'tag_ids'        => ['nullable', 'array'],
