@@ -14,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class TicketIntakeApiTest extends TestCase
@@ -50,7 +51,7 @@ class TicketIntakeApiTest extends TestCase
         ], $overrides);
     }
 
-    private function submit(array $payload, ?string $key = null): \Illuminate\Testing\TestResponse
+    private function submit(array $payload, ?string $key = null): TestResponse
     {
         return $this->withToken($key ?? $this->key)->postJson('/api/v1/tickets', $payload);
     }
@@ -165,6 +166,18 @@ class TicketIntakeApiTest extends TestCase
         $this->submit($this->payload(['category_id' => $category->id]))->assertCreated();
 
         $this->assertSame($category->id, Ticket::sole()->category_id);
+    }
+
+    public function test_a_deleted_category_is_rejected(): void
+    {
+        $category = Category::create(['name' => 'Billing', 'color' => '#2563EB']);
+        $category->delete();
+
+        $this->submit($this->payload(['category_id' => $category->id]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['category_id']);
+
+        $this->assertDatabaseCount('tickets', 0);
     }
 
     public function test_the_payload_cannot_choose_another_system_or_priority(): void
