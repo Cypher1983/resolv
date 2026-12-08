@@ -11,6 +11,25 @@ Other systems, such as WatchTowerX, read tickets across all systems with an **in
 
 ---
 
+## Quick start
+
+1. **Get a key.** Ask a Resolv administrator for an application key for your website ([section 2](#2-setup-resolv-administrators)). It starts with `rsv_`. Keep it on your server.
+2. **Send a ticket** from your server:
+
+   ```bash
+   curl -X POST "https://<your-resolv-host>/api/v1/tickets" \
+     -H "Authorization: Bearer $RESOLV_API_KEY" \
+     -H "Accept: application/json" \
+     -H "Content-Type: application/json" \
+     -d '{"name": "Jane Visitor", "email": "jane@example.com", "subject": "Cannot log in", "description": "The login page keeps refreshing."}'
+   ```
+
+3. **Read the result.** A `201 Created` response contains `data.reference_id` (e.g. `TKT-00042`) and `data.track_url`. Show both to the visitor. A `422` response lists `errors` per field.
+
+For the full field list see [section 3](#3-api-reference). For code examples in other languages see [section 4](#4-examples).
+
+---
+
 ## 1. How it works
 
 ```
