@@ -111,7 +111,7 @@ You can send the key in an `X-Api-Key: rsv_…` header instead of `Authorization
 | `email` | string | yes | valid email, max 255. Used for the confirmation email and customer matching. |
 | `subject` | string | yes | max 255 |
 | `description` | string | yes | max 20,000 characters |
-| `category_id` | integer | no | ID of an existing Resolv category |
+| `category_id` | integer | no | ID of an existing Resolv category. The admin screens don't show category IDs, so ask a Resolv administrator for the ID you need. If you're unsure, leave the field out: agents set the category during triage. |
 | `attachments[]` | file[] | no | up to 5 files, 10 MB each; `pdf, doc, docx, xls, xlsx, csv, txt, jpg, jpeg, png, webp` (multipart only) |
 
 With an application key, these are fixed by Resolv and **cannot** be set by the caller (integration keys can set the system and priority; see [section 8](#8-integration-api)):
@@ -310,7 +310,7 @@ The browser only talks to **your** site. Your backend route (above) adds the key
 |---|---|
 | `401` on every call | Key copied completely, including the `rsv_` prefix? Not revoked under **Admin → API Keys**? Header spelled `Authorization: Bearer <key>`? |
 | `403` | The key's system is inactive. Activate it under **Admin → Systems**. |
-| `422` on `category_id` | Use a category ID that exists in Resolv, or leave the field out. |
+| `422` on `category_id` | No category has that ID. Ask a Resolv administrator for a current ID, or leave the field out. |
 | `422` on attachments | Send as `multipart/form-data` with the field name `attachments[]`; check the file types and the 10 MB limit. |
 | `429` | You hit `TICKET_API_RATE_LIMIT`. Slow down or ask an admin to raise the limit. |
 | Ticket not reaching the expected team | The system's **Team** decides routing. Set it under **Admin → Systems**. |
