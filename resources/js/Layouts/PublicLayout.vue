@@ -1,5 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import AppFooter from '@/Components/AppFooter.vue';
 </script>
 
 <template>
@@ -31,5 +32,7 @@ import { Link } from '@inertiajs/vue3';
 		</div>
 
 		<main><slot /></main>
+
+		<AppFooter class="mx-auto max-w-7xl px-6 py-6 text-center" />
 	</div>
 </template>

@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Link, usePage, router } from '@inertiajs/vue3';
 import NotificationBell from '@/Components/NotificationBell.vue';
+import AppFooter from '@/Components/AppFooter.vue';
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
@@ -195,6 +196,8 @@ const logout = () => router.post(route('logout'));
 			</div>
 
 			<main class="flex-1 overflow-y-auto"><slot /></main>
+
+			<AppFooter class="border-t border-slate-200 bg-white px-6 py-2 text-right" />
 		</div>
 	</div>
 </template>
