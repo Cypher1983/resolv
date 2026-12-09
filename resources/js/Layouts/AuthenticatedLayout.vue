@@ -10,6 +10,7 @@ const permissions = computed(() => user.value?.permissions || []);
 const can = (permission) => permissions.value.includes(permission);
 const isAdmin = computed(() => (user.value?.roles || []).includes('admin'));
 const flash = computed(() => page.props.flash);
+const testingMode = computed(() => page.props.testingMode);
 const sidebarOpen = ref(false);
 
 const initials = computed(() => {
@@ -174,6 +175,14 @@ const logout = () => router.post(route('logout'));
 				</Link>
 			</header>
 
+			<div v-if="testingMode" role="status" class="border-b border-amber-300 bg-amber-100 px-6 py-2 text-sm text-amber-900">
+				<strong>Testing mode is on.</strong>
+				<template v-if="testingMode.recipients">
+					Emails go only to {{ testingMode.recipients.join(', ') || 'nobody (no test addresses set)' }}; in-app notifications are off.
+					<Link :href="route('admin.testing.index')" class="font-medium underline">Testing settings</Link>
+				</template>
+				<template v-else>No user or customer is emailed or notified.</template>
+			</div>
 			<div v-if="flash?.success || flash?.error" class="px-6 pt-4 space-y-2">
 				<div v-if="flash?.success" class="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
 					<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
