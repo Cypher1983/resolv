@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ReminderSettingsController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SlaSettingsController;
 use App\Http\Controllers\Admin\TeamController;
+use App\Http\Controllers\Admin\TestingSettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
@@ -145,6 +146,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('roles', [RoleController::class, 'index'])->name('roles.index')->middleware('permission:roles.view');
         Route::patch('roles/{role}', [RoleController::class, 'update'])->name('roles.update')->middleware('permission:roles.update');
+
+        // Admins only, by role: the Roles page cannot grant this to anyone else.
+        Route::middleware('role:admin')->group(function () {
+            Route::get('testing', [TestingSettingsController::class, 'index'])->name('testing.index');
+            Route::put('testing', [TestingSettingsController::class, 'update'])->name('testing.update');
+        });
     });
 });
 

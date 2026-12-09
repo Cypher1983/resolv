@@ -8,7 +8,9 @@ const user = computed(() => page.props.auth?.user);
 const isStaff = computed(() => ['admin', 'agent'].includes(user.value?.role));
 const permissions = computed(() => user.value?.permissions || []);
 const can = (permission) => permissions.value.includes(permission);
+const isAdmin = computed(() => (user.value?.roles || []).includes('admin'));
 const flash = computed(() => page.props.flash);
+const testingMode = computed(() => page.props.testingMode);
 const sidebarOpen = ref(false);
 
 const initials = computed(() => {
@@ -44,8 +46,9 @@ const adminNavigation = computed(() => {
 		{ label: 'Systems', href: route('admin.applications.index'), active: route().current('admin.applications.*'), icon: 'stack', permission: 'applications.view' },
 		{ label: 'API Keys', href: route('admin.api-keys.index'), active: route().current('admin.api-keys.*'), icon: 'key', permission: 'api-keys.view' },
 		{ label: 'Roles & Permissions', href: route('admin.roles.index'), active: route().current('admin.roles.*'), icon: 'shield', permission: 'roles.view' },
+		{ label: 'Testing', href: route('admin.testing.index'), active: route().current('admin.testing.*'), icon: 'beaker', adminOnly: true },
 	];
-	return items.filter((item) => can(item.permission));
+	return items.filter((item) => (item.adminOnly ? isAdmin.value : can(item.permission)));
 });
 
 const logout = () => router.post(route('logout'));
@@ -133,6 +136,9 @@ const logout = () => router.post(route('logout'));
 						<svg v-else-if="item.icon === 'shield'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
 						</svg>
+						<svg v-else-if="item.icon === 'beaker'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/>
+						</svg>
 						{{ item.label }}
 					</Link>
 				</template>
@@ -169,6 +175,14 @@ const logout = () => router.post(route('logout'));
 				</Link>
 			</header>
 
+			<div v-if="testingMode" role="status" class="border-b border-amber-300 bg-amber-100 px-6 py-2 text-sm text-amber-900">
+				<strong>Testing mode is on.</strong>
+				<template v-if="testingMode.recipients">
+					Emails go only to {{ testingMode.recipients.join(', ') || 'nobody (no test addresses set)' }}; in-app notifications are off.
+					<Link :href="route('admin.testing.index')" class="font-medium underline">Testing settings</Link>
+				</template>
+				<template v-else>No user or customer is emailed or notified.</template>
+			</div>
 			<div v-if="flash?.success || flash?.error" class="px-6 pt-4 space-y-2">
 				<div v-if="flash?.success" class="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
 					<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
