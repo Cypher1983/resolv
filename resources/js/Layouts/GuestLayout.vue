@@ -1,5 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import AppFooter from '@/Components/AppFooter.vue';
 </script>
 
 <template>
@@ -108,6 +109,8 @@ import { Link } from '@inertiajs/vue3';
                 </Link>
 
                 <slot />
+
+                <AppFooter class="mt-8 text-center" />
             </div>
         </div>
     </div>
