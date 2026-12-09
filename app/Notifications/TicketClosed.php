@@ -37,7 +37,7 @@ class TicketClosed extends Notification implements ShouldQueue
             $message->action('Track Your Ticket', $this->ticket->guestTrackUrl());
         }
 
-        $message->line('If you believe this was closed in error, please reply to reopen it.');
+        $message->line('If you believe this was closed in error, open the ticket with the button above and add a reply there to reopen it.');
 
         $feedbackUrl = URL::temporarySignedRoute(
             'tickets.feedback.show',

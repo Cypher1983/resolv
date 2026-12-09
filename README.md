@@ -129,6 +129,18 @@ Admins can manage the following sections from the application:
 - Queue, cache, and session drivers are database-backed by default for local development.
 - Mail is configured to the `log` driver out of the box, so no SMTP setup is required for a local environment.
 
+## Outgoing Email and Replies
+
+Resolv sends email but never reads it: a reply to a system email does not reach the ticket. Every email says so in its footer and points people to the ticket link, where they reply instead (a reply there reopens a resolved or closed ticket).
+
+| Variable | Purpose |
+|---|---|
+| `MAIL_FROM_ADDRESS` | Sender of every email. Use an unmonitored address such as `noreply@yourdomain`, ideally with an auto-reply telling people to use their ticket link. |
+| `MAIL_REPLY_TO_ADDRESS` | Optional. When set, replies go to this address (e.g. a monitored support inbox) instead of the sender. Leave empty for no Reply-To header. |
+| `MAIL_REPLY_TO_NAME` | Optional display name for the Reply-To address. Defaults to `MAIL_FROM_NAME`. |
+
+After changing these on a server, run `php artisan config:cache` if the config is cached, and restart the queue worker, because emails are sent from the queue.
+
 ## Testing
 
 Run the automated checks with:
