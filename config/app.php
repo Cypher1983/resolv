@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application Version
+    |--------------------------------------------------------------------------
+    |
+    | The release shown on the login page and in footers. Bump it here with
+    | each release and tag the release commit to match (e.g. v1.0.0.0).
+    | APP_VERSION overrides it, but leave that unset so the code decides.
+    |
+    */
+
+    'version' => env('APP_VERSION', '1.0.0.0'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
