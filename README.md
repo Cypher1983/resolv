@@ -158,6 +158,18 @@ node scripts/user-manual.mjs
 
 The manual includes every help section, each marked with who it is for, plus a notifications reference and a roles and permissions table that live in the script. Keep those two tables in step with `app/Notifications` and `database/seeders/PermissionSeeder.php`.
 
+## Versioning and Releases
+
+The current release is set by `version` in `config/app.php` (currently `1.0.0.0`). It is shown on the login page and in the footer of every layout as "Resolv v1.0.0.0".
+
+To release:
+
+1. Bump `version` in `config/app.php` in a pull request and merge it.
+2. Tag the merge commit on `main` with the same version, prefixed with `v`, and push the tag: `git tag -a v1.0.0.1 -m "Resolv v1.0.0.1"` then `git push origin v1.0.0.1`.
+3. Deploy, then run `php artisan config:cache` if the config is cached.
+
+`APP_VERSION` in `.env` overrides the configured version. Leave it unset so the deployed code decides which version is shown.
+
 ## License
 
 This project is open-sourced under the MIT license.
