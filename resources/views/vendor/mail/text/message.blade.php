@@ -21,6 +21,8 @@
     {{-- Footer --}}
     <x-slot:footer>
         <x-mail::footer>
+            @lang('This is an automated message. Replies to this email are not monitored: please use the link above to respond.')
+
             © {{ date('Y') }} {{ config('app.name') }}. @lang('All rights reserved.')
         </x-mail::footer>
     </x-slot:footer>
