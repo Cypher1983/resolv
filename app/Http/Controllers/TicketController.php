@@ -13,13 +13,13 @@ use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\User;
 use App\Notifications\TicketAssigned;
-use App\Notifications\TicketClosed;
 use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketSubmitted;
-use App\Notifications\TicketUnassigned;
 use App\Services\SlaClock;
+use App\Services\TicketAssigner;
 use App\Services\TicketIntake;
 use App\Services\TicketRouter;
+use App\Services\TicketStatusChanger;
 use App\Services\WatchTowerStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -407,43 +407,22 @@ class TicketController extends Controller
         return Storage::disk('local')->download($attachment->path, $attachment->original_name);
     }
 
-    public function updateStatus(Request $request, Ticket $ticket): RedirectResponse
+    public function updateStatus(Request $request, Ticket $ticket, TicketStatusChanger $statusChanger): RedirectResponse
     {
         $request->validate([
-            'status' => ['required', 'in:open,pending,resolved,closed'],
+            'status' => ['required', Rule::in(TicketStatusChanger::STATUSES)],
         ]);
 
         if ($request->user()->isCustomer() && $ticket->user_id !== $request->user()->id) {
             abort(403);
         }
 
-        $updates = ['status' => $request->status];
-        $wasClosed = $ticket->status === 'closed';
-
-        if ($request->status === 'resolved' && ! $ticket->resolved_at) {
-            $updates['resolved_at'] = now();
-        }
-
-        if ($request->status === 'closed' && ! $ticket->closed_at) {
-            $updates['closed_at'] = now();
-        }
-
-        // Reopening clears the resolved date (as a customer reply does), so resolving again
-        // records the new date: reports and auto-close both go by it.
-        if (in_array($request->status, ['open', 'pending'], true)) {
-            $updates['resolved_at'] = null;
-        }
-
-        $ticket->update($updates);
-
-        if ($request->status === 'closed' && ! $wasClosed) {
-            $ticket->notifyRequester(new TicketClosed($ticket));
-        }
+        $statusChanger->change($ticket, $request->status);
 
         return back()->with('success', 'Ticket status updated.');
     }
 
-    public function assign(Request $request, Ticket $ticket): RedirectResponse
+    public function assign(Request $request, Ticket $ticket, TicketAssigner $assigner): RedirectResponse
     {
         if (! $request->user()->can('tickets.update')) {
             abort(403);
@@ -457,20 +436,7 @@ class TicketController extends Controller
             }],
         ]);
 
-        $previousAssignee = $ticket->assigned_to;
-
-        $ticket->update(['assigned_to' => $request->assigned_to]);
-
-        if ($request->assigned_to && $request->assigned_to != $previousAssignee) {
-            $ticket->assignedAgent?->forceFill(['last_assigned_at' => now()])->save();
-            $ticket->assignedAgent?->notify(new TicketAssigned($ticket));
-
-            if ($previousAssignee) {
-                User::find($previousAssignee)?->notify(new TicketUnassigned($ticket));
-            }
-        } elseif (! $request->assigned_to && $previousAssignee) {
-            User::find($previousAssignee)?->notify(new TicketUnassigned($ticket, reassigned: false));
-        }
+        $assigner->assign($ticket, $request->assigned_to ? User::find($request->assigned_to) : null);
 
         return back()->with('success', 'Ticket assigned.');
     }

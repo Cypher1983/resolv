@@ -24,6 +24,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(['api.key', 'throttle:integrati
     Route::get('tickets/{reference}', [TicketController::class, 'show'])
         ->middleware('api.scope:tickets:read')
         ->name('tickets.show');
+    Route::patch('tickets/{reference}', [TicketController::class, 'update'])
+        ->middleware('api.scope:tickets:manage')
+        ->name('tickets.update');
     Route::post('tickets/{reference}/events', [TicketEventController::class, 'store'])
         ->middleware('api.scope:tickets:write')
         ->name('tickets.events.store');

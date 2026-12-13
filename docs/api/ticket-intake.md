@@ -407,6 +407,7 @@ An **integration key** lets another system, such as WatchTowerX, work with ticke
 | `summary:read` | `GET /api/v1/applications/summary` |
 | `feedback:read` | `GET /api/v1/feedback` |
 | `tickets:write` | `POST /api/v1/tickets` on any system, and `POST /api/v1/tickets/{reference}/events` |
+| `tickets:manage` | `PATCH /api/v1/tickets/{reference}`: assign, status and priority on behalf of a staff member |
 
 An application key can't call these endpoints (`403`). An integration key can open tickets only with `tickets:write`.
 
@@ -636,7 +637,7 @@ Scope `tickets:write`. Adds a note to a ticket, e.g. when the system recovers.
 
 The event is added to the ticket's conversation, authored by the key's name. Its text is e.g. `Recovered: Back up after 14 min.` followed by `Happened at …`. Agents see it on the ticket page with a blue background. An internal event is never shown to customers, and reading it back through the API needs `tickets:read-internal`. Either way it shows `author_type: "integration"`.
 
-An event never changes the ticket: status, SLA and reminders stay as they are, and nobody is emailed. Close or resolve the ticket in Resolv.
+An event never changes the ticket: status, SLA and reminders stay as they are, and nobody is emailed. To resolve the ticket, use `PATCH /api/v1/tickets/{reference}` (below) or Resolv itself.
 
 If `external_ref` is not the one the ticket was opened with, nothing is added and Resolv returns `409`. Sending the same event again (same type, body and time) returns `200` with the note already added instead of adding another.
 
@@ -646,6 +647,28 @@ If `external_ref` is not the one the ticket was opened with, nothing is added an
 }
 ```
 
+### Changing a ticket: `PATCH /api/v1/tickets/{reference}`
+
+Scope `tickets:manage`. Assigns a ticket or changes its status or priority on behalf of a Resolv staff member, e.g. when someone presses "Assign to me" in WatchTowerX.
+
+| Field | Required | Rules |
+|---|---|---|
+| `acting_as` | yes | Email of the admin or agent making the change; they need permission to update tickets |
+| `status` | one of these three | `open`, `pending` or `resolved`. Closing is done in Resolv, because it emails the requester |
+| `priority` | one of these three | A priority slug set up in Resolv, e.g. `high` |
+| `assignee` | one of these three | Email of an admin or agent, or `null` to unassign |
+
+Send at least one of `status`, `priority` and `assignee`; fields left out stay as they are. The change works as it does in Resolv: resolving sets the resolved date and reopening clears it, the new assignee and the one replaced are emailed, and a priority change tells the assignee. The ticket's history shows the `acting_as` person as the one who made it, and so does `GET /api/v1/ticket-activity`.
+
+```bash
+curl -X PATCH "https://resolv.example.com/api/v1/tickets/TKT-00042" \
+  -H "Authorization: Bearer $RESOLV_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "acting_as": "jane@example.com", "assignee": "jane@example.com" }'
+```
+
+The response is the ticket as `GET /api/v1/tickets` lists it, with status `200`.
+
 ### Errors
 
 | Status | When |
@@ -653,6 +676,7 @@ If `external_ref` is not the one the ticket was opened with, nothing is added an
 | `401` | Key missing, unknown or revoked |
 | `403` | An application key, or an integration key without the endpoint's scope: `{"message": "This key does not have the tickets:read scope."}` (or `tickets:write`) |
 | `403` | Opening a ticket on an inactive system: `{"message": "This system is not accepting tickets."}` |
+| `403` | Changing a ticket when `acting_as` is not an admin or agent who may update tickets |
 | `404` | No ticket with that reference |
 | `409` | An event whose `external_ref` does not match the ticket's |
 | `422` | Invalid input, with `errors` per field |
