@@ -17,6 +17,7 @@ const scopeDescriptions = {
     'summary:read': 'Read ticket counts per system',
     'feedback:read': 'Read client feedback ratings and comments',
     'tickets:write': 'Open tickets on any system and add events to them',
+    'tickets:manage': 'Assign tickets and change their status and priority, on behalf of a staff member',
 };
 
 const emit = defineEmits(['close']);

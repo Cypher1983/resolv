@@ -18,6 +18,7 @@ class ApiKey extends Model
         'summary:read',
         'feedback:read',
         'tickets:write',
+        'tickets:manage',
     ];
 
     protected $fillable = [
