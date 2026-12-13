@@ -15,8 +15,8 @@ use App\Models\User;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketSubmitted;
-use App\Notifications\TicketUnassigned;
 use App\Services\SlaClock;
+use App\Services\TicketAssigner;
 use App\Services\TicketIntake;
 use App\Services\TicketRouter;
 use App\Services\TicketStatusChanger;
@@ -422,7 +422,7 @@ class TicketController extends Controller
         return back()->with('success', 'Ticket status updated.');
     }
 
-    public function assign(Request $request, Ticket $ticket): RedirectResponse
+    public function assign(Request $request, Ticket $ticket, TicketAssigner $assigner): RedirectResponse
     {
         if (! $request->user()->can('tickets.update')) {
             abort(403);
@@ -436,20 +436,7 @@ class TicketController extends Controller
             }],
         ]);
 
-        $previousAssignee = $ticket->assigned_to;
-
-        $ticket->update(['assigned_to' => $request->assigned_to]);
-
-        if ($request->assigned_to && $request->assigned_to != $previousAssignee) {
-            $ticket->assignedAgent?->forceFill(['last_assigned_at' => now()])->save();
-            $ticket->assignedAgent?->notify(new TicketAssigned($ticket));
-
-            if ($previousAssignee) {
-                User::find($previousAssignee)?->notify(new TicketUnassigned($ticket));
-            }
-        } elseif (! $request->assigned_to && $previousAssignee) {
-            User::find($previousAssignee)?->notify(new TicketUnassigned($ticket, reassigned: false));
-        }
+        $assigner->assign($ticket, $request->assigned_to ? User::find($request->assigned_to) : null);
 
         return back()->with('success', 'Ticket assigned.');
     }
