@@ -5,16 +5,21 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ListTicketsRequest;
 use App\Http\Requests\Api\StoreExternalTicketRequest;
+use App\Http\Requests\Api\UpdateIntegrationTicketRequest;
 use App\Http\Resources\IntegrationTicketDetailResource;
 use App\Http\Resources\IntegrationTicketResource;
 use App\Models\ApiKey;
 use App\Models\Application;
 use App\Models\Ticket;
+use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketSubmitted;
+use App\Services\TicketAssigner;
 use App\Services\TicketIntake;
+use App\Services\TicketStatusChanger;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class TicketController extends Controller
 {
@@ -80,6 +85,49 @@ class TicketController extends Controller
             ->firstOrFail();
 
         return new IntegrationTicketDetailResource($ticket);
+    }
+
+    /**
+     * Assign a ticket or change its status or priority on behalf of the staff
+     * member named in acting_as, the way the web app does it: the same
+     * notifications go out and the ticket's history shows that person.
+     */
+    public function update(
+        UpdateIntegrationTicketRequest $request,
+        string $reference,
+        TicketStatusChanger $statusChanger,
+        TicketAssigner $assigner,
+        CauserResolver $causer,
+    ): JsonResponse {
+        $validated = $request->validated();
+        $ticket = Ticket::where('reference_id', $reference)->firstOrFail();
+
+        $actor = $request->staffByEmail($validated['acting_as']);
+
+        if (! $actor?->can('tickets.update')) {
+            return response()->json(['message' => 'acting_as must be a Resolv admin or agent who may update tickets.'], 403);
+        }
+
+        $causer->withCauser($actor, function () use ($validated, $request, $ticket, $statusChanger, $assigner) {
+            if (array_key_exists('status', $validated)) {
+                $statusChanger->change($ticket, $validated['status']);
+            }
+
+            if (array_key_exists('priority', $validated) && $validated['priority'] !== $ticket->priority) {
+                $previousPriority = $ticket->priority;
+                $ticket->update(['priority' => $validated['priority']]);
+                $ticket->assignedAgent?->notify(new TicketPriorityChanged($ticket, $previousPriority, $validated['priority']));
+            }
+
+            if (array_key_exists('assignee', $validated)) {
+                $assignee = $validated['assignee'] === null ? null : $request->staffByEmail($validated['assignee']);
+                $assigner->assign($ticket, $assignee);
+            }
+        });
+
+        $ticket->load(['application:id,slug,name', 'customer:id,name', 'assignedAgent:id,name', 'team:id,name']);
+
+        return (new IntegrationTicketResource($ticket))->response();
     }
 
     /**
