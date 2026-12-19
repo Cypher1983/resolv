@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -54,6 +56,22 @@ class ProfileController extends Controller
         $request->user()->update($validated);
 
         return back()->with('success', $validated['is_available'] ? 'You are now available for new tickets.' : 'You are now marked as away.');
+    }
+
+    /**
+     * Let staff pick their theme. Customers always see the light theme.
+     */
+    public function updateTheme(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isStaff(), 403);
+
+        $validated = $request->validate([
+            'theme' => ['required', Rule::in(User::THEMES)],
+        ]);
+
+        $request->user()->update($validated);
+
+        return back();
     }
 
     /**
