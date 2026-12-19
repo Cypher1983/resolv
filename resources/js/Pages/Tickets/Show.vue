@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import AppBadge from '@/Components/ui/AppBadge.vue';
 import AppButton from '@/Components/ui/AppButton.vue';
+import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { statusTone } from '@/composables/ticketTones';
 import TicketFormModal from '@/Components/TicketFormModal.vue';
 import CustomerFormModal from '@/Components/CustomerFormModal.vue';
@@ -72,6 +73,7 @@ const linkCustomerForm = useForm({ customer_id: '' });
 const deleteForm = useForm({});
 
 const showEditModal = ref(false);
+const showDeleteConfirm = ref(false);
 const showCreateCustomerModal = ref(false);
 
 const CREATE_CUSTOMER_OPTION = '__create_customer__';
@@ -139,9 +141,9 @@ const sendReply = () => {
     });
 };
 const removeTicket = () => {
-    if (confirm('Delete this ticket permanently?')) {
-        deleteForm.delete(route('tickets.destroy', props.ticket.id));
-    }
+    deleteForm.delete(route('tickets.destroy', props.ticket.id), {
+        onFinish: () => (showDeleteConfirm.value = false),
+    });
 };
 
 const linkCustomer = () => {
@@ -401,9 +403,7 @@ const unlinkCustomer = () => {
                         </div>
                     </dl>
 
-                    <button v-if="isAdmin" @click="removeTicket" class="mt-4 w-full rounded-lg bg-danger px-3 py-2 text-sm font-medium text-white hover:bg-danger">
-                        Delete Ticket
-                    </button>
+                    <AppButton v-if="isAdmin" variant="danger" class="mt-4 w-full" @click="showDeleteConfirm = true">Delete Ticket</AppButton>
                 </section>
 
                 <section class="rounded-xl border border-line bg-surface p-5 shadow-xs">
@@ -495,6 +495,16 @@ const unlinkCustomer = () => {
                 </section>
             </aside>
         </div>
+
+        <ConfirmDialog
+            :show="showDeleteConfirm"
+            title="Delete this ticket?"
+            message="The ticket and its conversation will be deleted permanently."
+            confirm-label="Delete ticket"
+            :loading="deleteForm.processing"
+            @cancel="showDeleteConfirm = false"
+            @confirm="removeTicket"
+        />
 
         <TicketFormModal
             :show="showEditModal"
