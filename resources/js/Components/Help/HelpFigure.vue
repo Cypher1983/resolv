@@ -30,7 +30,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape));
 	<figure class="my-5">
 		<button
 			type="button"
-			class="block w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+			class="block w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:shadow-md focus:outline-hidden focus:ring-2 focus:ring-blue-500"
 			:title="`Enlarge: ${caption}`"
 			@click="enlarged = true"
 		>

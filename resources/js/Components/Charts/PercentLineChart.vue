@@ -68,7 +68,7 @@ const hasData = computed(() => props.rows.some((row) => row.value !== null && ro
         <svg
             ref="svg"
             :viewBox="`0 0 ${WIDTH} ${height}`"
-            class="w-full outline-none"
+            class="w-full outline-hidden"
             role="img"
             :aria-label="ariaLabel"
             tabindex="0"

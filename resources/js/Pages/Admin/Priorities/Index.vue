@@ -41,7 +41,7 @@ const deletePriority = (priority) => {
         </template>
 
         <div class="p-6">
-            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div class="flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-800">Priority Levels</h3>
                     <button @click="openCreate" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
@@ -71,12 +71,12 @@ const deletePriority = (priority) => {
                                 <td class="px-3 py-2 uppercase tracking-wide text-slate-500">{{ priority.slug }}</td>
                                 <td class="px-3 py-2">{{ priority.description || 'No description' }}</td>
                                 <td class="px-3 py-2">
-                                    <span class="rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">{{ priority.time_to_resolve }}h SLA</span>
+                                    <span class="rounded-sm bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">{{ priority.time_to_resolve }}h SLA</span>
                                 </td>
                                 <td class="w-px whitespace-nowrap px-3 py-2">
                                     <div class="flex justify-end gap-2">
-                                        <button @click="openEdit(priority)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
-                                        <button @click="deletePriority(priority)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                        <button @click="openEdit(priority)" class="rounded-sm border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
+                                        <button @click="deletePriority(priority)" class="rounded-sm border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
                                     </div>
                                 </td>
                             </tr>

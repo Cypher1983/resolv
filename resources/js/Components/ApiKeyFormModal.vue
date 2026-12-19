@@ -103,7 +103,7 @@ const submit = () => {
                 <span class="mb-1 block text-sm font-medium text-slate-700">Scopes</span>
                 <div class="space-y-2">
                     <label v-for="scope in scopes" :key="scope" class="flex items-start gap-2 text-sm">
-                        <input v-model="form.scopes" type="checkbox" :value="scope" class="mt-0.5 rounded border-slate-300" />
+                        <input v-model="form.scopes" type="checkbox" :value="scope" class="mt-0.5 rounded-sm border-slate-300" />
                         <span>
                             <code class="text-slate-900">{{ scope }}</code>
                             <span class="block text-xs text-slate-500">{{ scopeDescriptions[scope] }}</span>

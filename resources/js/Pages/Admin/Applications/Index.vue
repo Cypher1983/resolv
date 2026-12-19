@@ -42,7 +42,7 @@ const deleteApplication = (id) => {
         </template>
 
         <div class="p-6">
-            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div class="flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-800">Managed Systems / Applications</h3>
                     <button @click="openCreate" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
@@ -78,14 +78,14 @@ const deleteApplication = (id) => {
                                 <td class="px-3 py-2">{{ application.team?.name || 'No team linked' }}</td>
                                 <td class="px-3 py-2">{{ application.tickets_count ?? 0 }}</td>
                                 <td class="px-3 py-2">
-                                    <span class="rounded px-2 py-1 text-xs" :class="application.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                                    <span class="rounded-sm px-2 py-1 text-xs" :class="application.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
                                         {{ application.is_active ? 'Active' : 'Inactive' }}
                                     </span>
                                 </td>
                                 <td class="w-px whitespace-nowrap px-3 py-2">
                                     <div class="flex justify-end gap-2">
-                                        <button @click="openEdit(application)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
-                                        <button @click="deleteApplication(application.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                        <button @click="openEdit(application)" class="rounded-sm border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
+                                        <button @click="deleteApplication(application.id)" class="rounded-sm border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
                                     </div>
                                 </td>
                             </tr>

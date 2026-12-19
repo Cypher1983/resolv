@@ -101,7 +101,7 @@ const formatFileSize = (size = 0) => {
                 <div class="mb-1.5 flex items-center justify-between text-xs text-slate-500">
                     <span class="font-medium text-slate-700">
                         {{ reply.author_name }}
-                        <span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase">{{ reply.is_staff ? 'Support' : 'You' }}</span>
+                        <span class="ml-1 rounded-sm bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase">{{ reply.is_staff ? 'Support' : 'You' }}</span>
                     </span>
                     <span>{{ new Date(reply.created_at).toLocaleString() }}</span>
                 </div>
@@ -132,7 +132,7 @@ const formatFileSize = (size = 0) => {
                 rows="4"
                 required
                 placeholder="Type your message..."
-                class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-xs transition focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
             ></textarea>
             <p v-if="replyForm.errors.body" class="text-sm text-rose-600">{{ replyForm.errors.body }}</p>
             <div>
@@ -142,7 +142,7 @@ const formatFileSize = (size = 0) => {
                     type="file"
                     multiple
                     accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
-                    class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-xs transition focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
                     @change="handleReplyAttachmentsChange"
                 />
                 <p class="mt-1 text-xs text-slate-500">Attach up to 5 files, 10MB each.</p>
@@ -156,7 +156,7 @@ const formatFileSize = (size = 0) => {
             <button
                 type="submit"
                 :disabled="replyForm.processing"
-                class="w-full flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                class="w-full flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
             >
                 {{ replyForm.processing ? 'Sending…' : 'Send reply' }}
             </button>

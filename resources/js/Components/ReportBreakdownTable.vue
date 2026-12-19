@@ -16,7 +16,7 @@ const rating = (value, responses) => (value === null || value === undefined ? 'â
 </script>
 
 <template>
-    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         <div class="mb-3 flex items-center justify-between">
             <h3 class="text-sm font-semibold text-slate-800">{{ title }}</h3>
             <a v-if="exportHref" :href="exportHref" class="text-xs font-medium text-blue-600 hover:text-blue-700">Export CSV</a>

@@ -118,7 +118,7 @@ const removeHoliday = (holiday) => {
         </template>
 
         <div class="space-y-5 p-6">
-            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <form @submit.prevent="saveHours" class="space-y-4">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-800">Business hours</h3>
@@ -150,7 +150,7 @@ const removeHoliday = (holiday) => {
                                 <tr v-for="(day, index) in hoursForm.hours" :key="day.weekday" class="text-slate-700">
                                     <td class="px-3 py-2 font-medium text-slate-900">{{ DAY_NAMES[day.weekday] }}</td>
                                     <td class="px-3 py-2">
-                                        <input v-model="day.is_open" type="checkbox" class="rounded border-slate-300 text-blue-600" :aria-label="`${DAY_NAMES[day.weekday]} is a working day`" />
+                                        <input v-model="day.is_open" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" :aria-label="`${DAY_NAMES[day.weekday]} is a working day`" />
                                     </td>
                                     <td class="px-3 py-2">
                                         <input v-model="day.opens_at" type="text" inputmode="numeric" placeholder="08:00" :disabled="!day.is_open" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-50 disabled:text-slate-400" />
@@ -176,7 +176,7 @@ const removeHoliday = (holiday) => {
                 </form>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <form @submit.prevent="saveReminders" class="space-y-4">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-800">Reminders &amp; escalation</h3>
@@ -193,7 +193,7 @@ const removeHoliday = (holiday) => {
                                 <div class="flex items-center gap-2">
                                     <input :id="field.name" v-model.number="remindersForm[field.name]" type="number" min="0" :max="field.max" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-sm" />
                                     <span class="text-sm text-slate-500">{{ field.unit }}</span>
-                                    <span v-if="remindersForm[field.name] === 0" class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Off</span>
+                                    <span v-if="remindersForm[field.name] === 0" class="rounded-sm bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Off</span>
                                 </div>
                                 <p class="mt-1 text-xs text-slate-500">{{ field.help }}</p>
                                 <InputError :message="remindersForm.errors[field.name]" />
@@ -209,7 +209,7 @@ const removeHoliday = (holiday) => {
                 </form>
             </section>
 
-            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div>
                     <h3 class="text-sm font-semibold text-slate-800">Public holidays</h3>
                     <p class="mt-1 text-sm text-slate-500">
@@ -227,7 +227,7 @@ const removeHoliday = (holiday) => {
                         <InputError :message="newHoliday.errors.name" />
                     </div>
                     <label class="flex items-center gap-2 py-2 text-sm text-slate-700">
-                        <input v-model="newHoliday.repeats_annually" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                        <input v-model="newHoliday.repeats_annually" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" />
                         Every year
                     </label>
                     <button :disabled="newHoliday.processing" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
@@ -257,12 +257,12 @@ const removeHoliday = (holiday) => {
                                         <InputError :message="editHoliday.errors.name" />
                                     </td>
                                     <td class="px-3 py-2">
-                                        <input v-model="editHoliday.repeats_annually" type="checkbox" aria-label="Every year" class="rounded border-slate-300 text-blue-600" />
+                                        <input v-model="editHoliday.repeats_annually" type="checkbox" aria-label="Every year" class="rounded-sm border-slate-300 text-blue-600" />
                                     </td>
                                     <td class="w-px whitespace-nowrap px-3 py-2">
                                         <div class="flex justify-end gap-2">
-                                            <button @click="saveEdit" :disabled="editHoliday.processing" class="rounded border border-blue-300 px-2 py-1 text-xs text-blue-700 hover:bg-blue-50">Save</button>
-                                            <button @click="editingId = null" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Cancel</button>
+                                            <button @click="saveEdit" :disabled="editHoliday.processing" class="rounded-sm border border-blue-300 px-2 py-1 text-xs text-blue-700 hover:bg-blue-50">Save</button>
+                                            <button @click="editingId = null" class="rounded-sm border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Cancel</button>
                                         </div>
                                     </td>
                                 </template>
@@ -272,8 +272,8 @@ const removeHoliday = (holiday) => {
                                     <td class="px-3 py-2">{{ holiday.repeats_annually ? 'Every year' : 'Once' }}</td>
                                     <td class="w-px whitespace-nowrap px-3 py-2">
                                         <div class="flex justify-end gap-2">
-                                            <button @click="startEdit(holiday)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
-                                            <button @click="removeHoliday(holiday)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                            <button @click="startEdit(holiday)" class="rounded-sm border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
+                                            <button @click="removeHoliday(holiday)" class="rounded-sm border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
                                         </div>
                                     </td>
                                 </template>

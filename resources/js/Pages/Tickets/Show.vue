@@ -209,7 +209,7 @@ const statusTone = (status) => ({
                     <SlaBadge :sla="sla" size="full" />
                 </div>
 
-                <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="statusTone(ticket.status)">{{ ticket.status }}</span>
                         <span class="rounded-full px-2.5 py-1 text-xs font-medium" :style="{ backgroundColor: `${ticket.priority_setting?.color || '#CBD5E1'}20`, color: ticket.priority_setting?.color || '#334155' }">
@@ -259,7 +259,7 @@ const statusTone = (status) => ({
                     </div>
                 </article>
 
-                <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <h3 class="mb-4 text-sm font-semibold text-slate-800">Conversation</h3>
                     <div class="space-y-4">
                         <div
@@ -271,8 +271,8 @@ const statusTone = (status) => ({
                             <div class="mb-2 flex items-center justify-between text-xs text-slate-500">
                                 <p>
                                     <span class="font-medium text-slate-700">{{ reply.author_name }}</span>
-                                    <span class="ml-1 rounded bg-slate-100 px-2 py-0.5 capitalize">{{ replyRole(reply) }}</span>
-                                    <span v-if="reply.is_internal" class="ml-1 rounded bg-amber-100 px-2 py-0.5 text-amber-700">Internal</span>
+                                    <span class="ml-1 rounded-sm bg-slate-100 px-2 py-0.5 capitalize">{{ replyRole(reply) }}</span>
+                                    <span v-if="reply.is_internal" class="ml-1 rounded-sm bg-amber-100 px-2 py-0.5 text-amber-700">Internal</span>
                                 </p>
                                 <p>{{ new Date(reply.created_at).toLocaleString() }}</p>
                             </div>
@@ -294,7 +294,7 @@ const statusTone = (status) => ({
 
                     <form @submit.prevent="sendReply" class="mt-5 space-y-3 border-t border-slate-200 pt-4">
                         <label class="block text-sm font-medium text-slate-700">Reply</label>
-                        <textarea v-model="replyForm.body" rows="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Write your response..."></textarea>
+                        <textarea v-model="replyForm.body" rows="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" placeholder="Write your response..."></textarea>
                         <InputError :message="replyForm.errors.body" class="mt-1" />
                         <div>
                             <label for="reply_attachments" class="mb-1.5 block text-sm font-medium text-slate-700">Attachments</label>
@@ -303,7 +303,7 @@ const statusTone = (status) => ({
                                 type="file"
                                 multiple
                                 accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
-                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden"
                                 @change="handleReplyAttachmentsChange"
                             />
                             <p class="mt-1 text-xs text-slate-500">Attach up to 5 files, 10MB each.</p>
@@ -313,7 +313,7 @@ const statusTone = (status) => ({
                             <InputError :message="replyForm.errors.attachments || replyForm.errors['attachments.0']" class="mt-1.5" />
                         </div>
                         <label v-if="isStaff" class="flex items-center gap-2 text-sm text-slate-600">
-                            <input v-model="replyForm.is_internal" type="checkbox" class="rounded border-slate-300 text-amber-600" />
+                            <input v-model="replyForm.is_internal" type="checkbox" class="rounded-sm border-slate-300 text-amber-600" />
                             Internal note (hidden from customers)
                         </label>
                         <button type="submit" :disabled="replyForm.processing" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
@@ -322,11 +322,11 @@ const statusTone = (status) => ({
                     </form>
                 </article>
 
-                <article v-if="isStaff" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <article v-if="isStaff" class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <h3 class="mb-4 text-sm font-semibold text-slate-800">Activity</h3>
                     <ol v-if="activity.length" class="space-y-3 border-l border-slate-200 pl-4">
                         <li v-for="entry in activity" :key="entry.id" class="relative">
-                            <span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full" :class="entry.event === 'escalated' ? 'bg-amber-500' : 'bg-slate-400'"></span>
+                            <span class="absolute left-[-21px] top-1.5 h-2 w-2 rounded-full" :class="entry.event === 'escalated' ? 'bg-amber-500' : 'bg-slate-400'"></span>
                             <div class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                                 <p class="text-slate-700">
                                     <span class="font-medium text-slate-800">{{ entry.causer || 'System' }}</span>
@@ -372,7 +372,7 @@ const statusTone = (status) => ({
             </section>
 
             <aside class="space-y-5">
-                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <div class="mb-3 flex items-center justify-between">
                         <h3 class="text-sm font-semibold text-slate-800">Ticket Information</h3>
                         <button v-if="isStaff" @click="showEditModal = true" class="text-xs font-medium text-blue-700 hover:text-blue-800">
@@ -412,7 +412,7 @@ const statusTone = (status) => ({
                     </button>
                 </section>
 
-                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <h3 class="mb-3 text-sm font-semibold text-slate-800">Ticket Controls</h3>
                     <form @submit.prevent="updateStatus" class="space-y-2">
                         <label class="text-xs font-medium uppercase text-slate-500">Status</label>
@@ -453,7 +453,7 @@ const statusTone = (status) => ({
                     </form>
                 </section>
 
-                <section v-if="isStaff && ticket.csat_submitted_at" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section v-if="isStaff && ticket.csat_submitted_at" class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <h3 class="mb-3 text-sm font-semibold text-slate-800">Customer Feedback</h3>
                     <div class="flex items-center gap-1">
                         <svg
@@ -471,13 +471,13 @@ const statusTone = (status) => ({
                     <p v-if="ticket.csat_comment" class="mt-2 text-sm text-slate-600">{{ ticket.csat_comment }}</p>
                 </section>
 
-                <section v-if="canLinkCustomer || ticket.customer" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section v-if="canLinkCustomer || ticket.customer" class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <h3 class="mb-3 text-sm font-semibold text-slate-800">Customer</h3>
                     <div v-if="ticket.customer" class="space-y-2">
                         <div class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm">
                             <div>
                                 <p class="font-medium text-slate-800">{{ ticket.customer.name }}</p>
-                                <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase" :class="ticket.customer.type === 'company' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-100 text-sky-700'">
+                                <span class="rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase" :class="ticket.customer.type === 'company' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-100 text-sky-700'">
                                     {{ ticket.customer.type }}
                                 </span>
                             </div>

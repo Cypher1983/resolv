@@ -106,7 +106,7 @@ const submit = () => {
                 <label class="mb-1 block text-sm font-medium text-slate-700">Teams</label>
                 <div class="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-300 p-2">
                     <label v-for="team in teams" :key="team.id" class="flex items-center gap-2 text-sm text-slate-700">
-                        <input type="checkbox" :value="team.id" v-model="form.team_ids" class="rounded border-slate-300 text-blue-600" />
+                        <input type="checkbox" :value="team.id" v-model="form.team_ids" class="rounded-sm border-slate-300 text-blue-600" />
                         {{ team.name }}
                     </label>
                     <p v-if="!teams.length" class="text-sm text-slate-500">No teams yet.</p>
@@ -119,7 +119,7 @@ const submit = () => {
                 <p class="mb-2 text-xs text-slate-500">New tickets for these systems are routed to this user ahead of other team members.</p>
                 <div class="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-300 p-2">
                     <label v-for="app in applications" :key="app.id" class="flex items-center gap-2 text-sm text-slate-700">
-                        <input type="checkbox" :value="app.id" v-model="form.application_ids" class="rounded border-slate-300 text-blue-600" />
+                        <input type="checkbox" :value="app.id" v-model="form.application_ids" class="rounded-sm border-slate-300 text-blue-600" />
                         {{ app.name }}
                     </label>
                     <p v-if="!applications.length" class="text-sm text-slate-500">No active applications yet.</p>
@@ -128,7 +128,7 @@ const submit = () => {
             </div>
 
             <label v-if="form.role !== 'customer'" class="flex items-center gap-2 text-sm text-slate-700">
-                <input v-model="form.is_available" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                <input v-model="form.is_available" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" />
                 Available for automatic ticket assignment
             </label>
 

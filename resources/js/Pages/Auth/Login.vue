@@ -51,7 +51,7 @@ const submit = () => {
                     required
                     autofocus
                     placeholder="you@example.com"
-                    class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-xs transition focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
                     :class="{ 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20': form.errors.email }"
                 />
                 <InputError :message="form.errors.email" class="mt-1.5" />
@@ -78,7 +78,7 @@ const submit = () => {
                     autocomplete="current-password"
                     required
                     placeholder="••••••••"
-                    class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-xs transition focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
                     :class="{ 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20': form.errors.password }"
                 />
                 <InputError :message="form.errors.password" class="mt-1.5" />
@@ -90,7 +90,7 @@ const submit = () => {
                     id="remember"
                     v-model="form.remember"
                     type="checkbox"
-                    class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    class="h-4 w-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
                 />
                 <label for="remember" class="text-sm text-slate-600 select-none cursor-pointer">
                     Keep me signed in
@@ -101,7 +101,7 @@ const submit = () => {
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="w-full flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                class="w-full flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
             >
                 <svg v-if="form.processing" class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
