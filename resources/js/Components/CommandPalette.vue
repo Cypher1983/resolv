@@ -26,7 +26,8 @@ watch(open, async (isOpen) => {
         query.value = '';
         index.value = 0;
         await nextTick();
-        input.value?.focus();
+        // The modal focuses its first control after this tick; take focus back.
+        setTimeout(() => input.value?.focus(), 0);
     }
 });
 
