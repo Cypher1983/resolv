@@ -1,16 +1,29 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Link, usePage, router } from '@inertiajs/vue3';
 import NotificationBell from '@/Components/NotificationBell.vue';
 import AppFooter from '@/Components/AppFooter.vue';
 import NavIcon from '@/Components/NavIcon.vue';
+import AppAlert from '@/Components/ui/AppAlert.vue';
+import ToastHost from '@/Components/ui/ToastHost.vue';
+import { useToast } from '@/Components/ui/useToast';
 import { useNavigation } from '@/composables/useNavigation';
 
 const page = usePage();
 const { user, initials, navigation, adminNavigation } = useNavigation();
-const flash = computed(() => page.props.flash);
 const testingMode = computed(() => page.props.testingMode);
 const sidebarOpen = ref(false);
+
+// Flash messages arrive with the page that follows a save; show them as toasts.
+const toast = useToast();
+watch(
+	() => page.props.flash,
+	(flash) => {
+		if (flash?.success) toast.success(flash.success);
+		if (flash?.error) toast.error(flash.error);
+	},
+	{ immediate: true },
+);
 
 const logout = () => router.post(route('logout'));
 </script>
@@ -93,28 +106,19 @@ const logout = () => router.post(route('logout'));
 				</Link>
 			</header>
 
-			<div v-if="testingMode" role="status" class="border-b border-amber-300 bg-amber-100 px-6 py-2 text-sm text-amber-900">
+			<AppAlert v-if="testingMode" tone="warn" class="mx-6 mt-4">
 				<strong>Testing mode is on.</strong>
 				<template v-if="testingMode.recipients">
 					Emails go only to {{ testingMode.recipients.join(', ') || 'nobody (no test addresses set)' }}; in-app notifications are off.
 					<Link :href="route('admin.testing.index')" class="font-medium underline">Testing settings</Link>
 				</template>
 				<template v-else>No user or customer is emailed or notified.</template>
-			</div>
-			<div v-if="flash?.success || flash?.error" class="px-6 pt-4 space-y-2">
-				<div v-if="flash?.success" class="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
-					<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-					{{ flash.success }}
-				</div>
-				<div v-if="flash?.error" class="flex items-center gap-2 rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
-					<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-					{{ flash.error }}
-				</div>
-			</div>
+			</AppAlert>
 
 			<main class="flex-1 overflow-y-auto"><slot /></main>
 
 			<AppFooter class="border-t border-line bg-surface px-6 py-2 text-right" />
 		</div>
+		<ToastHost />
 	</div>
 </template>
