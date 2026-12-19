@@ -366,73 +366,73 @@ const unlinkCustomer = () => {
             </section>
 
             <aside class="space-y-5">
-                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <section class="rounded-xl border border-line bg-surface p-5 shadow-xs">
                     <div class="mb-3 flex items-center justify-between">
-                        <h3 class="text-sm font-semibold text-slate-800">Ticket Information</h3>
-                        <button v-if="isStaff" @click="showEditModal = true" class="text-xs font-medium text-blue-700 hover:text-blue-800">
+                        <h3 class="text-sm font-semibold text-ink">Ticket Information</h3>
+                        <button v-if="isStaff" @click="showEditModal = true" class="text-xs font-medium text-accent-ink hover:text-accent-strong">
                             Edit
                         </button>
                     </div>
                     <dl class="space-y-3 text-sm">
                         <div>
-                            <dt class="text-xs uppercase text-slate-500">Requested By</dt>
-                            <dd class="mt-0.5 text-slate-700">
+                            <dt class="text-xs uppercase text-muted">Requested By</dt>
+                            <dd class="mt-0.5 text-body">
                                 {{ ticket.requester_name }}
-                                <span v-if="!ticket.user" class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Guest</span>
+                                <AppBadge v-if="!ticket.user" tone="warn" class="ml-1">Guest</AppBadge>
                                 <br />
-                                <span class="text-slate-500">{{ ticket.requester_email ?? 'No email provided' }}</span>
+                                <span class="text-muted">{{ ticket.requester_email ?? 'No email provided' }}</span>
                             </dd>
                         </div>
                         <div>
-                            <dt class="text-xs uppercase text-slate-500">Subject</dt>
-                            <dd class="mt-0.5 font-medium text-slate-800">{{ ticket.subject }}</dd>
+                            <dt class="text-xs uppercase text-muted">Subject</dt>
+                            <dd class="mt-0.5 font-medium text-ink">{{ ticket.subject }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs uppercase text-slate-500">Category</dt>
-                            <dd class="mt-0.5 text-slate-700">{{ ticket.category?.name || 'Uncategorized' }}</dd>
+                            <dt class="text-xs uppercase text-muted">Category</dt>
+                            <dd class="mt-0.5 text-body">{{ ticket.category?.name || 'Uncategorized' }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs uppercase text-slate-500">System / Application</dt>
-                            <dd class="mt-0.5 text-slate-700">{{ ticket.application?.name || 'None' }}</dd>
+                            <dt class="text-xs uppercase text-muted">System / Application</dt>
+                            <dd class="mt-0.5 text-body">{{ ticket.application?.name || 'None' }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs uppercase text-slate-500">Priority</dt>
-                            <dd class="mt-0.5 text-slate-700">{{ ticket.priority_setting?.name || ticket.priority }}</dd>
+                            <dt class="text-xs uppercase text-muted">Priority</dt>
+                            <dd class="mt-0.5 text-body">{{ ticket.priority_setting?.name || ticket.priority }}</dd>
                         </div>
                     </dl>
 
-                    <button v-if="isAdmin" @click="removeTicket" class="mt-4 w-full rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-700">
+                    <button v-if="isAdmin" @click="removeTicket" class="mt-4 w-full rounded-lg bg-danger px-3 py-2 text-sm font-medium text-white hover:bg-danger">
                         Delete Ticket
                     </button>
                 </section>
 
-                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Ticket Controls</h3>
+                <section class="rounded-xl border border-line bg-surface p-5 shadow-xs">
+                    <h3 class="mb-3 text-sm font-semibold text-ink">Ticket Controls</h3>
                     <form @submit.prevent="updateStatus" class="space-y-2">
-                        <label class="text-xs font-medium uppercase text-slate-500">Status</label>
-                        <select v-model="statusForm.status" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <label class="text-xs font-medium uppercase text-muted">Status</label>
+                        <select v-model="statusForm.status" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm">
                             <option value="open">Open</option>
                             <option value="pending">Pending</option>
                             <option value="resolved">Resolved</option>
                             <option value="closed">Closed</option>
                         </select>
-                        <button class="w-full rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Update Status</button>
+                        <AppButton type="submit" class="w-full" :loading="statusForm.processing">Update Status</AppButton>
                     </form>
 
                     <form v-if="isStaff" @submit.prevent="updateAssignment" class="mt-4 space-y-2">
                         <div class="flex items-center justify-between">
-                            <label class="text-xs font-medium uppercase text-slate-500">Assign to</label>
+                            <label class="text-xs font-medium uppercase text-muted">Assign to</label>
                             <button
                                 v-if="ticket.assigned_to !== user?.id"
                                 type="button"
                                 @click="assignToMe"
                                 :disabled="assignForm.processing"
-                                class="text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-50"
+                                class="text-xs font-medium text-accent-ink hover:text-accent-ink disabled:opacity-50"
                             >
                                 Assign to me
                             </button>
                         </div>
-                        <select v-model="assignForm.assigned_to" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <select v-model="assignForm.assigned_to" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm">
                             <option value="">Unassigned</option>
                             <template v-for="group in assigneeGroups" :key="group.label ?? 'all'">
                                 <optgroup v-if="group.label" :label="group.label">
@@ -443,54 +443,54 @@ const unlinkCustomer = () => {
                                 </template>
                             </template>
                         </select>
-                        <button class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Save Assignee</button>
+                        <AppButton type="submit" variant="secondary" class="w-full" :loading="assignForm.processing">Save Assignee</AppButton>
                     </form>
                 </section>
 
-                <section v-if="isStaff && ticket.csat_submitted_at" class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Customer Feedback</h3>
+                <section v-if="isStaff && ticket.csat_submitted_at" class="rounded-xl border border-line bg-surface p-5 shadow-xs">
+                    <h3 class="mb-3 text-sm font-semibold text-ink">Customer Feedback</h3>
                     <div class="flex items-center gap-1">
                         <svg
                             v-for="star in 5"
                             :key="star"
                             class="h-5 w-5"
-                            :class="star <= ticket.csat_rating ? 'text-amber-400' : 'text-slate-200'"
+                            :class="star <= ticket.csat_rating ? 'text-warn' : 'text-line-strong'"
                             fill="currentColor"
                             viewBox="0 0 20 20"
                         >
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.951.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.446a1 1 0 00-.363 1.118l1.286 3.957c.3.922-.755 1.688-1.538 1.118l-3.367-2.445a1 1 0 00-1.176 0l-3.367 2.445c-.783.57-1.838-.196-1.538-1.118l1.286-3.957a1 1 0 00-.363-1.118L2.062 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.951-.69l1.286-3.958z" />
                         </svg>
-                        <span class="ml-1 text-sm font-medium text-slate-700">{{ ticket.csat_rating }}/5</span>
+                        <span class="ml-1 text-sm font-medium text-body">{{ ticket.csat_rating }}/5</span>
                     </div>
-                    <p v-if="ticket.csat_comment" class="mt-2 text-sm text-slate-600">{{ ticket.csat_comment }}</p>
+                    <p v-if="ticket.csat_comment" class="mt-2 text-sm text-body">{{ ticket.csat_comment }}</p>
                 </section>
 
-                <section v-if="canLinkCustomer || ticket.customer" class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                    <h3 class="mb-3 text-sm font-semibold text-slate-800">Customer</h3>
+                <section v-if="canLinkCustomer || ticket.customer" class="rounded-xl border border-line bg-surface p-5 shadow-xs">
+                    <h3 class="mb-3 text-sm font-semibold text-ink">Customer</h3>
                     <div v-if="ticket.customer" class="space-y-2">
-                        <div class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                        <div class="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm">
                             <div>
-                                <p class="font-medium text-slate-800">{{ ticket.customer.name }}</p>
-                                <span class="rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase" :class="ticket.customer.type === 'company' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-100 text-sky-700'">
+                                <p class="font-medium text-ink">{{ ticket.customer.name }}</p>
+                                <span class="rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase" :class="ticket.customer.type === 'company' ? 'bg-violet/10 text-violet' : 'bg-info/10 text-info'">
                                     {{ ticket.customer.type }}
                                 </span>
                             </div>
-                            <button v-if="canLinkCustomer" @click="unlinkCustomer" class="text-xs font-medium text-red-600 hover:text-red-700">
+                            <button v-if="canLinkCustomer" @click="unlinkCustomer" class="text-xs font-medium text-danger hover:text-danger">
                                 Unlink
                             </button>
                         </div>
                     </div>
-                    <p v-else class="text-sm text-slate-500">No customer linked yet.</p>
+                    <p v-else class="text-sm text-muted">No customer linked yet.</p>
 
                     <form v-if="canLinkCustomer" @submit.prevent="linkCustomer" class="mt-3 flex gap-2">
-                        <select v-model="linkCustomerForm.customer_id" @change="handleCustomerSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <select v-model="linkCustomerForm.customer_id" @change="handleCustomerSelect" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm">
                             <option :value="CREATE_CUSTOMER_OPTION">+ Create Customer</option>
                             <option value="" disabled>Select a customer</option>
                             <option v-for="customer in linkableCustomers" :key="customer.id" :value="customer.id">{{ customer.name }}</option>
                         </select>
-                        <button :disabled="!linkCustomerForm.customer_id || linkCustomerForm.processing" class="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                        <AppButton type="submit" class="shrink-0" :disabled="!linkCustomerForm.customer_id" :loading="linkCustomerForm.processing">
                             {{ ticket.customer ? 'Change' : 'Link' }}
-                        </button>
+                        </AppButton>
                     </form>
                 </section>
             </aside>
