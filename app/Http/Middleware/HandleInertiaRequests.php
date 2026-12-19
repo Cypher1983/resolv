@@ -35,6 +35,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'appVersion' => config('app.version'),
+            // Guests and customers are always light; staff see the theme they chose.
+            'theme' => $user ? $user->effectiveTheme() : 'light',
             'auth' => [
                 'user' => $user ? [
                     'id'    => $user->id,
