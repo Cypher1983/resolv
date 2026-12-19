@@ -16,19 +16,19 @@ const logout = () => router.post(route('logout'));
 </script>
 
 <template>
-	<div class="flex h-screen overflow-hidden bg-slate-50">
+	<div class="flex h-screen overflow-hidden bg-canvas">
 		<!-- Mobile overlay -->
 		<div v-if="sidebarOpen" class="fixed inset-0 z-20 bg-slate-900/60 lg:hidden" @click="sidebarOpen = false"></div>
 
 		<!-- Sidebar -->
 		<aside
-			class="fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-slate-900 transition-transform duration-200 lg:static lg:translate-x-0"
+			class="fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-sidebar transition-transform duration-200 lg:static lg:translate-x-0"
 			:class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
 		>
-			<div class="flex h-16 shrink-0 items-center gap-3 px-5 border-b border-slate-800">
-				<div class="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 shadow-sm shadow-blue-700/50">
+			<div class="flex h-16 shrink-0 items-center gap-3 px-5 border-b border-white/10">
+				<div class="flex items-center justify-center w-8 h-8 rounded-lg bg-accent shadow-sm">
 					<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5">
-						<path d="M4 5h8a3 3 0 0 1 0 6H10.5l3.5 4.5H11L8 11H6.5v4.5H4V5z" fill="white"/>
+						<path d="M4 5h8a3 3 0 0 1 0 6H10.5l3.5 4.5H11L8 11H6.5v4.5H4V5z" fill="currentColor" class="text-on-accent"/>
 					</svg>
 				</div>
 				<span class="text-lg font-bold text-white tracking-tight">Resolv</span>
@@ -40,21 +40,21 @@ const logout = () => router.post(route('logout'));
 					:key="item.label"
 					:href="item.href"
 					class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors"
-					:class="item.active ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-400 hover:bg-slate-800 hover:text-white'"
+					:class="item.active ? 'bg-teal-400/15 text-teal-300' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
 				>
 					<NavIcon :name="item.icon" />
 					{{ item.label }}
 				</Link>
 
 				<template v-if="adminNavigation.length">
-					<div class="my-3 border-t border-slate-800"></div>
+					<div class="my-3 border-t border-white/10"></div>
 					<p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">Admin</p>
 					<Link
 						v-for="item in adminNavigation"
 						:key="item.label"
 						:href="item.href"
 						class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors"
-						:class="item.active ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-400 hover:bg-slate-800 hover:text-white'"
+						:class="item.active ? 'bg-teal-400/15 text-teal-300' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
 					>
 						<NavIcon :name="item.icon" />
 						{{ item.label }}
@@ -62,9 +62,9 @@ const logout = () => router.post(route('logout'));
 				</template>
 			</nav>
 
-			<div class="border-t border-slate-800 p-3">
+			<div class="border-t border-white/10 p-3">
 				<div class="flex items-center gap-3 rounded-lg px-2 py-2">
-					<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">{{ initials }}</div>
+					<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">{{ initials }}</div>
 					<div class="flex-1 min-w-0">
 						<p class="truncate text-sm font-medium text-white">{{ user?.name }}</p>
 						<p class="truncate text-xs text-slate-400 capitalize">{{ user?.role }}</p>
