@@ -6,7 +6,7 @@ import AppButton from '@/Components/ui/AppButton.vue';
 import EmptyState from '@/Components/ui/EmptyState.vue';
 import { statusTone, priorityStyle } from '@/composables/ticketTones';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { reactive, computed } from 'vue';
+import { reactive, computed, ref } from 'vue';
 
 const props = defineProps({
     tickets: { type: Object, required: true },
@@ -37,6 +37,10 @@ const filterForm = reactive({
     sort: props.filters.sort ?? '',
     search: props.filters.search ?? '',
 });
+
+// Quick view: click a row to preview it beside the list; the subject stays a link to the full page.
+const selected = ref(null);
+const selectTicket = (ticket) => (selected.value = selected.value?.id === ticket.id ? null : ticket);
 
 const applyFilters = () => {
     router.get(route('tickets.index'), filterForm, {
@@ -172,7 +176,8 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                 </div>
             </section>
 
-            <section class="rounded-xl border border-line bg-surface shadow-xs">
+            <div class="grid items-start gap-5" :class="selected ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : ''">
+            <section class="min-w-0 rounded-xl border border-line bg-surface shadow-xs">
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-line text-sm">
                         <thead>
@@ -182,15 +187,21 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                                 <th class="px-4 py-3">Requester</th>
                                 <th class="px-4 py-3">Status</th>
                                 <th class="px-4 py-3">Priority</th>
-                                <th class="px-4 py-3">Category</th>
-                                <th class="px-4 py-3">Updated</th>
+                                <th v-if="!selected" class="px-4 py-3">Category</th>
+                                <th v-if="!selected" class="px-4 py-3">Updated</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-line text-body">
-                            <tr v-for="ticket in tickets.data" :key="ticket.id">
+                            <tr
+                                v-for="ticket in tickets.data"
+                                :key="ticket.id"
+                                class="cursor-pointer hover:bg-raised"
+                                :class="selected?.id === ticket.id ? 'bg-accent-soft' : ''"
+                                @click="selectTicket(ticket)"
+                            >
                                 <td class="whitespace-nowrap px-4 py-3 font-medium text-ink">{{ ticket.reference_id }}</td>
                                 <td class="px-4 py-3">
-                                    <Link :href="route('tickets.show', ticket.id)" class="hover:text-accent-ink">
+                                    <Link :href="route('tickets.show', ticket.id)" class="hover:text-accent-ink" @click.stop>
                                         {{ ticket.subject }}
                                     </Link>
                                 </td>
@@ -213,7 +224,7 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                                         <div v-if="isStaff"><SlaBadge :sla="ticket.sla" /></div>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td v-if="!selected" class="px-4 py-3">
                                     <div>
                                         <p>{{ ticket.category?.name || 'Uncategorized' }}</p>
                                         <p v-if="ticket.application?.name" class="text-xs text-accent-ink">{{ ticket.application.name }}</p>
@@ -223,7 +234,7 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                                         </p>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3">{{ new Date(ticket.updated_at).toLocaleString() }}</td>
+                                <td v-if="!selected" class="px-4 py-3">{{ new Date(ticket.updated_at).toLocaleString() }}</td>
                             </tr>
                             <tr v-if="!tickets.data.length">
                                 <td colspan="7"><EmptyState title="No tickets found" text="Nothing matches the selected filters." /></td>
@@ -246,6 +257,45 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                     </Link>
                 </div>
             </section>
+
+            <aside v-if="selected" class="rounded-xl border border-line bg-surface p-5 shadow-xs xl:sticky xl:top-4" aria-label="Ticket quick view">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-xs font-medium text-muted">{{ selected.reference_id }}</p>
+                        <h3 class="mt-0.5 text-base font-semibold text-ink">{{ selected.subject }}</h3>
+                    </div>
+                    <button type="button" class="rounded-md p-1 text-muted hover:bg-raised hover:text-ink" aria-label="Close quick view" @click="selected = null">&times;</button>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <AppBadge :tone="statusTone(selected.status)" dot class="capitalize">{{ selected.status }}</AppBadge>
+                    <span class="rounded-full px-2.5 py-0.5 text-xs font-medium" :style="priorityTone(selected.priority)">{{ priorityLabel(selected.priority) }}</span>
+                    <SlaBadge v-if="isStaff" :sla="selected.sla" />
+                </div>
+                <dl class="mt-4 space-y-3 text-sm">
+                    <div>
+                        <dt class="text-xs uppercase text-muted">Requester</dt>
+                        <dd class="mt-0.5 text-body">{{ selected.requester_name }}<span v-if="selected.requester_email" class="block text-xs text-muted">{{ selected.requester_email }}</span></dd>
+                    </div>
+                    <div v-if="selected.customer">
+                        <dt class="text-xs uppercase text-muted">Customer</dt>
+                        <dd class="mt-0.5 text-body">{{ selected.customer.name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase text-muted">Category</dt>
+                        <dd class="mt-0.5 text-body">{{ selected.category?.name || 'Uncategorized' }}<span v-if="selected.application?.name"> &middot; {{ selected.application.name }}</span></dd>
+                    </div>
+                    <div v-if="selected.team?.name">
+                        <dt class="text-xs uppercase text-muted">Team</dt>
+                        <dd class="mt-0.5 text-body">{{ selected.team.name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase text-muted">Updated</dt>
+                        <dd class="mt-0.5 text-body">{{ new Date(selected.updated_at).toLocaleString() }}</dd>
+                    </div>
+                </dl>
+                <AppButton :href="route('tickets.show', selected.id)" class="mt-5 w-full">Open ticket</AppButton>
+            </aside>
+            </div>
         </div>
     </AuthenticatedLayout>
 </template>
