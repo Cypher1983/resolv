@@ -80,15 +80,15 @@ const logout = () => router.post(route('logout'));
 
 		<!-- Main area -->
 		<div class="flex flex-1 flex-col min-w-0 overflow-hidden">
-			<header class="flex h-16 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-6">
-				<button class="lg:hidden text-slate-500 hover:text-slate-700" @click="sidebarOpen = !sidebarOpen">
+			<header class="flex h-16 shrink-0 items-center gap-4 border-b border-line bg-surface px-6">
+				<button class="lg:hidden text-muted hover:text-ink" aria-label="Open menu" @click="sidebarOpen = !sidebarOpen">
 					<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 						<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
 					</svg>
 				</button>
-				<div class="flex-1 text-slate-800 font-semibold text-base"><slot name="header" /></div>
+				<div class="flex-1 text-ink font-semibold text-base"><slot name="header" /></div>
 				<NotificationBell />
-				<Link :href="route('profile.edit')" class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white hover:ring-2 hover:ring-blue-400 transition">
+				<Link :href="route('profile.edit')" class="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent hover:ring-2 hover:ring-accent/40 transition">
 					{{ initials }}
 				</Link>
 			</header>
@@ -114,7 +114,7 @@ const logout = () => router.post(route('logout'));
 
 			<main class="flex-1 overflow-y-auto"><slot /></main>
 
-			<AppFooter class="border-t border-slate-200 bg-white px-6 py-2 text-right" />
+			<AppFooter class="border-t border-line bg-surface px-6 py-2 text-right" />
 		</div>
 	</div>
 </template>
