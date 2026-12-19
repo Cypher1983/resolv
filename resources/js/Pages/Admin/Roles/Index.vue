@@ -58,7 +58,7 @@ const save = (role) => {
             <section
                 v-for="role in roles"
                 :key="role.id"
-                class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
             >
                 <div class="flex items-center justify-between">
                     <div>
@@ -85,7 +85,7 @@ const save = (role) => {
                                 title="Toggle all"
                                 :checked="group.permissions.every((p) => isChecked(role.id, p))"
                                 @change="toggleAllForResource(role.id, group.permissions, $event.target.checked)"
-                                class="rounded border-slate-300 text-blue-600"
+                                class="rounded-sm border-slate-300 text-blue-600"
                             />
                         </div>
                         <div class="space-y-1">
@@ -99,7 +99,7 @@ const save = (role) => {
                                     :checked="isChecked(role.id, permission)"
                                     :disabled="role.locked"
                                     @change="toggle(role.id, permission)"
-                                    class="rounded border-slate-300 text-blue-600 disabled:opacity-50"
+                                    class="rounded-sm border-slate-300 text-blue-600 disabled:opacity-50"
                                 />
                                 {{ permission.split('.')[1] }}
                             </label>

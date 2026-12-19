@@ -23,7 +23,7 @@ defineProps({
             We'll be in touch as soon as an agent picks this up. A copy of your reference has also been emailed to you.
         </p>
 
-        <div class="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Reference</p>
             <p class="mt-0.5 text-lg font-bold text-slate-900">{{ ticket.reference_id }}</p>
             <p class="mt-3 text-xs font-medium uppercase tracking-wide text-slate-400">Subject</p>

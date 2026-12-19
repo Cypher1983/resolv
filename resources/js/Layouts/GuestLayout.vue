@@ -30,7 +30,7 @@ import AppFooter from '@/Components/AppFooter.vue';
             <Link
                 v-if="!route().current('login')"
                 :href="route('login')"
-                class="rounded-lg bg-slate-900 px-3 py-1.5 text-white shadow-sm transition hover:bg-slate-800"
+                class="rounded-lg bg-slate-900 px-3 py-1.5 text-white shadow-xs transition hover:bg-slate-800"
             >
                 Sign in
             </Link>
@@ -66,7 +66,7 @@ import AppFooter from '@/Components/AppFooter.vue';
 
                 <ul class="space-y-4">
                     <li v-for="item in features" :key="item" class="flex items-center gap-3 text-slate-300">
-                        <span class="flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400">
+                        <span class="shrink-0 flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                             </svg>

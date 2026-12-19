@@ -348,7 +348,7 @@ const submit = () => {
                     </div>
 
                     <label class="mt-3 flex items-center gap-2 text-sm text-slate-600">
-                        <input v-model="contact.can_view_all_tickets" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                        <input v-model="contact.can_view_all_tickets" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" />
                         Should view all tickets
                     </label>
                     <InputError :message="form.errors[`contacts.${index}.can_view_all_tickets`]" />
@@ -397,7 +397,7 @@ const submit = () => {
                         type="checkbox"
                         :checked="form.application_ids.includes(application.id)"
                         @change="toggleApplication(application.id)"
-                        class="rounded border-slate-300 text-blue-600"
+                        class="rounded-sm border-slate-300 text-blue-600"
                     />
                     {{ application.name }}
                 </label>
@@ -416,7 +416,7 @@ const submit = () => {
                 <p class="mb-2 text-xs text-slate-500">An SLA summary and PDF of the previous month, emailed to the default contact.</p>
                 <div class="flex flex-wrap items-center gap-4">
                     <label class="flex items-center gap-2 text-sm text-slate-700">
-                        <input v-model="form.monthly_report_enabled" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                        <input v-model="form.monthly_report_enabled" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" />
                         Send monthly report
                     </label>
                     <label class="flex items-center gap-2 text-sm text-slate-700">
@@ -432,7 +432,7 @@ const submit = () => {
 
             <div class="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
                 <label class="flex items-center gap-2 text-sm text-slate-600">
-                    <input v-model="form.is_active" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                    <input v-model="form.is_active" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" />
                     Active
                 </label>
 

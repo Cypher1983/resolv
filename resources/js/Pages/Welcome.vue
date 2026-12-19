@@ -39,23 +39,23 @@ const submit = () => {
             </p>
         </div>
 
-        <form @submit.prevent="submit" class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <form @submit.prevent="submit" class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="name" class="mb-1.5 block text-sm font-medium text-slate-700">Your name</label>
-                    <input id="name" v-model="form.name" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Jane Doe" />
+                    <input id="name" v-model="form.name" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" placeholder="Jane Doe" />
                     <InputError :message="form.errors.name" class="mt-1.5" />
                 </div>
                 <div>
                     <label for="email" class="mb-1.5 block text-sm font-medium text-slate-700">Email address</label>
-                    <input id="email" v-model="form.email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="jane@example.com" />
+                    <input id="email" v-model="form.email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" placeholder="jane@example.com" />
                     <InputError :message="form.errors.email" class="mt-1.5" />
                 </div>
             </div>
 
             <div>
                 <label for="subject" class="mb-1.5 block text-sm font-medium text-slate-700">Subject</label>
-                <input id="subject" v-model="form.subject" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Summarize the issue" />
+                <input id="subject" v-model="form.subject" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" placeholder="Summarize the issue" />
                 <InputError :message="form.errors.subject" class="mt-1.5" />
             </div>
 
@@ -80,7 +80,7 @@ const submit = () => {
 
             <div>
                 <label for="description" class="mb-1.5 block text-sm font-medium text-slate-700">Description</label>
-                <textarea id="description" v-model="form.description" rows="6" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Describe what you need help with."></textarea>
+                <textarea id="description" v-model="form.description" rows="6" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" placeholder="Describe what you need help with."></textarea>
                 <InputError :message="form.errors.description" class="mt-1.5" />
             </div>
 
@@ -91,7 +91,7 @@ const submit = () => {
                     type="file"
                     multiple
                     accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
-                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden"
                     @change="handleAttachmentsChange"
                 />
                 <p class="mt-1 text-xs text-slate-500">Attach up to 5 files, 10MB each.</p>

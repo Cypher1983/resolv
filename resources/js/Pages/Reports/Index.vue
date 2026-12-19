@@ -90,7 +90,7 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
         </template>
 
         <div class="space-y-5 p-6">
-            <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
                 <div class="flex flex-wrap items-end gap-3">
                     <div>
                         <label for="from" class="mb-1 block text-xs font-medium uppercase text-slate-500">From</label>
@@ -125,37 +125,37 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
             </section>
 
             <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-6" aria-label="Summary">
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
                     <p class="text-xs uppercase text-slate-500">Created</p>
                     <p class="text-2xl font-semibold text-slate-900">{{ summary.created }}</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
                     <p class="text-xs uppercase text-slate-500">Resolved</p>
                     <p class="text-2xl font-semibold text-slate-900">{{ summary.resolved }}</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
                     <p class="text-xs uppercase text-slate-500">Open now</p>
                     <p class="text-2xl font-semibold text-slate-900">{{ summary.open }}</p>
                     <p v-if="summary.breached_open" class="text-xs text-rose-700">{{ summary.breached_open }} past deadline</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
                     <p class="text-xs uppercase text-slate-500">SLA compliance</p>
                     <p class="text-2xl font-semibold text-slate-900">{{ percent(summary.compliance) }}</p>
                     <p class="text-xs text-slate-500">{{ summary.met }} met · {{ summary.missed }} missed</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
                     <p class="text-xs uppercase text-slate-500">Avg resolution</p>
                     <p class="text-2xl font-semibold text-slate-900">{{ hours(summary.avg_resolution_minutes) }}</p>
                     <p class="text-xs text-slate-500">business hours</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
                     <p class="text-xs uppercase text-slate-500">Satisfaction</p>
                     <p class="text-2xl font-semibold text-slate-900">{{ rating(summary.csat_average) }}</p>
                     <p class="text-xs text-slate-500">{{ summary.csat_responses }} response(s)</p>
                 </div>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div class="mb-4 flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-800">Trend</h3>
                     <button type="button" @click="showTrendTable = !showTrendTable" class="text-xs font-medium text-blue-600 hover:text-blue-700" :aria-pressed="showTrendTable">
@@ -209,7 +209,7 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
                 <ReportBreakdownTable title="By agent" :rows="byAgent" :export-href="exportHref('agents')" :link-for="ticketsLink('assigned_to')" />
             </div>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div class="mb-3 flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-800">Open tickets past their deadline</h3>
                     <a :href="exportHref('breached')" class="text-xs font-medium text-blue-600 hover:text-blue-700">Export CSV</a>

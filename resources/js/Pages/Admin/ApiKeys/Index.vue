@@ -63,14 +63,14 @@ const formatDate = (value) => (value ? new Date(value).toLocaleString() : 'Never
                 <h3 class="text-sm font-semibold text-amber-900">New key for "{{ issuedKey.name }}"</h3>
                 <p class="text-sm text-amber-800">Copy this key now and store it securely. It will not be shown again.</p>
                 <div class="flex flex-wrap items-center gap-2">
-                    <code class="break-all rounded bg-white px-3 py-2 font-mono text-sm text-slate-900 ring-1 ring-amber-200">{{ issuedKey.key }}</code>
-                    <button @click="copyKey(issuedKey.key)" class="rounded border border-amber-400 px-2 py-1 text-xs text-amber-900 hover:bg-amber-100">
+                    <code class="break-all rounded-sm bg-white px-3 py-2 font-mono text-sm text-slate-900 ring-1 ring-amber-200">{{ issuedKey.key }}</code>
+                    <button @click="copyKey(issuedKey.key)" class="rounded-sm border border-amber-400 px-2 py-1 text-xs text-amber-900 hover:bg-amber-100">
                         {{ copied ? 'Copied' : 'Copy' }}
                     </button>
                 </div>
             </section>
 
-            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-800">Ticket API Keys</h3>
@@ -103,7 +103,7 @@ const formatDate = (value) => (value ? new Date(value).toLocaleString() : 'Never
                                 <td v-if="!apiKey.application_id" class="px-3 py-2">
                                     <span class="font-medium text-slate-900">Integration</span>
                                     <div class="mt-1 flex flex-wrap gap-1">
-                                        <span v-for="scope in apiKey.scopes ?? []" :key="scope" class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">{{ scope }}</span>
+                                        <span v-for="scope in apiKey.scopes ?? []" :key="scope" class="rounded-sm bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">{{ scope }}</span>
                                     </div>
                                 </td>
                                 <td v-else class="px-3 py-2">
@@ -120,15 +120,15 @@ const formatDate = (value) => (value ? new Date(value).toLocaleString() : 'Never
                                     <div v-if="apiKey.creator" class="text-xs text-slate-500">by {{ apiKey.creator.name }}</div>
                                 </td>
                                 <td class="px-3 py-2">
-                                    <span class="rounded px-2 py-1 text-xs" :class="apiKey.revoked_at ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'">
+                                    <span class="rounded-sm px-2 py-1 text-xs" :class="apiKey.revoked_at ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'">
                                         {{ apiKey.revoked_at ? 'Revoked' : 'Active' }}
                                     </span>
                                 </td>
                                 <td class="w-px whitespace-nowrap px-3 py-2">
                                     <div class="flex justify-end gap-2">
-                                        <button @click="openEdit(apiKey)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Rename</button>
-                                        <button v-if="!apiKey.revoked_at" @click="revokeKey(apiKey)" class="rounded border border-amber-300 px-2 py-1 text-xs text-amber-700 hover:bg-amber-50">Revoke</button>
-                                        <button @click="deleteKey(apiKey)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                        <button @click="openEdit(apiKey)" class="rounded-sm border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Rename</button>
+                                        <button v-if="!apiKey.revoked_at" @click="revokeKey(apiKey)" class="rounded-sm border border-amber-300 px-2 py-1 text-xs text-amber-700 hover:bg-amber-50">Revoke</button>
+                                        <button @click="deleteKey(apiKey)" class="rounded-sm border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
                                     </div>
                                 </td>
                             </tr>

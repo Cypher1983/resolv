@@ -102,7 +102,7 @@ const submit = () => {
                             type="checkbox"
                             :value="customer.id"
                             v-model="form.customer_ids"
-                            class="rounded border-slate-300 text-blue-600"
+                            class="rounded-sm border-slate-300 text-blue-600"
                         />
                         {{ customer.name }}
                     </label>
@@ -120,7 +120,7 @@ const submit = () => {
                             type="checkbox"
                             :value="member.id"
                             v-model="form.lead_ids"
-                            class="rounded border-slate-300 text-blue-600"
+                            class="rounded-sm border-slate-300 text-blue-600"
                         />
                         {{ member.name }}
                     </label>

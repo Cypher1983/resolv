@@ -47,7 +47,7 @@ const save = () => {
         </template>
 
         <div class="space-y-5 p-6">
-            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <form @submit.prevent="save" class="space-y-5">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-800">Testing mode</h3>
@@ -59,10 +59,10 @@ const save = () => {
                     </div>
 
                     <label class="flex items-center gap-3">
-                        <input v-model="form.enabled" type="checkbox" class="h-5 w-5 rounded border-slate-300 text-amber-600" />
+                        <input v-model="form.enabled" type="checkbox" class="h-5 w-5 rounded-sm border-slate-300 text-amber-600" />
                         <span class="text-sm font-medium text-slate-700">Testing mode is on</span>
-                        <span v-if="form.enabled" class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">On</span>
-                        <span v-else class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Off</span>
+                        <span v-if="form.enabled" class="rounded-sm bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">On</span>
+                        <span v-else class="rounded-sm bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Off</span>
                     </label>
                     <InputError :message="form.errors.enabled" />
 
@@ -85,7 +85,7 @@ const save = () => {
                         <ul v-if="form.recipients.length" class="divide-y divide-slate-100 rounded-lg border border-slate-200">
                             <li v-for="(email, index) in form.recipients" :key="email" class="flex items-center justify-between px-3 py-2 text-sm">
                                 <span class="text-slate-700">{{ email }}</span>
-                                <button type="button" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50" @click="removeRecipient(index)">Remove</button>
+                                <button type="button" class="rounded-sm border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50" @click="removeRecipient(index)">Remove</button>
                             </li>
                         </ul>
                         <p v-else class="text-sm text-slate-500">No test addresses yet. Add at least one before turning testing mode on.</p>
