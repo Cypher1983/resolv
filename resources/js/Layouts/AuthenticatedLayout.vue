@@ -5,14 +5,17 @@ import NotificationBell from '@/Components/NotificationBell.vue';
 import AppFooter from '@/Components/AppFooter.vue';
 import NavIcon from '@/Components/NavIcon.vue';
 import AppAlert from '@/Components/ui/AppAlert.vue';
+import CommandPalette from '@/Components/CommandPalette.vue';
 import ToastHost from '@/Components/ui/ToastHost.vue';
 import { useToast } from '@/Components/ui/useToast';
+import { useCommandPalette } from '@/composables/useCommandPalette';
 import { useNavigation } from '@/composables/useNavigation';
 
 const page = usePage();
 const { user, initials, navigation, adminNavigation } = useNavigation();
 const testingMode = computed(() => page.props.testingMode);
 const sidebarOpen = ref(false);
+const { openPalette } = useCommandPalette();
 
 // Flash messages arrive with the page that follows a save; show them as toasts.
 const toast = useToast();
@@ -100,6 +103,9 @@ const logout = () => router.post(route('logout'));
 					</svg>
 				</button>
 				<div class="flex-1 text-ink font-semibold text-base"><slot name="header" /></div>
+				<button type="button" class="hidden items-center gap-2 rounded-md border border-line bg-raised px-2.5 py-1 text-xs text-muted hover:text-ink sm:flex" @click="openPalette">
+					Search pages <kbd class="rounded border border-line-strong px-1 font-sans">Ctrl K</kbd>
+				</button>
 				<NotificationBell />
 				<Link :href="route('profile.edit')" class="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent hover:ring-2 hover:ring-accent/40 transition">
 					{{ initials }}
@@ -119,6 +125,7 @@ const logout = () => router.post(route('logout'));
 
 			<AppFooter class="border-t border-line bg-surface px-6 py-2 text-right" />
 		</div>
+		<CommandPalette />
 		<ToastHost />
 	</div>
 </template>
