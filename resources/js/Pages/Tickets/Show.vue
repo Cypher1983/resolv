@@ -1,6 +1,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
+import AppBadge from '@/Components/ui/AppBadge.vue';
+import { statusTone } from '@/composables/ticketTones';
 import TicketFormModal from '@/Components/TicketFormModal.vue';
 import CustomerFormModal from '@/Components/CustomerFormModal.vue';
 import SlaBadge from '@/Components/SlaBadge.vue';
@@ -162,13 +164,6 @@ watch(
 const unlinkCustomer = () => {
     router.delete(route('tickets.customer.unlink', props.ticket.id), { preserveScroll: true });
 };
-
-const statusTone = (status) => ({
-    open: 'bg-amber-100 text-amber-700',
-    pending: 'bg-blue-100 text-blue-700',
-    resolved: 'bg-emerald-100 text-emerald-700',
-    closed: 'bg-slate-200 text-slate-700',
-}[status] ?? 'bg-slate-100 text-slate-700');
 </script>
 
 <template>
@@ -178,13 +173,13 @@ const statusTone = (status) => ({
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="flex items-center gap-2 text-xl font-semibold text-slate-800">
+                    <h2 class="flex items-center gap-2 text-xl font-semibold text-ink">
                         {{ ticket.reference_id }}
-                        <span v-if="ticket.source === 'watchtowerx'" class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">From WatchTowerX</span>
+                        <span v-if="ticket.source === 'watchtowerx'" class="rounded-full bg-info/10 px-2 py-0.5 text-xs font-medium text-info">From WatchTowerX</span>
                     </h2>
-                    <p class="text-sm text-slate-500">{{ ticket.subject }}</p>
+                    <p class="text-sm text-muted">{{ ticket.subject }}</p>
                 </div>
-                <Link :href="route('tickets.index')" class="text-sm font-medium text-blue-700 hover:text-blue-800">Back to tickets</Link>
+                <Link :href="route('tickets.index')" class="text-sm font-medium text-accent-ink hover:text-accent-strong">Back to tickets</Link>
             </div>
         </template>
 
@@ -194,9 +189,9 @@ const statusTone = (status) => ({
                     v-if="isStaff && ['breached', 'at_risk', 'paused'].includes(sla?.state)"
                     class="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm"
                     :class="{
-                        'border-rose-200 bg-rose-50 text-rose-800': sla.state === 'breached',
-                        'border-amber-200 bg-amber-50 text-amber-800': sla.state === 'at_risk',
-                        'border-sky-200 bg-sky-50 text-sky-800': sla.state === 'paused',
+                        'border-danger/30 bg-danger/10 text-danger': sla.state === 'breached',
+                        'border-warn/30 bg-warn/10 text-warn': sla.state === 'at_risk',
+                        'border-info/30 bg-info/10 text-info': sla.state === 'paused',
                     }"
                     role="status"
                 >
@@ -209,51 +204,49 @@ const statusTone = (status) => ({
                     <SlaBadge :sla="sla" size="full" />
                 </div>
 
-                <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <article class="rounded-xl border border-line bg-surface p-5 shadow-xs">
                     <div class="mb-4 flex items-center gap-2">
-                        <span class="rounded-full px-2.5 py-1 text-xs font-medium capitalize" :class="statusTone(ticket.status)">{{ ticket.status }}</span>
-                        <span class="rounded-full px-2.5 py-1 text-xs font-medium" :style="{ backgroundColor: `${ticket.priority_setting?.color || '#CBD5E1'}20`, color: ticket.priority_setting?.color || '#334155' }">
+                        <AppBadge :tone="statusTone(ticket.status)" dot class="capitalize">{{ ticket.status }}</AppBadge>
+                        <span class="rounded-full px-2.5 py-1 text-xs font-medium" :style="{ backgroundColor: `${ticket.priority_setting?.color || '#CBD5E1'}20`, color: ticket.priority_setting?.color || 'var(--body)' }">
                             {{ ticket.priority_setting?.name || ticket.priority }}
                         </span>
-                        <span v-if="ticket.effective_sla_hours" class="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-700">
-                            SLA {{ ticket.effective_sla_hours }}h
-                        </span>
+                        <AppBadge v-if="ticket.effective_sla_hours" tone="violet">SLA {{ ticket.effective_sla_hours }}h</AppBadge>
                         <SlaBadge v-if="isStaff" :sla="sla" />
-                        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{{ ticket.category?.name || 'Uncategorized' }}</span>
-                        <span v-if="ticket.application?.name" class="rounded-full bg-cyan-100 px-2.5 py-1 text-xs text-cyan-700">{{ ticket.application.name }}</span>
+                        <span class="rounded-full bg-raised px-2.5 py-1 text-xs text-body">{{ ticket.category?.name || 'Uncategorized' }}</span>
+                        <span v-if="ticket.application?.name" class="rounded-full bg-accent-soft px-2.5 py-1 text-xs text-accent-ink">{{ ticket.application.name }}</span>
                         <span
                             v-if="isStaff && systemStatusLabel"
                             class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
                             :class="{
-                                'bg-rose-100 text-rose-700': systemStatus.state === 'down',
-                                'bg-emerald-100 text-emerald-700': systemStatus.state === 'up',
-                                'bg-amber-100 text-amber-700': systemStatus.state === 'maintenance',
+                                'bg-danger/10 text-danger': systemStatus.state === 'down',
+                                'bg-ok/10 text-ok': systemStatus.state === 'up',
+                                'bg-warn/10 text-warn': systemStatus.state === 'maintenance',
                             }"
                             title="Live status from WatchTowerX"
                         >
                             <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
                             {{ systemStatusLabel }}
                         </span>
-                        <span v-if="ticket.team?.name" class="rounded-full bg-indigo-100 px-2.5 py-1 text-xs text-indigo-700">{{ ticket.team.name }}</span>
+                        <span v-if="ticket.team?.name" class="rounded-full bg-violet/10 px-2.5 py-1 text-xs text-violet">{{ ticket.team.name }}</span>
                     </div>
-                    <p class="whitespace-pre-line text-sm leading-6 text-slate-700">{{ ticket.description }}</p>
+                    <p class="whitespace-pre-line text-sm leading-6 text-body">{{ ticket.description }}</p>
                     <div class="mt-4 flex flex-wrap gap-2">
-                        <span v-for="tag in ticket.tags" :key="tag.id" class="rounded-full px-2.5 py-1 text-xs" :style="{ backgroundColor: `${tag.color}20`, color: '#334155' }">
+                        <span v-for="tag in ticket.tags" :key="tag.id" class="rounded-full px-2.5 py-1 text-xs" :style="{ backgroundColor: `${tag.color}20`, color: 'var(--body)' }">
                             {{ tag.name }}
                         </span>
                     </div>
 
-                    <div v-if="ticket.attachments?.length" class="mt-5 border-t border-slate-200 pt-4">
-                        <h3 class="mb-2 text-sm font-semibold text-slate-800">Attachments</h3>
+                    <div v-if="ticket.attachments?.length" class="mt-5 border-t border-line pt-4">
+                        <h3 class="mb-2 text-sm font-semibold text-ink">Attachments</h3>
                         <div class="space-y-2">
                             <a
                                 v-for="attachment in ticket.attachments"
                                 :key="attachment.id"
                                 :href="route('tickets.attachments.download', [ticket.id, attachment.id])"
-                                class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm text-blue-700 hover:bg-slate-50"
+                                class="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm text-accent-ink hover:bg-raised"
                             >
                                 <span class="truncate pr-3">{{ attachment.original_name }}</span>
-                                <span class="shrink-0 text-xs text-slate-500">{{ formatFileSize(attachment.size) }}</span>
+                                <span class="shrink-0 text-xs text-muted">{{ formatFileSize(attachment.size) }}</span>
                             </a>
                         </div>
                     </div>
