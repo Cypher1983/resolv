@@ -46,12 +46,12 @@ onMounted(async () => {
 			<!-- Section index -->
 			<aside class="hidden w-56 shrink-0 lg:block">
 				<nav class="sticky top-8 space-y-1 text-sm" aria-label="Help sections">
-					<p class="mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">On this page</p>
+					<p class="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted">On this page</p>
 					<a
 						v-for="section in visibleSections"
 						:key="section.id"
 						:href="`#${section.id}`"
-						class="block rounded-lg px-3 py-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+						class="block rounded-lg px-3 py-1.5 text-body transition hover:bg-raised hover:text-ink"
 					>
 						{{ section.title }}
 					</a>
@@ -60,7 +60,7 @@ onMounted(async () => {
 
 			<!-- Content -->
 			<article class="min-w-0 max-w-3xl flex-1">
-				<div v-if="!user" class="mb-8 rounded-xl border border-blue-200 bg-blue-50 px-5 py-4 text-sm text-blue-800">
+				<div v-if="!user" class="mb-8 rounded-xl border border-accent/30 bg-accent-soft px-5 py-4 text-sm text-accent-strong">
 					You are not signed in, so this page shows help for using Resolv without an account.
 					<Link :href="route('login')" class="font-semibold underline">Sign in</Link>
 					to see help for your account as well.
@@ -72,20 +72,20 @@ onMounted(async () => {
 					:key="section.id"
 					class="mb-12 scroll-mt-8"
 				>
-					<h2 class="mb-4 border-b border-slate-200 pb-2 text-xl font-bold text-slate-900">
-						<a :href="`#${section.id}`" class="hover:text-blue-700">{{ section.title }}</a>
+					<h2 class="mb-4 border-b border-line pb-2 text-xl font-bold text-ink">
+						<a :href="`#${section.id}`" class="hover:text-accent-ink">{{ section.title }}</a>
 					</h2>
 
 					<template v-for="(block, index) in section.blocks" :key="index">
-						<h3 v-if="block.h" class="mb-2 mt-6 text-base font-semibold text-slate-800">{{ block.h }}</h3>
-						<p v-else-if="block.p" class="mb-3 text-sm leading-relaxed text-slate-700">{{ block.p }}</p>
-						<ul v-else-if="block.list" class="mb-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-slate-700">
+						<h3 v-if="block.h" class="mb-2 mt-6 text-base font-semibold text-ink">{{ block.h }}</h3>
+						<p v-else-if="block.p" class="mb-3 text-sm leading-relaxed text-body">{{ block.p }}</p>
+						<ul v-else-if="block.list" class="mb-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-body">
 							<li v-for="item in block.list" :key="item">{{ item }}</li>
 						</ul>
-						<ol v-else-if="block.steps" class="mb-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-slate-700">
+						<ol v-else-if="block.steps" class="mb-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-body">
 							<li v-for="step in block.steps" :key="step">{{ step }}</li>
 						</ol>
-						<p v-else-if="block.tip" class="mb-3 rounded-lg border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+						<p v-else-if="block.tip" class="mb-3 rounded-lg border-l-4 border-warn/50 bg-warn/10 px-4 py-3 text-sm text-warn">
 							{{ block.tip }}
 						</p>
 						<HelpFigure v-else-if="block.img" :src="imageUrl(block.img)" :caption="block.caption" />
