@@ -78,35 +78,35 @@ onUnmounted(() => {
 
 <template>
     <div ref="container" class="relative">
-        <button @click="toggle" class="relative flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition" title="Notifications">
+        <button @click="toggle" class="relative flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-ink transition" title="Notifications" aria-label="Notifications">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
             </svg>
-            <span v-if="unreadCount > 0" class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white">
+            <span v-if="unreadCount > 0" class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">
                 {{ unreadCount > 9 ? '9+' : unreadCount }}
             </span>
         </button>
 
-        <div v-if="open" class="absolute right-0 z-40 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-lg">
-            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                <p class="text-sm font-semibold text-slate-800">Notifications</p>
-                <button v-if="unreadCount > 0" @click="markAllRead" class="text-xs font-medium text-blue-600 hover:text-blue-700">Mark all as read</button>
+        <div v-if="open" class="absolute right-0 z-40 mt-2 w-80 rounded-xl border border-line bg-surface shadow-lg">
+            <div class="flex items-center justify-between border-b border-line px-4 py-3">
+                <p class="text-sm font-semibold text-ink">Notifications</p>
+                <button v-if="unreadCount > 0" @click="markAllRead" class="text-xs font-medium text-accent-ink hover:underline">Mark all as read</button>
             </div>
 
             <div class="max-h-96 overflow-y-auto">
-                <p v-if="!notifications.length" class="px-4 py-6 text-center text-sm text-slate-400">You're all caught up.</p>
+                <p v-if="!notifications.length" class="px-4 py-6 text-center text-sm text-muted">You're all caught up.</p>
 
                 <button
                     v-for="notification in notifications"
                     :key="notification.id"
                     @click="openNotification(notification)"
-                    class="flex w-full items-start gap-2 border-b border-slate-50 px-4 py-3 text-left text-sm transition hover:bg-slate-50"
-                    :class="notification.read_at ? 'text-slate-500' : 'text-slate-800'"
+                    class="flex w-full items-start gap-2 border-b border-line px-4 py-3 text-left text-sm transition hover:bg-raised"
+                    :class="notification.read_at ? 'text-muted' : 'text-ink'"
                 >
-                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" :class="notification.read_at ? 'bg-transparent' : 'bg-blue-600'"></span>
+                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" :class="notification.read_at ? 'bg-transparent' : 'bg-accent'"></span>
                     <span class="flex-1">
                         <span class="block leading-snug">{{ notification.data.message }}</span>
-                        <span class="mt-0.5 block text-xs text-slate-400">{{ timeAgo(notification.created_at) }}</span>
+                        <span class="mt-0.5 block text-xs text-muted">{{ timeAgo(notification.created_at) }}</span>
                     </span>
                 </button>
             </div>
