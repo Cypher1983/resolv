@@ -1,4 +1,5 @@
 <script setup>
+import { attachmentErrorMessage } from '@/composables/attachmentErrors';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 
@@ -149,8 +150,8 @@ const formatFileSize = (size = 0) => {
                 <ul v-if="replyForm.attachments.length" class="mt-2 list-inside list-disc text-xs text-body">
                     <li v-for="file in replyForm.attachments" :key="`${file.name}-${file.size}`">{{ file.name }}</li>
                 </ul>
-                <p v-if="replyForm.errors.attachments || replyForm.errors['attachments.0']" class="text-sm text-danger">
-                    {{ replyForm.errors.attachments || replyForm.errors['attachments.0'] }}
+                <p v-if="attachmentErrorMessage(replyForm.errors)" class="text-sm text-danger">
+                    {{ attachmentErrorMessage(replyForm.errors) }}
                 </p>
             </div>
             <button

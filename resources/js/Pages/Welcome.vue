@@ -1,4 +1,5 @@
 <script setup>
+import { attachmentErrorMessage } from '@/composables/attachmentErrors';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import { Head, useForm } from '@inertiajs/vue3';
@@ -98,7 +99,7 @@ const submit = () => {
                 <ul v-if="form.attachments.length" class="mt-2 list-inside list-disc text-xs text-body">
                     <li v-for="file in form.attachments" :key="`${file.name}-${file.size}`">{{ file.name }}</li>
                 </ul>
-                <InputError :message="form.errors.attachments || form.errors['attachments.0']" class="mt-1.5" />
+                <InputError :message="attachmentErrorMessage(form.errors)" class="mt-1.5" />
             </div>
 
             <button type="submit" :disabled="form.processing" class="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-strong disabled:opacity-60">

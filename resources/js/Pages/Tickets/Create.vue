@@ -1,4 +1,5 @@
 <script setup>
+import { attachmentErrorMessage } from '@/composables/attachmentErrors';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import AppButton from '@/Components/ui/AppButton.vue';
@@ -126,7 +127,7 @@ const submit = () => {
                     <ul v-if="form.attachments.length" class="mt-2 list-inside list-disc text-xs text-body">
                         <li v-for="file in form.attachments" :key="`${file.name}-${file.size}`">{{ file.name }}</li>
                     </ul>
-                    <InputError :message="form.errors.attachments || form.errors['attachments.0']" class="mt-1.5" />
+                    <InputError :message="attachmentErrorMessage(form.errors)" class="mt-1.5" />
                 </div>
 
                 <div class="flex justify-end gap-2">
