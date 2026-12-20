@@ -185,20 +185,20 @@ const submit = () => {
 <template>
     <Modal :show="show" max-width="2xl" @close="close">
         <form @submit.prevent="submit" class="p-6">
-            <h3 class="text-lg font-semibold text-slate-800">
+            <h3 class="text-lg font-semibold text-ink">
                 {{ customer ? 'Edit Customer' : 'Add Customer' }}
             </h3>
 
-            <p v-if="!customer && linkedCustomer" class="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <p v-if="!customer && linkedCustomer" class="mt-3 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">
                 {{ requesterName || 'This requester' }} is currently linked to customer <strong>{{ linkedCustomer.name }}</strong>. Saving will unlink them from that customer and move them, along with all their previous tickets, to this new customer.
             </p>
 
-            <div class="mt-4 flex gap-4 border-b border-slate-200">
+            <div class="mt-4 flex gap-4 border-b border-line">
                 <button
                     type="button"
                     @click="activeTab = 'information'"
                     class="border-b-2 px-1 pb-2 text-sm font-medium"
-                    :class="activeTab === 'information' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                    :class="activeTab === 'information' ? 'border-accent text-accent-ink' : 'border-transparent text-muted hover:text-body'"
                 >
                     Information
                 </button>
@@ -207,7 +207,7 @@ const submit = () => {
                     type="button"
                     @click="activeTab = 'contacts'"
                     class="border-b-2 px-1 pb-2 text-sm font-medium"
-                    :class="activeTab === 'contacts' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                    :class="activeTab === 'contacts' ? 'border-accent text-accent-ink' : 'border-transparent text-muted hover:text-body'"
                 >
                     Contacts
                 </button>
@@ -215,7 +215,7 @@ const submit = () => {
                     type="button"
                     @click="activeTab = 'sla'"
                     class="border-b-2 px-1 pb-2 text-sm font-medium"
-                    :class="activeTab === 'sla' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                    :class="activeTab === 'sla' ? 'border-accent text-accent-ink' : 'border-transparent text-muted hover:text-body'"
                 >
                     SLA
                 </button>
@@ -223,7 +223,7 @@ const submit = () => {
                     type="button"
                     @click="activeTab = 'systems'"
                     class="border-b-2 px-1 pb-2 text-sm font-medium"
-                    :class="activeTab === 'systems' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                    :class="activeTab === 'systems' ? 'border-accent text-accent-ink' : 'border-transparent text-muted hover:text-body'"
                 >
                     Systems
                 </button>
@@ -231,7 +231,7 @@ const submit = () => {
                     type="button"
                     @click="activeTab = 'notes'"
                     class="border-b-2 px-1 pb-2 text-sm font-medium"
-                    :class="activeTab === 'notes' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                    :class="activeTab === 'notes' ? 'border-accent text-accent-ink' : 'border-transparent text-muted hover:text-body'"
                 >
                     Notes
                 </button>
@@ -239,8 +239,8 @@ const submit = () => {
 
             <div v-show="activeTab === 'information'" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Type</label>
-                    <select v-model="form.type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <label class="mb-1 block text-sm font-medium text-body">Type</label>
+                    <select v-model="form.type" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm">
                         <option value="individual">Individual</option>
                         <option value="company">Company</option>
                     </select>
@@ -248,50 +248,50 @@ const submit = () => {
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
-                    <input v-model="form.name" type="text" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    <label class="mb-1 block text-sm font-medium text-body">Name</label>
+                    <input v-model="form.name" type="text" placeholder="Name" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                     <InputError :message="form.errors.name" />
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
-                    <input v-model="form.email" type="email" placeholder="Email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    <label class="mb-1 block text-sm font-medium text-body">Email</label>
+                    <input v-model="form.email" type="email" placeholder="Email" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                     <InputError :message="form.errors.email" />
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Phone</label>
-                    <input v-model="form.phone" type="text" placeholder="Phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    <label class="mb-1 block text-sm font-medium text-body">Phone</label>
+                    <input v-model="form.phone" type="text" placeholder="Phone" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                     <InputError :message="form.errors.phone" />
                 </div>
 
                 <div class="sm:col-span-2">
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Address</label>
-                    <textarea v-model="form.address" rows="2" placeholder="Address" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                    <label class="mb-1 block text-sm font-medium text-body">Address</label>
+                    <textarea v-model="form.address" rows="2" placeholder="Address" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm"></textarea>
                     <InputError :message="form.errors.address" />
                 </div>
 
                 <template v-if="form.type === 'company'">
                     <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700">Contact person</label>
-                        <input v-model="form.contact_person" type="text" placeholder="Contact person" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <label class="mb-1 block text-sm font-medium text-body">Contact person</label>
+                        <input v-model="form.contact_person" type="text" placeholder="Contact person" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                         <InputError :message="form.errors.contact_person" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700">Registration number</label>
-                        <input v-model="form.registration_number" type="text" placeholder="Registration number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <label class="mb-1 block text-sm font-medium text-body">Registration number</label>
+                        <input v-model="form.registration_number" type="text" placeholder="Registration number" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                         <InputError :message="form.errors.registration_number" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700">VAT number</label>
-                        <input v-model="form.vat_number" type="text" placeholder="VAT number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <label class="mb-1 block text-sm font-medium text-body">VAT number</label>
+                        <input v-model="form.vat_number" type="text" placeholder="VAT number" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                         <InputError :message="form.errors.vat_number" />
                     </div>
                 </template>
                 <template v-else>
                     <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700">ID / passport number</label>
-                        <input v-model="form.id_number" type="text" placeholder="ID / passport number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <label class="mb-1 block text-sm font-medium text-body">ID / passport number</label>
+                        <input v-model="form.id_number" type="text" placeholder="ID / passport number" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                         <InputError :message="form.errors.id_number" />
                     </div>
                 </template>
@@ -301,16 +301,16 @@ const submit = () => {
                 <div
                     v-for="(contact, index) in form.contacts"
                     :key="index"
-                    class="rounded-lg border border-slate-200 p-3"
+                    class="rounded-lg border border-line p-3"
                 >
                     <div class="flex items-start justify-between gap-2">
-                        <label class="flex items-center gap-2 text-xs font-medium text-slate-600">
+                        <label class="flex items-center gap-2 text-xs font-medium text-body">
                             <input
                                 type="radio"
                                 name="default_contact"
                                 :checked="contact.is_default"
                                 @change="setDefaultContact(index)"
-                                class="border-slate-300 text-blue-600"
+                                class="border-line-strong text-accent-ink"
                             />
                             Default contact
                         </label>
@@ -318,7 +318,7 @@ const submit = () => {
                             v-if="form.contacts.length > 1"
                             type="button"
                             @click="removeContact(index)"
-                            class="text-xs font-medium text-red-600 hover:text-red-700"
+                            class="text-xs font-medium text-danger hover:text-danger"
                         >
                             Remove
                         </button>
@@ -326,29 +326,29 @@ const submit = () => {
 
                     <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
-                            <input v-model="contact.name" type="text" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                            <label class="mb-1 block text-sm font-medium text-body">Name</label>
+                            <input v-model="contact.name" type="text" placeholder="Name" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                             <InputError :message="form.errors[`contacts.${index}.name`]" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-sm font-medium text-slate-700">Role</label>
-                            <input v-model="contact.role" type="text" placeholder="Role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                            <label class="mb-1 block text-sm font-medium text-body">Role</label>
+                            <input v-model="contact.role" type="text" placeholder="Role" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                             <InputError :message="form.errors[`contacts.${index}.role`]" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
-                            <input v-model="contact.email" type="email" placeholder="Email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                            <label class="mb-1 block text-sm font-medium text-body">Email</label>
+                            <input v-model="contact.email" type="email" placeholder="Email" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                             <InputError :message="form.errors[`contacts.${index}.email`]" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-sm font-medium text-slate-700">Phone</label>
-                            <input v-model="contact.phone" type="text" placeholder="Phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                            <label class="mb-1 block text-sm font-medium text-body">Phone</label>
+                            <input v-model="contact.phone" type="text" placeholder="Phone" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                             <InputError :message="form.errors[`contacts.${index}.phone`]" />
                         </div>
                     </div>
 
-                    <label class="mt-3 flex items-center gap-2 text-sm text-slate-600">
-                        <input v-model="contact.can_view_all_tickets" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" />
+                    <label class="mt-3 flex items-center gap-2 text-sm text-body">
+                        <input v-model="contact.can_view_all_tickets" type="checkbox" class="rounded-sm border-line-strong text-accent-ink" />
                         Should view all tickets
                     </label>
                     <InputError :message="form.errors[`contacts.${index}.can_view_all_tickets`]" />
@@ -357,20 +357,20 @@ const submit = () => {
                 <button
                     type="button"
                     @click="addContact"
-                    class="rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                    class="rounded-lg border border-dashed border-line-strong bg-surface text-ink px-3 py-2 text-sm font-medium text-body hover:bg-raised"
                 >
                     + Add contact
                 </button>
             </div>
 
             <div v-show="activeTab === 'sla'" class="mt-4 space-y-3">
-                <p class="text-xs text-slate-500">Leave blank to inherit the priority's default SLA.</p>
+                <p class="text-xs text-muted">Leave blank to inherit the priority's default SLA.</p>
                 <div
                     v-for="(slaRow, index) in form.priority_slas"
                     :key="slaRow.priority_id"
-                    class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2"
+                    class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2"
                 >
-                    <span class="text-sm font-medium text-slate-700">{{ priorities[index]?.name }}</span>
+                    <span class="text-sm font-medium text-body">{{ priorities[index]?.name }}</span>
                     <div class="flex items-center gap-2">
                         <input
                             v-model.number="slaRow.time_to_resolve"
@@ -378,50 +378,50 @@ const submit = () => {
                             min="1"
                             max="8760"
                             :placeholder="`Default: ${priorities[index]?.time_to_resolve}h`"
-                            class="w-36 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                            class="w-36 rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm"
                         />
-                        <span class="text-xs text-slate-500">hours</span>
+                        <span class="text-xs text-muted">hours</span>
                     </div>
                     <InputError :message="form.errors[`priority_slas.${index}.time_to_resolve`]" />
                 </div>
             </div>
 
             <div v-show="activeTab === 'systems'" class="mt-4 space-y-2">
-                <p class="text-xs text-slate-500">Select the systems this customer uses.</p>
+                <p class="text-xs text-muted">Select the systems this customer uses.</p>
                 <label
                     v-for="application in applications"
                     :key="application.id"
-                    class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700"
+                    class="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-body"
                 >
                     <input
                         type="checkbox"
                         :checked="form.application_ids.includes(application.id)"
                         @change="toggleApplication(application.id)"
-                        class="rounded-sm border-slate-300 text-blue-600"
+                        class="rounded-sm border-line-strong text-accent-ink"
                     />
                     {{ application.name }}
                 </label>
-                <p v-if="!applications.length" class="text-sm text-slate-500">No systems have been configured yet.</p>
+                <p v-if="!applications.length" class="text-sm text-muted">No systems have been configured yet.</p>
                 <InputError :message="form.errors.application_ids" />
             </div>
 
             <div v-show="activeTab === 'notes'" class="mt-4">
-                <label class="mb-1 block text-sm font-medium text-slate-700">Notes</label>
-                <textarea v-model="form.notes" rows="8" placeholder="Notes" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                <label class="mb-1 block text-sm font-medium text-body">Notes</label>
+                <textarea v-model="form.notes" rows="8" placeholder="Notes" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm"></textarea>
                 <InputError :message="form.errors.notes" />
             </div>
 
-            <div class="mt-4 rounded-lg border border-slate-200 p-3">
-                <p class="text-sm font-medium text-slate-700">Monthly report</p>
-                <p class="mb-2 text-xs text-slate-500">An SLA summary and PDF of the previous month, emailed to the default contact.</p>
+            <div class="mt-4 rounded-lg border border-line p-3">
+                <p class="text-sm font-medium text-body">Monthly report</p>
+                <p class="mb-2 text-xs text-muted">An SLA summary and PDF of the previous month, emailed to the default contact.</p>
                 <div class="flex flex-wrap items-center gap-4">
-                    <label class="flex items-center gap-2 text-sm text-slate-700">
-                        <input v-model="form.monthly_report_enabled" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" />
+                    <label class="flex items-center gap-2 text-sm text-body">
+                        <input v-model="form.monthly_report_enabled" type="checkbox" class="rounded-sm border-line-strong text-accent-ink" />
                         Send monthly report
                     </label>
-                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                    <label class="flex items-center gap-2 text-sm text-body">
                         Send on day
-                        <select v-model.number="form.monthly_report_day" :disabled="!form.monthly_report_enabled" class="rounded-lg border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-50 disabled:text-slate-400">
+                        <select v-model.number="form.monthly_report_day" :disabled="!form.monthly_report_enabled" class="rounded-lg border border-line-strong px-2 py-1 text-sm disabled:bg-raised disabled:text-muted">
                             <option v-for="day in 28" :key="day" :value="day">{{ day }}</option>
                         </select>
                         of each month
@@ -430,17 +430,17 @@ const submit = () => {
                 <InputError :message="form.errors.monthly_report_day" />
             </div>
 
-            <div class="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
-                <label class="flex items-center gap-2 text-sm text-slate-600">
-                    <input v-model="form.is_active" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" />
+            <div class="mt-4 flex items-center justify-between border-t border-line pt-4">
+                <label class="flex items-center gap-2 text-sm text-body">
+                    <input v-model="form.is_active" type="checkbox" class="rounded-sm border-line-strong text-accent-ink" />
                     Active
                 </label>
 
                 <div class="flex justify-end gap-2">
-                    <button type="button" @click="close" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">
+                    <button type="button" @click="close" class="rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm hover:bg-raised">
                         Cancel
                     </button>
-                    <button :disabled="form.processing" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                    <button :disabled="form.processing" class="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-strong">
                         {{ customer ? 'Save' : 'Create' }}
                     </button>
                 </div>
