@@ -187,7 +187,7 @@ const unlinkCustomer = () => {
         </template>
 
         <div class="grid gap-6 p-6 xl:grid-cols-3">
-            <section class="space-y-6 xl:col-span-2">
+            <section class="min-w-0 space-y-6 xl:col-span-2">
                 <div
                     v-if="isStaff && ['breached', 'at_risk', 'paused'].includes(sla?.state)"
                     class="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm"
@@ -208,7 +208,7 @@ const unlinkCustomer = () => {
                 </div>
 
                 <article class="rounded-xl border border-line bg-surface p-5 shadow-xs">
-                    <div class="mb-4 flex items-center gap-2">
+                    <div class="mb-4 flex flex-wrap items-center gap-2">
                         <AppBadge :tone="statusTone(ticket.status)" dot class="capitalize">{{ ticket.status }}</AppBadge>
                         <span class="rounded-full px-2.5 py-1 text-xs font-medium" :style="{ backgroundColor: `${ticket.priority_setting?.color || '#CBD5E1'}20`, color: ticket.priority_setting?.color || 'var(--body)' }">
                             {{ ticket.priority_setting?.name || ticket.priority }}
@@ -232,7 +232,7 @@ const unlinkCustomer = () => {
                         </span>
                         <span v-if="ticket.team?.name" class="rounded-full bg-violet/10 px-2.5 py-1 text-xs text-violet">{{ ticket.team.name }}</span>
                     </div>
-                    <p class="whitespace-pre-line text-sm leading-6 text-body">{{ ticket.description }}</p>
+                    <p class="whitespace-pre-line break-words text-sm leading-6 text-body">{{ ticket.description }}</p>
                     <div class="mt-4 flex flex-wrap gap-2">
                         <span v-for="tag in ticket.tags" :key="tag.id" class="rounded-full px-2.5 py-1 text-xs" :style="{ backgroundColor: `${tag.color}20`, color: 'var(--body)' }">
                             {{ tag.name }}
@@ -272,7 +272,7 @@ const unlinkCustomer = () => {
                                 </p>
                                 <p>{{ new Date(reply.created_at).toLocaleString() }}</p>
                             </div>
-                            <p class="whitespace-pre-line text-sm text-body">{{ reply.body }}</p>
+                            <p class="whitespace-pre-line break-words text-sm text-body">{{ reply.body }}</p>
                             <div v-if="reply.attachments?.length" class="mt-3 space-y-2">
                                 <a
                                     v-for="attachment in reply.attachments"
@@ -367,7 +367,7 @@ const unlinkCustomer = () => {
                 </article>
             </section>
 
-            <aside class="space-y-5">
+            <aside class="min-w-0 space-y-5">
                 <section class="rounded-xl border border-line bg-surface p-5 shadow-xs">
                     <div class="mb-3 flex items-center justify-between">
                         <h3 class="text-sm font-semibold text-ink">Ticket Information</h3>
