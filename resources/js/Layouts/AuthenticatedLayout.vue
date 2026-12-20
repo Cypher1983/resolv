@@ -96,13 +96,13 @@ const logout = () => router.post(route('logout'));
 
 		<!-- Main area -->
 		<div class="flex flex-1 flex-col min-w-0 overflow-hidden">
-			<header class="flex h-16 shrink-0 items-center gap-4 border-b border-line bg-surface px-6">
+			<header class="flex min-h-16 shrink-0 items-center gap-4 border-b border-line bg-surface px-6 py-2">
 				<button class="lg:hidden text-muted hover:text-ink" aria-label="Open menu" @click="sidebarOpen = !sidebarOpen">
 					<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 						<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
 					</svg>
 				</button>
-				<div class="flex-1 text-ink font-semibold text-base"><slot name="header" /></div>
+				<div class="min-w-0 flex-1 text-ink font-semibold text-base [&_h2]:text-lg sm:[&_h2]:text-xl"><slot name="header" /></div>
 				<button type="button" class="hidden items-center gap-2 rounded-md border border-line bg-raised px-2.5 py-1 text-xs text-muted hover:text-ink sm:flex" @click="openPalette">
 					Search pages <kbd class="rounded border border-line-strong px-1 font-sans">Ctrl K</kbd>
 				</button>
