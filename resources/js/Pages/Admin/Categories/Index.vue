@@ -38,22 +38,22 @@ const deleteCategory = (id) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold text-slate-800">Admin • Categories</h2>
+            <h2 class="text-xl font-semibold text-ink">Admin • Categories</h2>
         </template>
 
         <div class="p-6">
-            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <section class="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-slate-800">Categories</h3>
-                    <button @click="openCreate" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                    <h3 class="text-sm font-semibold text-ink">Categories</h3>
+                    <button @click="openCreate" class="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-strong">
                         Add Category
                     </button>
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <table class="min-w-full divide-y divide-line text-sm">
                         <thead>
-                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr class="text-left text-xs uppercase tracking-wide text-muted">
                                 <th class="w-px whitespace-nowrap px-3 py-2" title="Use this as category_id in the ticket API">ID</th>
                                 <th class="px-3 py-2">Name</th>
                                 <th class="px-3 py-2">Description</th>
@@ -62,10 +62,10 @@ const deleteCategory = (id) => {
                                 <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            <tr v-for="category in categories" :key="category.id" class="text-slate-700">
-                                <td class="w-px whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-500">{{ category.id }}</td>
-                                <td class="px-3 py-2 font-medium text-slate-900">
+                        <tbody class="divide-y divide-line">
+                            <tr v-for="category in categories" :key="category.id" class="text-body">
+                                <td class="w-px whitespace-nowrap px-3 py-2 font-mono text-xs text-muted">{{ category.id }}</td>
+                                <td class="px-3 py-2 font-medium text-ink">
                                     <span class="inline-flex items-center gap-2">
                                         <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: category.color }"></span>
                                         {{ category.name }}
@@ -76,8 +76,8 @@ const deleteCategory = (id) => {
                                 <td class="px-3 py-2">{{ category.tickets_count }}</td>
                                 <td class="w-px whitespace-nowrap px-3 py-2">
                                     <div class="flex justify-end gap-2">
-                                        <button @click="openEdit(category)" class="rounded-sm border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
-                                        <button @click="deleteCategory(category.id)" class="rounded-sm border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                        <button @click="openEdit(category)" class="rounded-sm border border-line-strong px-2 py-1 text-xs hover:bg-raised">Edit</button>
+                                        <button @click="deleteCategory(category.id)" class="rounded-sm border border-danger/40 px-2 py-1 text-xs text-danger hover:bg-danger/10">Delete</button>
                                     </div>
                                 </td>
                             </tr>
