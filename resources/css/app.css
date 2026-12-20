@@ -110,3 +110,23 @@
     border-color: var(--color-gray-200, currentcolor);
   }
 }
+
+/*
+  Form controls follow the theme, so inputs without their own colour classes
+  are not left white on the dark theme. Utility classes still override these.
+*/
+@layer base {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
+  select,
+  textarea {
+    background-color: var(--surface);
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
+    opacity: 0.8;
+  }
+}

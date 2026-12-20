@@ -69,31 +69,31 @@ const submit = () => {
 <template>
     <Modal :show="show" max-width="lg" @close="close">
         <form @submit.prevent="submit" class="p-6 space-y-3">
-            <h3 class="text-lg font-semibold text-slate-800">
+            <h3 class="text-lg font-semibold text-ink">
                 {{ category ? 'Edit Category' : 'Add Category' }}
             </h3>
 
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
-                <input v-model="form.name" type="text" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <label class="mb-1 block text-sm font-medium text-body">Name</label>
+                <input v-model="form.name" type="text" placeholder="Name" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" />
                 <InputError :message="form.errors.name" />
             </div>
 
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Color</label>
-                <input v-model="form.color" type="color" class="h-10 w-full rounded-lg border border-slate-300 px-2 py-1" />
+                <label class="mb-1 block text-sm font-medium text-body">Color</label>
+                <input v-model="form.color" type="color" class="h-10 w-full rounded-lg border border-line-strong px-2 py-1" />
                 <InputError :message="form.errors.color" />
             </div>
 
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Description</label>
-                <textarea v-model="form.description" rows="3" placeholder="Description" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                <label class="mb-1 block text-sm font-medium text-body">Description</label>
+                <textarea v-model="form.description" rows="3" placeholder="Description" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm"></textarea>
                 <InputError :message="form.errors.description" />
             </div>
 
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Team</label>
-                <select v-model="form.team_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="mb-1 block text-sm font-medium text-body">Team</label>
+                <select v-model="form.team_id" class="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm">
                     <option :value="null">No team linked</option>
                     <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
                 </select>
@@ -101,10 +101,10 @@ const submit = () => {
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" @click="close" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">
+                <button type="button" @click="close" class="rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm hover:bg-raised">
                     Cancel
                 </button>
-                <button :disabled="form.processing" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                <button :disabled="form.processing" class="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-strong">
                     {{ category ? 'Save' : 'Create' }}
                 </button>
             </div>
