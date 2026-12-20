@@ -174,15 +174,15 @@ const unlinkCustomer = () => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center justify-between">
-                <div>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <div class="min-w-0">
                     <h2 class="flex items-center gap-2 text-xl font-semibold text-ink">
                         {{ ticket.reference_id }}
                         <span v-if="ticket.source === 'watchtowerx'" class="rounded-full bg-info/10 px-2 py-0.5 text-xs font-medium text-info">From WatchTowerX</span>
                     </h2>
                     <p class="text-sm text-muted">{{ ticket.subject }}</p>
                 </div>
-                <Link :href="route('tickets.index')" class="text-sm font-medium text-accent-ink hover:text-accent-strong">Back to tickets</Link>
+                <Link :href="route('tickets.index')" class="hidden text-sm font-medium text-accent-ink hover:text-accent-strong sm:inline">Back to tickets</Link>
             </div>
         </template>
 
