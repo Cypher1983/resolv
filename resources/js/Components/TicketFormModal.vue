@@ -11,6 +11,7 @@ const props = defineProps({
     categories: { type: Array, required: true },
     applications: { type: Array, required: true },
     priorities: { type: Array, required: true },
+    tags: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['close']);
@@ -87,6 +88,22 @@ const submit = () => {
                 <select :id="id" v-model="form.priority" class="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink">
                     <option v-for="priority in priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
                 </select>
+            </FormField>
+
+            <FormField label="Tags" :error="form.errors.tag_ids">
+                <p v-if="!tags.length" class="text-sm text-muted">No tags exist yet.</p>
+                <div v-else class="flex flex-wrap gap-2">
+                    <label
+                        v-for="tag in tags"
+                        :key="tag.id"
+                        class="cursor-pointer rounded-full border px-2.5 py-1 text-xs text-body focus-within:ring-2 focus-within:ring-accent"
+                        :class="form.tag_ids.includes(tag.id) ? 'border-transparent font-medium' : 'border-line-strong opacity-70'"
+                        :style="form.tag_ids.includes(tag.id) ? { backgroundColor: `${tag.color}33` } : {}"
+                    >
+                        <input v-model="form.tag_ids" type="checkbox" :value="tag.id" class="sr-only" />
+                        {{ tag.name }}
+                    </label>
+                </div>
             </FormField>
         </form>
 

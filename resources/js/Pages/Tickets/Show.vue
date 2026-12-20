@@ -513,6 +513,7 @@ const unlinkCustomer = () => {
             :categories="categories"
             :applications="applications"
             :priorities="priorities"
+            :tags="tags"
             @close="showEditModal = false"
         />
 
