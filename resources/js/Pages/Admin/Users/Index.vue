@@ -80,23 +80,30 @@ const deleteUser = (id) => {
                         <thead>
                             <tr class="text-left text-xs uppercase tracking-wide text-muted">
                                 <th class="px-3 py-2">Name</th>
-                                <th class="px-3 py-2">Email</th>
-                                <th class="px-3 py-2">Role</th>
-                                <th class="px-3 py-2">Teams</th>
-                                <th class="px-3 py-2">Customer Tickets</th>
-                                <th class="px-3 py-2">Assigned Tickets</th>
-                                <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
+                                <th class="hidden px-3 py-2 md:table-cell">Email</th>
+                                <th class="hidden px-3 py-2 md:table-cell">Role</th>
+                                <th class="hidden px-3 py-2 md:table-cell">Teams</th>
+                                <th class="hidden px-3 py-2 md:table-cell">Customer Tickets</th>
+                                <th class="hidden px-3 py-2 md:table-cell">Assigned Tickets</th>
+                                <th class="sticky right-0 w-px whitespace-nowrap bg-surface px-3 py-2 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-line">
                             <tr v-for="u in users.data" :key="u.id" class="text-body">
-                                <td class="px-3 py-2 font-medium text-ink">{{ u.name }}</td>
-                                <td class="px-3 py-2">{{ u.email }}</td>
-                                <td class="px-3 py-2">
+                                <td class="px-3 py-2 font-medium text-ink">
+                                    {{ u.name }}
+                                    <div class="break-all text-xs font-normal text-muted md:hidden">{{ u.email }}</div>
+                                    <div class="mt-1 md:hidden">
+                                        <span class="rounded-sm bg-raised px-2 py-1 text-xs capitalize">{{ u.role }}</span>
+                                        <span v-if="u.role !== 'customer' && !u.is_available" class="ml-1 rounded-sm bg-warn/10 px-2 py-1 text-xs text-warn">Away</span>
+                                    </div>
+                                </td>
+                                <td class="hidden px-3 py-2 md:table-cell">{{ u.email }}</td>
+                                <td class="hidden px-3 py-2 md:table-cell">
                                     <span class="rounded-sm bg-raised px-2 py-1 text-xs capitalize">{{ u.role }}</span>
                                     <span v-if="u.role !== 'customer' && !u.is_available" class="ml-1 rounded-sm bg-warn/10 px-2 py-1 text-xs text-warn">Away</span>
                                 </td>
-                                <td class="px-3 py-2">
+                                <td class="hidden px-3 py-2 md:table-cell">
                                     <div v-if="u.teams?.length" class="flex flex-wrap gap-1">
                                         <span v-for="team in u.teams" :key="team.id" class="inline-flex items-center gap-2 rounded-sm bg-raised px-2 py-1 text-xs text-body">
                                             <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: team.color }"></span>
@@ -105,9 +112,9 @@ const deleteUser = (id) => {
                                     </div>
                                     <span v-else class="text-muted">—</span>
                                 </td>
-                                <td class="px-3 py-2">{{ u.customer_tickets_count }}</td>
-                                <td class="px-3 py-2">{{ u.assigned_tickets_count }}</td>
-                                <td class="w-px whitespace-nowrap px-3 py-2">
+                                <td class="hidden px-3 py-2 md:table-cell">{{ u.customer_tickets_count }}</td>
+                                <td class="hidden px-3 py-2 md:table-cell">{{ u.assigned_tickets_count }}</td>
+                                <td class="sticky right-0 w-px whitespace-nowrap bg-surface px-3 py-2">
                                     <div class="flex justify-end gap-2">
                                         <button @click="openEdit(u)" class="rounded-sm border border-line-strong px-2 py-1 text-xs hover:bg-raised">Edit</button>
                                         <button @click="deleteUser(u.id)" class="rounded-sm border border-danger/40 px-2 py-1 text-xs text-danger hover:bg-danger/10">Delete</button>
