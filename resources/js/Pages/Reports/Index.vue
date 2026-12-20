@@ -3,6 +3,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import GroupedBarChart from '@/Components/Charts/GroupedBarChart.vue';
 import PercentLineChart from '@/Components/Charts/PercentLineChart.vue';
 import ReportBreakdownTable from '@/Components/ReportBreakdownTable.vue';
+import AppButton from '@/Components/ui/AppButton.vue';
+import EmptyState from '@/Components/ui/EmptyState.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 
@@ -54,10 +56,11 @@ const setPeriod = (period) => {
     applyFilters();
 };
 
-// Categorical slots 1 and 2 of the validated chart palette (blue, orange).
+// Teal and orange: validated for colour-blind separation on both the light and dark surfaces.
+// The values live in app.css (--chart-1, --chart-2) and switch with the theme.
 const VOLUME_SERIES = [
-    { key: 'created', label: 'Created', color: '#2a78d6' },
-    { key: 'resolved', label: 'Resolved', color: '#eb6834' },
+    { key: 'created', label: 'Created', color: 'var(--chart-1)' },
+    { key: 'resolved', label: 'Resolved', color: 'var(--chart-2)' },
 ];
 
 const complianceRows = computed(() => props.trend.map((bucket) => ({
@@ -84,40 +87,40 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
     <AuthenticatedLayout>
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-xl font-semibold text-slate-800">Reports</h2>
-                <p v-if="isTeamScoped" class="text-sm text-slate-500">Showing tickets owned by your teams.</p>
+                <h2 class="text-xl font-semibold text-ink">Reports</h2>
+                <p v-if="isTeamScoped" class="text-sm text-muted">Showing tickets owned by your teams.</p>
             </div>
         </template>
 
         <div class="space-y-5 p-6">
-            <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <section class="rounded-xl border border-line bg-surface p-4 shadow-xs">
                 <div class="flex flex-wrap items-end gap-3">
                     <div>
-                        <label for="from" class="mb-1 block text-xs font-medium uppercase text-slate-500">From</label>
-                        <input id="from" v-model="filterForm.from" type="date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters" />
+                        <label for="from" class="mb-1 block text-xs font-medium uppercase text-muted">From</label>
+                        <input id="from" v-model="filterForm.from" type="date" class="rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" @change="applyFilters" />
                     </div>
                     <div>
-                        <label for="to" class="mb-1 block text-xs font-medium uppercase text-slate-500">To</label>
-                        <input id="to" v-model="filterForm.to" type="date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters" />
+                        <label for="to" class="mb-1 block text-xs font-medium uppercase text-muted">To</label>
+                        <input id="to" v-model="filterForm.to" type="date" class="rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" @change="applyFilters" />
                     </div>
                     <div class="flex gap-1">
-                        <button type="button" @click="setPeriod('this-month')" class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50">This month</button>
-                        <button type="button" @click="setPeriod('last-month')" class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50">Last month</button>
-                        <button type="button" @click="setPeriod('last-90')" class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50">Last 90 days</button>
+                        <AppButton type="button" variant="secondary" size="sm" @click="setPeriod('this-month')">This month</AppButton>
+                        <AppButton type="button" variant="secondary" size="sm" @click="setPeriod('last-month')">Last month</AppButton>
+                        <AppButton type="button" variant="secondary" size="sm" @click="setPeriod('last-90')">Last 90 days</AppButton>
                     </div>
-                    <select v-model="filterForm.customer_id" aria-label="Customer" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                    <select v-model="filterForm.customer_id" aria-label="Customer" class="rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All customers</option>
                         <option v-for="customer in options.customers" :key="customer.id" :value="customer.id">{{ customer.name }}</option>
                     </select>
-                    <select v-model="filterForm.team_id" aria-label="Team" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                    <select v-model="filterForm.team_id" aria-label="Team" class="rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">{{ isTeamScoped ? 'All my teams' : 'All teams' }}</option>
                         <option v-for="team in options.teams" :key="team.id" :value="team.id">{{ team.name }}</option>
                     </select>
-                    <select v-model="filterForm.agent_id" aria-label="Agent" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                    <select v-model="filterForm.agent_id" aria-label="Agent" class="rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All agents</option>
                         <option v-for="agent in options.agents" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
                     </select>
-                    <select v-model="filterForm.priority" aria-label="Priority" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
+                    <select v-model="filterForm.priority" aria-label="Priority" class="rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All priorities</option>
                         <option v-for="priority in options.priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
                     </select>
@@ -125,59 +128,59 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
             </section>
 
             <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-6" aria-label="Summary">
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-                    <p class="text-xs uppercase text-slate-500">Created</p>
-                    <p class="text-2xl font-semibold text-slate-900">{{ summary.created }}</p>
+                <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
+                    <p class="text-xs uppercase text-muted">Created</p>
+                    <p class="text-2xl font-semibold text-ink">{{ summary.created }}</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-                    <p class="text-xs uppercase text-slate-500">Resolved</p>
-                    <p class="text-2xl font-semibold text-slate-900">{{ summary.resolved }}</p>
+                <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
+                    <p class="text-xs uppercase text-muted">Resolved</p>
+                    <p class="text-2xl font-semibold text-ink">{{ summary.resolved }}</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-                    <p class="text-xs uppercase text-slate-500">Open now</p>
-                    <p class="text-2xl font-semibold text-slate-900">{{ summary.open }}</p>
-                    <p v-if="summary.breached_open" class="text-xs text-rose-700">{{ summary.breached_open }} past deadline</p>
+                <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
+                    <p class="text-xs uppercase text-muted">Open now</p>
+                    <p class="text-2xl font-semibold text-ink">{{ summary.open }}</p>
+                    <p v-if="summary.breached_open" class="text-xs text-danger">{{ summary.breached_open }} past deadline</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-                    <p class="text-xs uppercase text-slate-500">SLA compliance</p>
-                    <p class="text-2xl font-semibold text-slate-900">{{ percent(summary.compliance) }}</p>
-                    <p class="text-xs text-slate-500">{{ summary.met }} met · {{ summary.missed }} missed</p>
+                <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
+                    <p class="text-xs uppercase text-muted">SLA compliance</p>
+                    <p class="text-2xl font-semibold text-ink">{{ percent(summary.compliance) }}</p>
+                    <p class="text-xs text-muted">{{ summary.met }} met · {{ summary.missed }} missed</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-                    <p class="text-xs uppercase text-slate-500">Avg resolution</p>
-                    <p class="text-2xl font-semibold text-slate-900">{{ hours(summary.avg_resolution_minutes) }}</p>
-                    <p class="text-xs text-slate-500">business hours</p>
+                <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
+                    <p class="text-xs uppercase text-muted">Avg resolution</p>
+                    <p class="text-2xl font-semibold text-ink">{{ hours(summary.avg_resolution_minutes) }}</p>
+                    <p class="text-xs text-muted">business hours</p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-                    <p class="text-xs uppercase text-slate-500">Satisfaction</p>
-                    <p class="text-2xl font-semibold text-slate-900">{{ rating(summary.csat_average) }}</p>
-                    <p class="text-xs text-slate-500">{{ summary.csat_responses }} response(s)</p>
+                <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
+                    <p class="text-xs uppercase text-muted">Satisfaction</p>
+                    <p class="text-2xl font-semibold text-ink">{{ rating(summary.csat_average) }}</p>
+                    <p class="text-xs text-muted">{{ summary.csat_responses }} response(s)</p>
                 </div>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <section class="rounded-xl border border-line bg-surface p-5 shadow-xs">
                 <div class="mb-4 flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-slate-800">Trend</h3>
-                    <button type="button" @click="showTrendTable = !showTrendTable" class="text-xs font-medium text-blue-600 hover:text-blue-700" :aria-pressed="showTrendTable">
+                    <h3 class="text-sm font-semibold text-ink">Trend</h3>
+                    <button type="button" @click="showTrendTable = !showTrendTable" class="text-xs font-medium text-accent-ink hover:text-accent-ink" :aria-pressed="showTrendTable">
                         {{ showTrendTable ? 'Show charts' : 'Show table' }}
                     </button>
                 </div>
 
                 <div v-if="!showTrendTable" class="grid gap-6 lg:grid-cols-2">
                     <div>
-                        <h4 class="mb-1 text-xs font-medium uppercase text-slate-500">Tickets created vs resolved</h4>
+                        <h4 class="mb-1 text-xs font-medium uppercase text-muted">Tickets created vs resolved</h4>
                         <GroupedBarChart :rows="trend" :series="VOLUME_SERIES" aria-label="Tickets created and resolved per period" />
                     </div>
                     <div>
-                        <h4 class="mb-1 text-xs font-medium uppercase text-slate-500">SLA compliance</h4>
+                        <h4 class="mb-1 text-xs font-medium uppercase text-muted">SLA compliance</h4>
                         <PercentLineChart :rows="complianceRows" aria-label="SLA compliance per period" empty-label="No SLA results in this period" />
                     </div>
                 </div>
 
                 <div v-else class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <table class="min-w-full divide-y divide-line text-sm">
                         <thead>
-                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr class="text-left text-xs uppercase tracking-wide text-muted">
                                 <th class="px-3 py-2">Period starting</th>
                                 <th class="px-3 py-2 text-right">Created</th>
                                 <th class="px-3 py-2 text-right">Resolved</th>
@@ -186,7 +189,7 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
                                 <th class="px-3 py-2 text-right">Compliance</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                        <tbody class="divide-y divide-line text-body">
                             <tr v-for="bucket in trend" :key="bucket.start">
                                 <td class="px-3 py-2">{{ bucket.label }}</td>
                                 <td class="px-3 py-2 text-right">{{ bucket.created }}</td>
@@ -209,15 +212,15 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
                 <ReportBreakdownTable title="By agent" :rows="byAgent" :export-href="exportHref('agents')" :link-for="ticketsLink('assigned_to')" />
             </div>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <section class="rounded-xl border border-line bg-surface p-5 shadow-xs">
                 <div class="mb-3 flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-slate-800">Open tickets past their deadline</h3>
-                    <a :href="exportHref('breached')" class="text-xs font-medium text-blue-600 hover:text-blue-700">Export CSV</a>
+                    <h3 class="text-sm font-semibold text-ink">Open tickets past their deadline</h3>
+                    <a :href="exportHref('breached')" class="text-xs font-medium text-accent-ink hover:text-accent-ink">Export CSV</a>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <table class="min-w-full divide-y divide-line text-sm">
                         <thead>
-                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr class="text-left text-xs uppercase tracking-wide text-muted">
                                 <th class="px-3 py-2">Ticket</th>
                                 <th class="px-3 py-2">Customer</th>
                                 <th class="px-3 py-2">Team</th>
@@ -225,11 +228,11 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
                                 <th class="px-3 py-2">Was due</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                        <tbody class="divide-y divide-line text-body">
                             <tr v-for="ticket in breachedOpen" :key="ticket.id">
                                 <td class="px-3 py-2">
-                                    <Link :href="route('tickets.show', ticket.id)" class="font-medium text-slate-900 hover:text-blue-700 hover:underline">{{ ticket.reference_id }}</Link>
-                                    <p class="text-xs text-slate-500">{{ ticket.subject }}</p>
+                                    <Link :href="route('tickets.show', ticket.id)" class="font-medium text-ink hover:text-accent-ink hover:underline">{{ ticket.reference_id }}</Link>
+                                    <p class="text-xs text-muted">{{ ticket.subject }}</p>
                                 </td>
                                 <td class="px-3 py-2">{{ ticket.customer || '—' }}</td>
                                 <td class="px-3 py-2">{{ ticket.team || '—' }}</td>
@@ -237,7 +240,7 @@ const rating = (value) => (value === null || value === undefined ? '—' : `${Nu
                                 <td class="whitespace-nowrap px-3 py-2">{{ ticket.due_at ? new Date(ticket.due_at).toLocaleString() : '—' }}</td>
                             </tr>
                             <tr v-if="!breachedOpen.length">
-                                <td colspan="5" class="px-3 py-6 text-center text-slate-500">No open tickets are past their deadline.</td>
+                                <td colspan="5"><EmptyState title="Nothing overdue" text="No open tickets are past their deadline." /></td>
                             </tr>
                         </tbody>
                     </table>
