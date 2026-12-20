@@ -36,6 +36,8 @@ const filterForm = reactive({
     queue: props.filters.queue ?? '',
     sort: props.filters.sort ?? '',
     search: props.filters.search ?? '',
+    created_from: props.filters.created_from ?? '',
+    created_to: props.filters.created_to ?? '',
 });
 
 // Quick view: click a row to preview it beside the list; the subject stays a link to the full page.
@@ -61,6 +63,17 @@ const clearFilters = () => {
     filterForm.queue = '';
     filterForm.sort = '';
     filterForm.search = '';
+    filterForm.created_from = '';
+    filterForm.created_to = '';
+    applyFilters();
+};
+
+// Set when arriving from a report link: the list only shows tickets created in that period.
+const hasDateRange = computed(() => filterForm.created_from || filterForm.created_to);
+
+const clearDateRange = () => {
+    filterForm.created_from = '';
+    filterForm.created_to = '';
     applyFilters();
 };
 
@@ -175,6 +188,16 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                     </div>
                 </div>
             </section>
+
+            <div v-if="hasDateRange" class="flex flex-wrap items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-sm text-body" role="status">
+                <span>
+                    Showing tickets created
+                    <template v-if="filterForm.created_from && filterForm.created_to">from {{ filterForm.created_from }} to {{ filterForm.created_to }}</template>
+                    <template v-else-if="filterForm.created_from">from {{ filterForm.created_from }}</template>
+                    <template v-else>up to {{ filterForm.created_to }}</template>
+                </span>
+                <button type="button" class="font-medium text-accent-ink hover:underline" @click="clearDateRange">Remove date range</button>
+            </div>
 
             <div class="grid items-start gap-5" :class="selected ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : ''">
             <section class="min-w-0 rounded-xl border border-line bg-surface shadow-xs">
