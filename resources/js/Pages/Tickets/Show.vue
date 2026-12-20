@@ -1,4 +1,5 @@
 <script setup>
+import { attachmentErrorMessage } from '@/composables/attachmentErrors';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import AppBadge from '@/Components/ui/AppBadge.vue';
@@ -306,7 +307,7 @@ const unlinkCustomer = () => {
                             <ul v-if="replyForm.attachments.length" class="mt-2 list-inside list-disc text-xs text-body">
                                 <li v-for="file in replyForm.attachments" :key="`${file.name}-${file.size}`">{{ file.name }}</li>
                             </ul>
-                            <InputError :message="replyForm.errors.attachments || replyForm.errors['attachments.0']" class="mt-1.5" />
+                            <InputError :message="attachmentErrorMessage(replyForm.errors)" class="mt-1.5" />
                         </div>
                         <label v-if="isStaff" class="flex items-center gap-2 text-sm text-body">
                             <input v-model="replyForm.is_internal" type="checkbox" class="rounded-sm border-line-strong text-warn" />
