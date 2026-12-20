@@ -54,10 +54,11 @@ const setPeriod = (period) => {
     applyFilters();
 };
 
-// Categorical slots 1 and 2 of the validated chart palette (blue, orange).
+// Teal and orange: validated for colour-blind separation on both the light and dark surfaces.
+// The values live in app.css (--chart-1, --chart-2) and switch with the theme.
 const VOLUME_SERIES = [
-    { key: 'created', label: 'Created', color: '#2a78d6' },
-    { key: 'resolved', label: 'Resolved', color: '#eb6834' },
+    { key: 'created', label: 'Created', color: 'var(--chart-1)' },
+    { key: 'resolved', label: 'Resolved', color: 'var(--chart-2)' },
 ];
 
 const complianceRows = computed(() => props.trend.map((bucket) => ({
