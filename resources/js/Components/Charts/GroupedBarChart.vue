@@ -57,7 +57,7 @@ const labelEvery = computed(() => Math.ceil(props.rows.length / 8));
     <div class="relative">
         <ul class="mb-2 flex flex-wrap gap-4 text-xs text-slate-600" aria-label="Legend">
             <li v-for="s in series" :key="s.key" class="flex items-center gap-1.5">
-                <span class="h-2.5 w-2.5 rounded-sm" :style="{ backgroundColor: s.color }"></span>
+                <span class="h-2.5 w-2.5 rounded-xs" :style="{ backgroundColor: s.color }"></span>
                 {{ s.label }}
             </li>
         </ul>
@@ -77,7 +77,7 @@ const labelEvery = computed(() => Math.ceil(props.rows.length / 8));
                     tabindex="0"
                     :aria-label="`${row.label}: ${series.map((s) => `${s.label} ${row[s.key] ?? 0}`).join(', ')}`"
                     @mouseenter="active = index" @focus="active = index" @blur="active = null"
-                    class="outline-none"
+                    class="outline-hidden"
                 />
                 <path
                     v-for="(s, seriesIndex) in series" :key="s.key"
@@ -101,7 +101,7 @@ const labelEvery = computed(() => Math.ceil(props.rows.length / 8));
         >
             <p class="mb-1 font-medium text-slate-800">{{ rows[active].label }}</p>
             <p v-for="s in series" :key="s.key" class="flex items-center gap-2 text-slate-600">
-                <span class="h-2 w-2 rounded-sm" :style="{ backgroundColor: s.color }"></span>
+                <span class="h-2 w-2 rounded-xs" :style="{ backgroundColor: s.color }"></span>
                 <strong class="text-slate-900">{{ rows[active][s.key] ?? 0 }}</strong> {{ s.label }}
             </p>
         </div>

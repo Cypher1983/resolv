@@ -46,16 +46,16 @@ const submit = () => {
         </template>
 
         <div class="p-6">
-            <form @submit.prevent="submit" class="mx-auto max-w-3xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <form @submit.prevent="submit" class="mx-auto max-w-3xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
                 <div>
                     <label for="subject" class="mb-1.5 block text-sm font-medium text-slate-700">Subject</label>
-                    <input id="subject" v-model="form.subject" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Summarize the issue" />
+                    <input id="subject" v-model="form.subject" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" placeholder="Summarize the issue" />
                     <InputError :message="form.errors.subject" class="mt-1.5" />
                 </div>
 
                 <div>
                     <label for="description" class="mb-1.5 block text-sm font-medium text-slate-700">Description</label>
-                    <textarea id="description" v-model="form.description" rows="7" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Share full details so the team can help quickly."></textarea>
+                    <textarea id="description" v-model="form.description" rows="7" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" placeholder="Share full details so the team can help quickly."></textarea>
                     <InputError :message="form.errors.description" class="mt-1.5" />
                 </div>
 
@@ -92,20 +92,20 @@ const submit = () => {
 
                 <div v-if="canSubmitAsGuest" class="rounded-lg border border-slate-200 bg-slate-50 p-4">
                     <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
-                        <input type="checkbox" v-model="form.as_guest" class="rounded border-slate-300" />
+                        <input type="checkbox" v-model="form.as_guest" class="rounded-sm border-slate-300" />
                         Submit on behalf of a guest
                     </label>
 
                     <div v-if="form.as_guest" class="mt-3 grid gap-4 sm:grid-cols-2">
                         <div>
                             <label for="guest_name" class="mb-1.5 block text-sm font-medium text-slate-700">Guest name</label>
-                            <input id="guest_name" v-model="form.guest_name" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="Full name" />
+                            <input id="guest_name" v-model="form.guest_name" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" placeholder="Full name" />
                             <InputError :message="form.errors.guest_name" class="mt-1.5" />
                         </div>
 
                         <div>
                             <label for="guest_email" class="mb-1.5 block text-sm font-medium text-slate-700">Guest email</label>
-                            <input id="guest_email" v-model="form.guest_email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="name@example.com" />
+                            <input id="guest_email" v-model="form.guest_email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" placeholder="name@example.com" />
                             <InputError :message="form.errors.guest_email" class="mt-1.5" />
                         </div>
                     </div>
@@ -118,7 +118,7 @@ const submit = () => {
                         type="file"
                         multiple
                         accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden"
                         @change="handleAttachmentsChange"
                     />
                     <p class="mt-1 text-xs text-slate-500">Attach up to 5 files, 10MB each.</p>

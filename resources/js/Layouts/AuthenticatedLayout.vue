@@ -66,7 +66,7 @@ const logout = () => router.post(route('logout'));
 			:class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
 		>
 			<div class="flex h-16 shrink-0 items-center gap-3 px-5 border-b border-slate-800">
-				<div class="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 shadow shadow-blue-700/50">
+				<div class="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 shadow-sm shadow-blue-700/50">
 					<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5">
 						<path d="M4 5h8a3 3 0 0 1 0 6H10.5l3.5 4.5H11L8 11H6.5v4.5H4V5z" fill="white"/>
 					</svg>
@@ -80,7 +80,7 @@ const logout = () => router.post(route('logout'));
 					:key="item.label"
 					:href="item.href"
 					class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors"
-					:class="item.active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800 hover:text-white'"
+					:class="item.active ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-400 hover:bg-slate-800 hover:text-white'"
 				>
 					<svg v-if="item.icon === 'grid'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 						<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
@@ -108,7 +108,7 @@ const logout = () => router.post(route('logout'));
 						:key="item.label"
 						:href="item.href"
 						class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors"
-						:class="item.active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800 hover:text-white'"
+						:class="item.active ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-400 hover:bg-slate-800 hover:text-white'"
 					>
 						<svg v-if="item.icon === 'users'" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>
@@ -152,7 +152,7 @@ const logout = () => router.post(route('logout'));
 						<p class="truncate text-sm font-medium text-white">{{ user?.name }}</p>
 						<p class="truncate text-xs text-slate-400 capitalize">{{ user?.role }}</p>
 					</div>
-					<button @click="logout" title="Sign out" class="text-slate-400 hover:text-white transition-colors p-1 rounded">
+					<button @click="logout" title="Sign out" class="text-slate-400 hover:text-white transition-colors p-1 rounded-sm">
 						<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"/>
 						</svg>

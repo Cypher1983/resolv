@@ -143,9 +143,9 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                 </button>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
                 <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-10">
-                    <input v-model="filterForm.search" type="text" placeholder="Search by subject or reference..." class="xl:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" @keyup.enter="applyFilters" />
+                    <input v-model="filterForm.search" type="text" placeholder="Search by subject or reference..." class="xl:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden" @keyup.enter="applyFilters" />
                     <select v-model="filterForm.priority" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" @change="applyFilters">
                         <option value="">All priorities</option>
                         <option v-for="priority in priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
@@ -181,7 +181,7 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                 </div>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
+            <section class="rounded-xl border border-slate-200 bg-white shadow-xs">
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 text-sm">
                         <thead>
@@ -245,7 +245,7 @@ const priorityLabel = (priority) => priorityMeta.value[priority]?.name ?? priori
                         v-for="link in tickets.links"
                         :key="link.label"
                         :href="link.url || '#'"
-                        class="rounded border px-3 py-1.5 text-sm"
+                        class="rounded-sm border px-3 py-1.5 text-sm"
                         :class="[
                             link.active ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-300 text-slate-700',
                             !link.url ? 'pointer-events-none opacity-50' : 'hover:bg-slate-50'

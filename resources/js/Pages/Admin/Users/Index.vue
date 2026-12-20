@@ -54,7 +54,7 @@ const deleteUser = (id) => {
         </template>
 
         <div class="p-6">
-            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap gap-2">
                         <input v-model="filters.search" type="text" placeholder="Search users..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm md:w-72" @keyup.enter="applyFilters" />
@@ -93,12 +93,12 @@ const deleteUser = (id) => {
                                 <td class="px-3 py-2 font-medium text-slate-900">{{ u.name }}</td>
                                 <td class="px-3 py-2">{{ u.email }}</td>
                                 <td class="px-3 py-2">
-                                    <span class="rounded bg-slate-100 px-2 py-1 text-xs capitalize">{{ u.role }}</span>
-                                    <span v-if="u.role !== 'customer' && !u.is_available" class="ml-1 rounded bg-amber-100 px-2 py-1 text-xs text-amber-800">Away</span>
+                                    <span class="rounded-sm bg-slate-100 px-2 py-1 text-xs capitalize">{{ u.role }}</span>
+                                    <span v-if="u.role !== 'customer' && !u.is_available" class="ml-1 rounded-sm bg-amber-100 px-2 py-1 text-xs text-amber-800">Away</span>
                                 </td>
                                 <td class="px-3 py-2">
                                     <div v-if="u.teams?.length" class="flex flex-wrap gap-1">
-                                        <span v-for="team in u.teams" :key="team.id" class="inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-xs text-slate-700">
+                                        <span v-for="team in u.teams" :key="team.id" class="inline-flex items-center gap-2 rounded-sm bg-slate-100 px-2 py-1 text-xs text-slate-700">
                                             <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: team.color }"></span>
                                             {{ team.name }}
                                         </span>
@@ -109,8 +109,8 @@ const deleteUser = (id) => {
                                 <td class="px-3 py-2">{{ u.assigned_tickets_count }}</td>
                                 <td class="w-px whitespace-nowrap px-3 py-2">
                                     <div class="flex justify-end gap-2">
-                                        <button @click="openEdit(u)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
-                                        <button @click="deleteUser(u.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                        <button @click="openEdit(u)" class="rounded-sm border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
+                                        <button @click="deleteUser(u.id)" class="rounded-sm border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
                                     </div>
                                 </td>
                             </tr>
@@ -123,7 +123,7 @@ const deleteUser = (id) => {
                         v-for="link in users.links"
                         :key="link.label"
                         :href="link.url || '#'"
-                        class="rounded border px-3 py-1.5 text-sm"
+                        class="rounded-sm border px-3 py-1.5 text-sm"
                         :class="[link.active ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-300 text-slate-700', !link.url ? 'pointer-events-none opacity-50' : 'hover:bg-slate-50']"
                     >
                         <span v-html="link.label"></span>

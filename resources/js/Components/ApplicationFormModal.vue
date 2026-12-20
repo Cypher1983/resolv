@@ -111,7 +111,7 @@ const submit = () => {
             </div>
 
             <label class="flex items-center gap-2 text-sm text-slate-600">
-                <input v-model="form.is_active" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                <input v-model="form.is_active" type="checkbox" class="rounded-sm border-slate-300 text-blue-600" />
                 Active
             </label>
 
