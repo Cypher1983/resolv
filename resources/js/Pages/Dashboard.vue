@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 const props = defineProps({
     stats: { type: Object, required: true },
@@ -11,6 +12,14 @@ const props = defineProps({
     recentTickets: { type: Array, required: true },
     topAgents: { type: Array, required: true },
 });
+
+const statTiles = computed(() => [
+    { label: 'Total', value: props.stats.total, dot: 'bg-muted' },
+    { label: 'Open', value: props.stats.open, dot: 'bg-info' },
+    { label: 'Pending', value: props.stats.pending, dot: 'bg-warn' },
+    { label: 'Resolved', value: props.stats.resolved, dot: 'bg-ok' },
+    { label: 'Closed', value: props.stats.closed, dot: 'bg-muted' },
+]);
 
 const maxTrend = Math.max(...props.trend.map((d) => d.count), 1);
 
@@ -40,25 +49,12 @@ const statusTone = (status) => ({
 
         <div class="space-y-6 p-6">
             <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-                <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                    <p class="text-xs uppercase tracking-wide text-slate-500">Total</p>
-                    <p class="mt-2 text-3xl font-semibold text-slate-900">{{ stats.total }}</p>
-                </div>
-                <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-xs">
-                    <p class="text-xs uppercase tracking-wide text-blue-700">Open</p>
-                    <p class="mt-2 text-3xl font-semibold text-blue-900">{{ stats.open }}</p>
-                </div>
-                <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-xs">
-                    <p class="text-xs uppercase tracking-wide text-amber-700">Pending</p>
-                    <p class="mt-2 text-3xl font-semibold text-amber-900">{{ stats.pending }}</p>
-                </div>
-                <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 shadow-xs">
-                    <p class="text-xs uppercase tracking-wide text-emerald-700">Resolved</p>
-                    <p class="mt-2 text-3xl font-semibold text-emerald-900">{{ stats.resolved }}</p>
-                </div>
-                <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 shadow-xs">
-                    <p class="text-xs uppercase tracking-wide text-rose-700">Closed</p>
-                    <p class="mt-2 text-3xl font-semibold text-rose-900">{{ stats.closed }}</p>
+                <div v-for="tile in statTiles" :key="tile.label" class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                    <p class="flex items-center gap-2 text-xs uppercase tracking-wide text-slate-500">
+                        <span class="h-2 w-2 rounded-full" :class="tile.dot" aria-hidden="true"></span>
+                        {{ tile.label }}
+                    </p>
+                    <p class="mt-2 text-3xl font-semibold text-slate-900">{{ tile.value }}</p>
                 </div>
             </section>
 
