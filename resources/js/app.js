@@ -1,10 +1,16 @@
 import '../css/app.css';
 import './bootstrap';
 
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
+
+// The server sets the dark class on a full page load. Keep it in step when the
+// theme changes during in-app navigation (signing in, signing out, switching theme).
+router.on('navigate', (event) => {
+    document.documentElement.classList.toggle('dark', event.detail.page.props.theme === 'dark');
+});
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 

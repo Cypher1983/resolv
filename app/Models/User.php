@@ -16,7 +16,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'role', 'is_available'])]
+#[Fillable(['name', 'email', 'password', 'role', 'is_available', 'theme'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -93,6 +93,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isStaff(): bool
     {
         return $this->hasAnyRole(['admin', 'agent']);
+    }
+
+    public const THEMES = ['dark', 'light'];
+
+    /**
+     * The theme this user actually sees. Only staff can choose; customers always get light.
+     */
+    public function effectiveTheme(): string
+    {
+        $theme = $this->theme ?? 'dark';
+
+        return $this->isStaff() && in_array($theme, self::THEMES, true) ? $theme : 'light';
     }
 
     public function claimGuestTickets(): int
