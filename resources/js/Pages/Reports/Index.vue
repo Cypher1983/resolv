@@ -73,8 +73,11 @@ const showTrendTable = ref(false);
 
 const exportHref = (section) => route('reports.export', { section, ...activeFilters() });
 
-// Drill down into the ticket list; "no customer/team/agent" rows have no filter to link to.
-const ticketsLink = (param) => (row) => (row.key === null ? null : route('tickets.index', { [param]: row.key }));
+// Drill down into the ticket list, limited to tickets created in the report's period so the
+// list matches the "Created" count. "No customer/team/agent" rows have no filter to link to.
+const ticketsLink = (param) => (row) => (row.key === null
+    ? null
+    : route('tickets.index', { [param]: row.key, created_from: props.filters.from, created_to: props.filters.to }));
 
 const hours = (minutes) => (minutes === null || minutes === undefined ? '—' : `${(minutes / 60).toFixed(1)} h`);
 const percent = (value) => (value === null || value === undefined ? '—' : `${value}%`);
