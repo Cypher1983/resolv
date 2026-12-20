@@ -14,7 +14,7 @@ const props = defineProps({
 const variants = {
     primary: 'bg-accent text-on-accent hover:bg-accent-strong border-transparent',
     secondary: 'bg-surface text-body border-line-strong hover:bg-raised',
-    danger: 'bg-danger text-white border-transparent hover:opacity-90',
+    danger: 'bg-danger text-white dark:text-[#2a0a10] border-transparent hover:opacity-90',
     ghost: 'bg-transparent text-body border-transparent hover:bg-raised',
 };
 const sizes = { sm: 'px-2.5 py-1 text-xs', md: 'px-3.5 py-2 text-sm' };
