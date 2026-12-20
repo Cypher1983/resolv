@@ -25,7 +25,7 @@ const isStaff = computed(() => ['admin', 'agent'].includes(usePage().props.auth?
     <AuthenticatedLayout>
         <template #header>
             <h2
-                class="text-xl font-semibold leading-tight text-gray-800"
+                class="text-xl font-semibold leading-tight text-ink"
             >
                 Profile
             </h2>
@@ -34,7 +34,7 @@ const isStaff = computed(() => ['admin', 'agent'].includes(usePage().props.auth?
         <div class="py-12">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
                 <div
-                    class="bg-white p-4 shadow-sm sm:rounded-lg sm:p-8"
+                    class="bg-surface p-4 shadow-sm sm:rounded-lg sm:p-8"
                 >
                     <UpdateProfileInformationForm
                         :must-verify-email="mustVerifyEmail"
@@ -45,19 +45,19 @@ const isStaff = computed(() => ['admin', 'agent'].includes(usePage().props.auth?
 
                 <div
                     v-if="isStaff"
-                    class="bg-white p-4 shadow-sm sm:rounded-lg sm:p-8"
+                    class="bg-surface p-4 shadow-sm sm:rounded-lg sm:p-8"
                 >
                     <UpdateAvailabilityForm class="max-w-xl" />
                 </div>
 
                 <div
-                    class="bg-white p-4 shadow-sm sm:rounded-lg sm:p-8"
+                    class="bg-surface p-4 shadow-sm sm:rounded-lg sm:p-8"
                 >
                     <UpdatePasswordForm class="max-w-xl" />
                 </div>
 
                 <div
-                    class="bg-white p-4 shadow-sm sm:rounded-lg sm:p-8"
+                    class="bg-surface p-4 shadow-sm sm:rounded-lg sm:p-8"
                 >
                     <DeleteUserForm class="max-w-xl" />
                 </div>

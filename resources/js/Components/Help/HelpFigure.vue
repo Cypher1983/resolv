@@ -30,13 +30,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape));
 	<figure class="my-5">
 		<button
 			type="button"
-			class="block w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:shadow-md focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+			class="block w-full overflow-hidden rounded-xl border border-line bg-surface shadow-xs transition hover:shadow-md focus:outline-hidden focus:ring-2 focus:ring-accent"
 			:title="`Enlarge: ${caption}`"
 			@click="enlarged = true"
 		>
 			<img :src="src" :alt="caption" loading="lazy" width="1280" height="800" class="h-auto w-full" />
 		</button>
-		<figcaption class="mt-2 text-center text-xs text-slate-500">{{ caption }}</figcaption>
+		<figcaption class="mt-2 text-center text-xs text-muted">{{ caption }}</figcaption>
 
 		<Teleport to="body">
 			<div
