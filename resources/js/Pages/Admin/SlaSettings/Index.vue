@@ -140,26 +140,32 @@ const removeHoliday = (holiday) => {
                             <thead>
                                 <tr class="text-left text-xs uppercase tracking-wide text-muted">
                                     <th class="px-3 py-2">Day</th>
-                                    <th class="px-3 py-2">Open</th>
+                                    <th class="hidden px-3 py-2 md:table-cell">Open</th>
                                     <th class="px-3 py-2">Opens</th>
                                     <th class="px-3 py-2">Closes</th>
-                                    <th class="w-px whitespace-nowrap px-3 py-2 text-right"></th>
+                                    <th class="hidden w-px whitespace-nowrap px-3 py-2 text-right md:table-cell"></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-line">
                                 <tr v-for="(day, index) in hoursForm.hours" :key="day.weekday" class="text-body">
-                                    <td class="px-3 py-2 font-medium text-ink">{{ DAY_NAMES[day.weekday] }}</td>
-                                    <td class="px-3 py-2">
+                                    <td class="px-2 py-2 md:px-3 font-medium text-ink">
+                                        <div class="flex items-center gap-2">
+                                            <input v-model="day.is_open" type="checkbox" class="rounded-sm border-line-strong text-accent-ink md:hidden" :aria-label="`${DAY_NAMES[day.weekday]} is a working day`" />
+                                            {{ DAY_NAMES[day.weekday] }}
+                                        </div>
+                                    </td>
+                                    <td class="hidden px-2 py-2 md:table-cell md:px-3">
                                         <input v-model="day.is_open" type="checkbox" class="rounded-sm border-line-strong text-accent-ink" :aria-label="`${DAY_NAMES[day.weekday]} is a working day`" />
                                     </td>
-                                    <td class="px-3 py-2">
-                                        <input v-model="day.opens_at" type="text" inputmode="numeric" placeholder="08:00" :disabled="!day.is_open" class="w-24 rounded-lg border border-line-strong px-2 py-1 text-sm disabled:bg-raised disabled:text-muted" />
+                                    <td class="px-2 py-2 md:px-3">
+                                        <input v-model="day.opens_at" type="text" inputmode="numeric" placeholder="08:00" :disabled="!day.is_open" class="w-[4.5rem] rounded-lg md:w-24 border border-line-strong px-2 py-1 text-sm disabled:bg-raised disabled:text-muted" />
                                     </td>
-                                    <td class="px-3 py-2">
-                                        <input v-model="day.closes_at" type="text" inputmode="numeric" placeholder="16:30" :disabled="!day.is_open" class="w-24 rounded-lg border border-line-strong px-2 py-1 text-sm disabled:bg-raised disabled:text-muted" />
+                                    <td class="px-2 py-2 md:px-3">
+                                        <input v-model="day.closes_at" type="text" inputmode="numeric" placeholder="16:30" :disabled="!day.is_open" class="w-[4.5rem] rounded-lg md:w-24 border border-line-strong px-2 py-1 text-sm disabled:bg-raised disabled:text-muted" />
                                         <InputError :message="hoursError(index)" />
+                                        <button type="button" class="mt-1 block text-xs font-medium text-accent-ink md:hidden" @click="setAllDay(day)">Open 24 hours</button>
                                     </td>
-                                    <td class="w-px whitespace-nowrap px-3 py-2 text-right">
+                                    <td class="hidden w-px whitespace-nowrap px-3 py-2 text-right md:table-cell">
                                         <button type="button" @click="setAllDay(day)" class="text-xs font-medium text-accent-ink hover:text-accent-ink">Open 24 hours</button>
                                     </td>
                                 </tr>
