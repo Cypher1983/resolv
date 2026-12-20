@@ -55,9 +55,9 @@ const labelEvery = computed(() => Math.ceil(props.rows.length / 8));
 
 <template>
     <div class="relative">
-        <ul class="mb-2 flex flex-wrap gap-4 text-xs text-slate-600" aria-label="Legend">
+        <ul class="mb-2 flex flex-wrap gap-4 text-xs text-body" aria-label="Legend">
             <li v-for="s in series" :key="s.key" class="flex items-center gap-1.5">
-                <span class="h-2.5 w-2.5 rounded-sm" :style="{ backgroundColor: s.color }"></span>
+                <span class="h-2.5 w-2.5 rounded-xs" :style="{ backgroundColor: s.color }"></span>
                 {{ s.label }}
             </li>
         </ul>
@@ -65,44 +65,44 @@ const labelEvery = computed(() => Math.ceil(props.rows.length / 8));
         <svg :viewBox="`0 0 ${WIDTH} ${height}`" class="w-full" role="img" :aria-label="ariaLabel" @mouseleave="active = null">
             <g>
                 <template v-for="tick in ticks" :key="tick">
-                    <line :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="y(tick)" :y2="y(tick)" stroke="#e2e8f0" stroke-width="1" />
-                    <text :x="PAD.left - 6" :y="y(tick) + 4" text-anchor="end" class="fill-slate-500" font-size="11">{{ tick }}</text>
+                    <line :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="y(tick)" :y2="y(tick)" class="stroke-line" stroke-width="1" />
+                    <text :x="PAD.left - 6" :y="y(tick) + 4" text-anchor="end" class="fill-muted" font-size="11">{{ tick }}</text>
                 </template>
             </g>
 
             <g v-for="(row, index) in rows" :key="row.label">
                 <rect
                     :x="groupX(index)" :y="PAD.top" :width="band" :height="plotHeight"
-                    :fill="active === index ? '#f1f5f9' : 'transparent'"
+                    :class="active === index ? 'fill-raised' : 'fill-transparent'"
                     tabindex="0"
                     :aria-label="`${row.label}: ${series.map((s) => `${s.label} ${row[s.key] ?? 0}`).join(', ')}`"
                     @mouseenter="active = index" @focus="active = index" @blur="active = null"
-                    class="outline-none"
+                    class="outline-hidden"
                 />
                 <path
                     v-for="(s, seriesIndex) in series" :key="s.key"
                     :d="barPath(barX(index, seriesIndex), Number(row[s.key] ?? 0))"
-                    :fill="s.color"
+                    :style="{ fill: s.color }"
                     pointer-events="none"
                 />
                 <text
                     v-if="index % labelEvery === 0"
                     :x="groupX(index) + band / 2" :y="height - 8"
-                    text-anchor="middle" class="fill-slate-500" font-size="11"
+                    text-anchor="middle" class="fill-muted" font-size="11"
                 >{{ row.label }}</text>
             </g>
         </svg>
 
         <div
             v-if="active !== null"
-            class="pointer-events-none absolute top-6 z-10 -translate-x-1/2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md"
+            class="pointer-events-none absolute top-6 z-10 -translate-x-1/2 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-md"
             :style="{ left: `${tooltipLeft}%` }"
             role="status"
         >
-            <p class="mb-1 font-medium text-slate-800">{{ rows[active].label }}</p>
-            <p v-for="s in series" :key="s.key" class="flex items-center gap-2 text-slate-600">
-                <span class="h-2 w-2 rounded-sm" :style="{ backgroundColor: s.color }"></span>
-                <strong class="text-slate-900">{{ rows[active][s.key] ?? 0 }}</strong> {{ s.label }}
+            <p class="mb-1 font-medium text-ink">{{ rows[active].label }}</p>
+            <p v-for="s in series" :key="s.key" class="flex items-center gap-2 text-body">
+                <span class="h-2 w-2 rounded-xs" :style="{ backgroundColor: s.color }"></span>
+                <strong class="text-ink">{{ rows[active][s.key] ?? 0 }}</strong> {{ s.label }}
             </p>
         </div>
     </div>

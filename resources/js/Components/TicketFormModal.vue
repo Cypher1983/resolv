@@ -1,7 +1,8 @@
 <script setup>
 import { watch } from 'vue';
-import Modal from '@/Components/Modal.vue';
-import InputError from '@/Components/InputError.vue';
+import AppModal from '@/Components/ui/AppModal.vue';
+import AppButton from '@/Components/ui/AppButton.vue';
+import FormField from '@/Components/ui/FormField.vue';
 import { useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -57,53 +58,41 @@ const submit = () => {
 </script>
 
 <template>
-    <Modal :show="show" max-width="lg" @close="close">
-        <form @submit.prevent="submit" class="p-6 space-y-3">
-            <h3 class="text-lg font-semibold text-slate-800">Edit Ticket</h3>
+    <AppModal :show="show" title="Edit Ticket" size="md" :closeable="!form.processing" @close="close">
+        <form id="ticket-edit-form" class="space-y-4" @submit.prevent="submit">
+            <FormField label="Subject" :error="form.errors.subject" v-slot="{ id }">
+                <input :id="id" v-model="form.subject" type="text" class="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink" />
+            </FormField>
 
-            <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Subject</label>
-                <input v-model="form.subject" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-                <InputError :message="form.errors.subject" />
-            </div>
-
-            <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Category</label>
-                <select v-model="form.category_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <FormField label="Category" :error="form.errors.category_id" v-slot="{ id }">
+                <select :id="id" v-model="form.category_id" class="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink">
                     <option value="">Uncategorized</option>
                     <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
                 </select>
-                <InputError :message="form.errors.category_id" />
-            </div>
+            </FormField>
 
-            <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">System / Application</label>
-                <select v-model="form.application_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <FormField label="System / Application" :error="form.errors.application_id" v-slot="{ id }">
+                <select :id="id" v-model="form.application_id" class="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink">
                     <option value="">None</option>
                     <option v-for="application in applications" :key="application.id" :value="application.id">{{ application.name }}</option>
                 </select>
-                <InputError :message="form.errors.application_id" />
-            </div>
+            </FormField>
 
-            <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Priority</label>
-                <select v-model="form.priority" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <FormField
+                label="Priority"
+                :hint="`Resolution target: ${priorities.find((item) => item.slug === form.priority)?.time_to_resolve ?? '—'}h`"
+                :error="form.errors.priority"
+                v-slot="{ id }"
+            >
+                <select :id="id" v-model="form.priority" class="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink">
                     <option v-for="priority in priorities" :key="priority.slug" :value="priority.slug">{{ priority.name }}</option>
                 </select>
-                <p class="mt-1 text-xs text-slate-500">
-                    Resolution target: {{ priorities.find((item) => item.slug === form.priority)?.time_to_resolve ?? '—' }}h
-                </p>
-                <InputError :message="form.errors.priority" />
-            </div>
-
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" @click="close" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">
-                    Cancel
-                </button>
-                <button :disabled="form.processing" class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700">
-                    Save
-                </button>
-            </div>
+            </FormField>
         </form>
-    </Modal>
+
+        <template #footer>
+            <AppButton variant="secondary" @click="close">Cancel</AppButton>
+            <AppButton type="submit" form="ticket-edit-form" :loading="form.processing">Save</AppButton>
+        </template>
+    </AppModal>
 </template>

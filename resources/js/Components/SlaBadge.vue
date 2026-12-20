@@ -1,5 +1,7 @@
 <script setup>
 import { computed } from 'vue';
+import AppBadge from '@/Components/ui/AppBadge.vue';
+import { slaTone } from '@/composables/ticketTones';
 
 const props = defineProps({
     sla: { type: Object, default: null },
@@ -19,23 +21,22 @@ const formatMinutes = (minutes) => {
     return `${mins}m`;
 };
 
-const meta = computed(() => {
+const label = computed(() => {
     const sla = props.sla;
     const left = formatMinutes(sla?.remaining_minutes);
 
     switch (sla?.state) {
         case 'running':
-            return { tone: 'bg-emerald-100 text-emerald-800', label: `Due in ${left}` };
         case 'at_risk':
-            return { tone: 'bg-amber-100 text-amber-800', label: `Due in ${left}` };
+            return `Due in ${left}`;
         case 'breached':
-            return { tone: 'bg-rose-100 text-rose-800', label: `Overdue by ${left}` };
+            return `Overdue by ${left}`;
         case 'paused':
-            return { tone: 'bg-sky-100 text-sky-800', label: props.size === 'full' ? `Paused (awaiting customer), ${left} left` : 'Paused' };
+            return props.size === 'full' ? `Paused (awaiting customer), ${left} left` : 'Paused';
         case 'met':
-            return { tone: 'bg-emerald-50 text-emerald-700', label: 'SLA met' };
+            return 'SLA met';
         case 'missed':
-            return { tone: 'bg-rose-50 text-rose-700', label: 'SLA missed' };
+            return 'SLA missed';
         default:
             return null;
     }
@@ -45,7 +46,5 @@ const title = computed(() => (props.sla?.due_at ? `Due ${new Date(props.sla.due_
 </script>
 
 <template>
-    <span v-if="meta" class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="meta.tone" :title="title">
-        {{ meta.label }}
-    </span>
+    <AppBadge v-if="label" :tone="slaTone(sla.state)" :title="title">{{ label }}</AppBadge>
 </template>

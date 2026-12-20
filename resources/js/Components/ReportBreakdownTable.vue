@@ -16,16 +16,16 @@ const rating = (value, responses) => (value === null || value === undefined ? 'â
 </script>
 
 <template>
-    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section class="rounded-xl border border-line bg-surface p-5 shadow-xs">
         <div class="mb-3 flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-slate-800">{{ title }}</h3>
-            <a v-if="exportHref" :href="exportHref" class="text-xs font-medium text-blue-600 hover:text-blue-700">Export CSV</a>
+            <h3 class="text-sm font-semibold text-ink">{{ title }}</h3>
+            <a v-if="exportHref" :href="exportHref" class="text-xs font-medium text-accent-ink hover:text-accent-ink">Export CSV</a>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <table class="min-w-full divide-y divide-line text-sm">
                 <thead>
-                    <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                    <tr class="text-left text-xs uppercase tracking-wide text-muted">
                         <th class="px-3 py-2">Name</th>
                         <th class="px-3 py-2 text-right">Created</th>
                         <th class="px-3 py-2 text-right">Resolved</th>
@@ -36,12 +36,12 @@ const rating = (value, responses) => (value === null || value === undefined ? 'â
                         <th class="px-3 py-2 text-right">CSAT</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-slate-700">
+                <tbody class="divide-y divide-line text-body">
                     <tr v-for="row in rows" :key="row.key ?? 'none'">
-                        <td class="px-3 py-2 font-medium text-slate-900">
+                        <td class="px-3 py-2 font-medium text-ink">
                             <span class="inline-flex items-center gap-2">
                                 <span v-if="row.color" class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: row.color }"></span>
-                                <Link v-if="linkFor && linkFor(row)" :href="linkFor(row)" class="hover:text-blue-700 hover:underline">{{ row.name }}</Link>
+                                <Link v-if="linkFor && linkFor(row)" :href="linkFor(row)" class="hover:text-accent-ink hover:underline">{{ row.name }}</Link>
                                 <span v-else>{{ row.name }}</span>
                             </span>
                         </td>
@@ -49,12 +49,12 @@ const rating = (value, responses) => (value === null || value === undefined ? 'â
                         <td class="px-3 py-2 text-right">{{ row.resolved }}</td>
                         <td class="px-3 py-2 text-right">{{ row.open }}</td>
                         <td class="px-3 py-2 text-right">{{ row.met }} / {{ row.missed }}</td>
-                        <td class="px-3 py-2 text-right font-medium text-slate-900">{{ percent(row.compliance) }}</td>
+                        <td class="px-3 py-2 text-right font-medium text-ink">{{ percent(row.compliance) }}</td>
                         <td class="px-3 py-2 text-right">{{ hours(row.avg_resolution_minutes) }}</td>
                         <td class="px-3 py-2 text-right">{{ rating(row.csat_average, row.csat_responses) }}</td>
                     </tr>
                     <tr v-if="!rows.length">
-                        <td colspan="8" class="px-3 py-6 text-center text-slate-500">{{ emptyLabel }}</td>
+                        <td colspan="8" class="px-3 py-6 text-center text-muted">{{ emptyLabel }}</td>
                     </tr>
                 </tbody>
             </table>

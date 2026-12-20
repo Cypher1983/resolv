@@ -22,13 +22,13 @@ const submit = () => {
         <Head title="Create Account" />
 
         <div class="mb-8">
-            <h2 class="text-2xl font-bold text-slate-900">Create your account</h2>
-            <p class="mt-1 text-slate-500 text-sm">Start resolving customer issues today</p>
+            <h2 class="text-2xl font-bold text-ink">Create your account</h2>
+            <p class="mt-1 text-muted text-sm">Start resolving customer issues today</p>
         </div>
 
         <form @submit.prevent="submit" class="space-y-5">
             <div>
-                <label for="name" class="block text-sm font-medium text-slate-700 mb-1.5">Full name</label>
+                <label for="name" class="block text-sm font-medium text-body mb-1.5">Full name</label>
                 <input
                     id="name"
                     v-model="form.name"
@@ -37,14 +37,14 @@ const submit = () => {
                     required
                     autofocus
                     placeholder="Jane Smith"
-                    class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                    :class="{ 'border-rose-400': form.errors.name }"
+                    class="block w-full rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm text-ink placeholder-muted shadow-xs transition focus:border-accent focus:outline-hidden focus:ring-2 focus:ring-accent/20"
+                    :class="{ 'border-danger': form.errors.name }"
                 />
                 <InputError :message="form.errors.name" class="mt-1.5" />
             </div>
 
             <div>
-                <label for="email" class="block text-sm font-medium text-slate-700 mb-1.5">Email address</label>
+                <label for="email" class="block text-sm font-medium text-body mb-1.5">Email address</label>
                 <input
                     id="email"
                     v-model="form.email"
@@ -52,14 +52,14 @@ const submit = () => {
                     autocomplete="username"
                     required
                     placeholder="you@example.com"
-                    class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                    :class="{ 'border-rose-400': form.errors.email }"
+                    class="block w-full rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm text-ink placeholder-muted shadow-xs transition focus:border-accent focus:outline-hidden focus:ring-2 focus:ring-accent/20"
+                    :class="{ 'border-danger': form.errors.email }"
                 />
                 <InputError :message="form.errors.email" class="mt-1.5" />
             </div>
 
             <div>
-                <label for="password" class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+                <label for="password" class="block text-sm font-medium text-body mb-1.5">Password</label>
                 <input
                     id="password"
                     v-model="form.password"
@@ -67,14 +67,14 @@ const submit = () => {
                     autocomplete="new-password"
                     required
                     placeholder="Min. 8 characters"
-                    class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                    :class="{ 'border-rose-400': form.errors.password }"
+                    class="block w-full rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm text-ink placeholder-muted shadow-xs transition focus:border-accent focus:outline-hidden focus:ring-2 focus:ring-accent/20"
+                    :class="{ 'border-danger': form.errors.password }"
                 />
                 <InputError :message="form.errors.password" class="mt-1.5" />
             </div>
 
             <div>
-                <label for="password_confirmation" class="block text-sm font-medium text-slate-700 mb-1.5">Confirm password</label>
+                <label for="password_confirmation" class="block text-sm font-medium text-body mb-1.5">Confirm password</label>
                 <input
                     id="password_confirmation"
                     v-model="form.password_confirmation"
@@ -82,8 +82,8 @@ const submit = () => {
                     autocomplete="new-password"
                     required
                     placeholder="Repeat your password"
-                    class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                    :class="{ 'border-rose-400': form.errors.password_confirmation }"
+                    class="block w-full rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm text-ink placeholder-muted shadow-xs transition focus:border-accent focus:outline-hidden focus:ring-2 focus:ring-accent/20"
+                    :class="{ 'border-danger': form.errors.password_confirmation }"
                 />
                 <InputError :message="form.errors.password_confirmation" class="mt-1.5" />
             </div>
@@ -91,7 +91,7 @@ const submit = () => {
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="w-full flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                class="w-full flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent shadow-xs transition hover:bg-accent-strong focus:outline-hidden focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
             >
                 <svg v-if="form.processing" class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
@@ -101,9 +101,9 @@ const submit = () => {
             </button>
         </form>
 
-        <p class="mt-8 text-center text-xs text-slate-400">
+        <p class="mt-8 text-center text-xs text-muted">
             Already have an account?
-            <Link :href="route('login')" class="text-blue-600 hover:underline font-medium">Sign in</Link>
+            <Link :href="route('login')" class="text-accent-ink hover:underline font-medium">Sign in</Link>
         </p>
     </GuestLayout>
 </template>

@@ -51,55 +51,55 @@ const save = (role) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold text-slate-800">Admin • Roles & Permissions</h2>
+            <h2 class="text-xl font-semibold text-ink">Admin • Roles & Permissions</h2>
         </template>
 
         <div class="space-y-6 p-6">
             <section
                 v-for="role in roles"
                 :key="role.id"
-                class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                class="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xs"
             >
                 <div class="flex items-center justify-between">
                     <div>
-                        <h3 class="text-sm font-semibold capitalize text-slate-800">{{ role.name }}</h3>
-                        <p v-if="role.locked" class="text-xs text-slate-500">Full access to every permission. This role cannot be changed.</p>
+                        <h3 class="text-sm font-semibold capitalize text-ink">{{ role.name }}</h3>
+                        <p v-if="role.locked" class="text-xs text-muted">Full access to every permission. This role cannot be changed.</p>
                     </div>
                     <button
                         v-if="!role.locked"
                         :disabled="state[role.id].saving"
                         @click="save(role)"
-                        class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                        class="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-strong disabled:opacity-50"
                     >
                         Save
                     </button>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <div v-for="group in groups" :key="group.resource" class="rounded-lg border border-slate-200 p-3">
+                    <div v-for="group in groups" :key="group.resource" class="rounded-lg border border-line p-3">
                         <div class="mb-2 flex items-center justify-between">
-                            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ group.resource }}</span>
+                            <span class="text-xs font-semibold uppercase tracking-wide text-muted">{{ group.resource }}</span>
                             <input
                                 v-if="!role.locked"
                                 type="checkbox"
                                 title="Toggle all"
                                 :checked="group.permissions.every((p) => isChecked(role.id, p))"
                                 @change="toggleAllForResource(role.id, group.permissions, $event.target.checked)"
-                                class="rounded border-slate-300 text-blue-600"
+                                class="rounded-sm border-line-strong text-accent-ink"
                             />
                         </div>
                         <div class="space-y-1">
                             <label
                                 v-for="permission in group.permissions"
                                 :key="permission"
-                                class="flex items-center gap-2 text-sm text-slate-700"
+                                class="flex items-center gap-2 text-sm text-body"
                             >
                                 <input
                                     type="checkbox"
                                     :checked="isChecked(role.id, permission)"
                                     :disabled="role.locked"
                                     @change="toggle(role.id, permission)"
-                                    class="rounded border-slate-300 text-blue-600 disabled:opacity-50"
+                                    class="rounded-sm border-line-strong text-accent-ink disabled:opacity-50"
                                 />
                                 {{ permission.split('.')[1] }}
                             </label>

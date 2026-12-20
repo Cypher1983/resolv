@@ -38,22 +38,22 @@ const deleteApplication = (id) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold text-slate-800">Admin • Systems / Applications</h2>
+            <h2 class="text-xl font-semibold text-ink">Admin • Systems / Applications</h2>
         </template>
 
         <div class="p-6">
-            <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-slate-800">Managed Systems / Applications</h3>
-                    <button @click="openCreate" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                    <h3 class="text-sm font-semibold text-ink">Managed Systems / Applications</h3>
+                    <button @click="openCreate" class="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-strong">
                         Add System / Application
                     </button>
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <table class="min-w-full divide-y divide-line text-sm">
                         <thead>
-                            <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr class="text-left text-xs uppercase tracking-wide text-muted">
                                 <th class="px-3 py-2">Name</th>
                                 <th class="px-3 py-2">Description</th>
                                 <th class="px-3 py-2">Team</th>
@@ -62,30 +62,30 @@ const deleteApplication = (id) => {
                                 <th class="w-px whitespace-nowrap px-3 py-2 text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            <tr v-for="application in applications" :key="application.id" class="text-slate-700">
-                                <td class="px-3 py-2 font-medium text-slate-900">
+                        <tbody class="divide-y divide-line">
+                            <tr v-for="application in applications" :key="application.id" class="text-body">
+                                <td class="px-3 py-2 font-medium text-ink">
                                     <span class="inline-flex items-center gap-2">
                                         <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: application.color }"></span>
                                         {{ application.name }}
                                     </span>
-                                    <div class="text-xs font-normal text-slate-500">
+                                    <div class="text-xs font-normal text-muted">
                                         {{ application.slug }}
-                                        <a v-if="application.url" :href="application.url" target="_blank" class="ml-2 font-medium text-blue-700 hover:text-blue-800">Open URL</a>
+                                        <a v-if="application.url" :href="application.url" target="_blank" class="ml-2 font-medium text-accent-ink hover:text-accent-strong">Open URL</a>
                                     </div>
                                 </td>
                                 <td class="px-3 py-2">{{ application.description || 'No description' }}</td>
                                 <td class="px-3 py-2">{{ application.team?.name || 'No team linked' }}</td>
                                 <td class="px-3 py-2">{{ application.tickets_count ?? 0 }}</td>
                                 <td class="px-3 py-2">
-                                    <span class="rounded px-2 py-1 text-xs" :class="application.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                                    <span class="rounded-sm px-2 py-1 text-xs" :class="application.is_active ? 'bg-ok/10 text-ok' : 'bg-raised text-body'">
                                         {{ application.is_active ? 'Active' : 'Inactive' }}
                                     </span>
                                 </td>
                                 <td class="w-px whitespace-nowrap px-3 py-2">
                                     <div class="flex justify-end gap-2">
-                                        <button @click="openEdit(application)" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Edit</button>
-                                        <button @click="deleteApplication(application.id)" class="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Delete</button>
+                                        <button @click="openEdit(application)" class="rounded-sm border border-line-strong px-2 py-1 text-xs hover:bg-raised">Edit</button>
+                                        <button @click="deleteApplication(application.id)" class="rounded-sm border border-danger/40 px-2 py-1 text-xs text-danger hover:bg-danger/10">Delete</button>
                                     </div>
                                 </td>
                             </tr>
