@@ -15,12 +15,14 @@ use App\Models\User;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketPriorityChanged;
 use App\Notifications\TicketSubmitted;
+use App\Reports\ReportFilters;
 use App\Services\SlaClock;
 use App\Services\TicketAssigner;
 use App\Services\TicketIntake;
 use App\Services\TicketRouter;
 use App\Services\TicketStatusChanger;
 use App\Services\WatchTowerStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +43,11 @@ class TicketController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+
+        $request->validate([
+            'created_from' => ['nullable', 'date'],
+            'created_to' => ['nullable', 'date'],
+        ]);
 
         $query = Ticket::with([
             'user:id,name,email',
@@ -96,7 +103,7 @@ class TicketController extends Controller
             'teams'      => $user->isStaff() ? Team::orderBy('name')->get(['id', 'name', 'color']) : [],
             'queueCounts' => $user->isStaff() ? $this->queueCounts($user) : [],
             'priorities' => $this->priorities(),
-            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'team_id', 'queue', 'sort', 'search']),
+            'filters'    => $request->only(['status', 'priority', 'category_id', 'application_id', 'assigned_to', 'customer_id', 'team_id', 'queue', 'sort', 'search', 'created_from', 'created_to']),
         ]);
     }
 
@@ -131,6 +138,15 @@ class TicketController extends Controller
 
         if ($user->isStaff()) {
             $this->applyQueue($query, $request->string('queue')->value(), $user);
+        }
+
+        // Whole days in the business timezone, the same boundaries the reports use.
+        if ($request->filled('created_from')) {
+            $query->where('created_at', '>=', CarbonImmutable::parse($request->string('created_from')->value(), ReportFilters::timezone())->startOfDay()->utc());
+        }
+
+        if ($request->filled('created_to')) {
+            $query->where('created_at', '<=', CarbonImmutable::parse($request->string('created_to')->value(), ReportFilters::timezone())->endOfDay()->utc());
         }
 
         if ($request->filled('search')) {
