@@ -151,6 +151,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('role:admin')->group(function () {
             Route::get('testing', [TestingSettingsController::class, 'index'])->name('testing.index');
             Route::put('testing', [TestingSettingsController::class, 'update'])->name('testing.update');
+            Route::get('ui-kit', fn () => \Inertia\Inertia::render('Admin/UiKit/Index'))->name('ui-kit');
         });
     });
 });
